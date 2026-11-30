@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/client_model.dart';
 import '../utils/calculator_utils.dart';
+import 'client_push_sender.dart';
 
 class ClientService {
   static final ClientService instance = ClientService._init();
@@ -96,10 +97,37 @@ class ClientService {
         await _db.collection('projects').doc(normalizedUnit).set(map, SetOptions(merge: true)).catchError((_) {});
         await _db.collection('quotations').doc(normalizedUnit).set(map, SetOptions(merge: true)).catchError((_) {});
       }
+
+      await ClientPushSender.sendNewProfileAlert(
+        clientName: normalizedClient.clientName,
+        phone: normalizedClient.phoneNumber,
+      );
+
       debugPrint('Client ${normalizedClient.clientName} registered/updated successfully in Firestore.');
     } catch (e) {
       debugPrint('Error adding client: $e');
       rethrow;
+    }
+  }
+
+  Future<void> triggerAdminProfilePush({
+    required String clientName,
+    String? phone,
+  }) async {
+    try {
+      final msg = (phone != null && phone.trim().isNotEmpty)
+          ? '$clientName ($phone) പുതിയ പ്രൊഫൈൽ ക്രിയേറ്റ് ചെയ്തു.'
+          : '$clientName പുതിയ പ്രൊഫൈൽ ക്രിയേറ്റ് ചെയ്തു.';
+
+      await _db.collection('admin_push_queue').add({
+        'title': 'New Client Profile',
+        'body': msg,
+        'targetRole': 'pcm_wayanad_admin',
+        'createdAt': FieldValue.serverTimestamp(),
+        'isRead': false,
+      });
+    } catch (e) {
+      debugPrint('Error triggering admin profile push: $e');
     }
   }
 

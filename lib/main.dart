@@ -15,7 +15,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  GoogleFonts.config.allowRuntimeFetching = false;
+  GoogleFonts.config.allowRuntimeFetching = true;
   if (kDebugMode) debugPrint('PCM App: Main Boot Sequence Started (v3.5)');
 
   // 1. Initialize Firebase and await it safely before starting the app

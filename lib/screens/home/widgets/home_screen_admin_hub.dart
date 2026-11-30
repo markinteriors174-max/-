@@ -7,6 +7,7 @@ import '../../clients/clients_screen.dart';
 import '../../labor/labor_management_screen.dart';
 import '../../calculator/history_screen.dart';
 import '../../../services/realtime_sync_service.dart';
+import '../pcm_admin_hub_screen.dart';
 
 class HomeScreenAdminHub extends StatelessWidget {
   const HomeScreenAdminHub({super.key});
@@ -234,6 +235,12 @@ class AdminDashboardScreen extends StatelessWidget {
                 'Clients & Profiles',
                 Icons.people,
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientsScreen())),
+              ),
+              _buildDashboardItem(
+                context,
+                'Banner Ads & Offers',
+                Icons.campaign,
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PcmAdminHubScreen())),
               ),
               _buildDashboardItem(
                 context,
