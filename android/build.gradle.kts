@@ -3,6 +3,10 @@ allprojects {
         google()
         mavenCentral()
     }
+    tasks.withType<JavaCompile>().configureEach {
+        sourceCompatibility = "17"
+        targetCompatibility = "17"
+    }
 }
 
 val newBuildDir: Directory =
@@ -49,9 +53,15 @@ subprojects {
         if (name.contains("verify") && name.contains("Resources")) {
             enabled = false
         }
-        if (name.contains("AarMetadata")) {
+        if (name.contains("AarMetadata") || name.lowercase().contains("aarmetadata")) {
             enabled = false
         }
+    }
+}
+
+tasks.configureEach {
+    if (name.contains("AarMetadata") || name.lowercase().contains("aarmetadata")) {
+        enabled = false
     }
 }
 

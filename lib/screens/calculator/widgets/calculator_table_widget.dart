@@ -6,6 +6,7 @@ import '../../../../theme/app_theme.dart';
 import '../../../../models/quotation.dart';
 import '../../../../models/rate_tier.dart';
 import '../../../../utils/calculator_utils.dart';
+import '../../../../utils/pcm_math_engine.dart';
 import '../../../../providers/language_provider.dart';
 import '../../../../services/pdf_service.dart';
 import '../../../../services/pdf_utils/pdf_design_category_helper.dart';
@@ -1605,7 +1606,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                             ],
                           ),
                           subtitle: Text(
-                            '${it.length} × ${it.width} ${it.unit} (${CalculatorUtils.formatNumber(it.area)} SQFT) • ₹${CalculatorUtils.formatIndianCurrency(amt)}',
+                            '${it.length} × ${it.width} ${it.unit} (${CalculatorUtils.formatNumber(CalculatorUtils.getNormalizedAreaSqFt(it))} SQFT) • ₹${CalculatorUtils.formatIndianCurrency(amt)}',
                             style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569)),
                           ),
                           onChanged: (val) {
@@ -1970,15 +1971,8 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
       final it = widget.ctrl.currentItems[idx];
       if (it.isHidden) continue;
 
-      double factor = 1.0;
-      if (it.unit == 'Meters' || it.unit == 'SqM') {
-        factor = 10.764;
-      } else if (it.unit == 'Inches') {
-        factor = 1.0 / 144.0;
-      } else if (it.unit == 'mm') {
-        factor = 10.764 / 1000000.0;
-      }
-      roomTotalArea += it.area * factor;
+      double factor = PcmMathEngine.getUnitConversionFactor(it.unit);
+      roomTotalArea += it.area;
       roomTotalAmount += it.amount > 0 ? it.amount : (it.area * factor * it.rate);
     }
 
@@ -2309,15 +2303,8 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
     } else if (designBadgeText == 'Plain' || designBadgeText == 'Ceiling Design' || designBadgeText == 'Plain Design' || designBadgeText == 'Standard Design' || designBadgeText == 'Plain Ceiling' || (!item.hasCove && !item.hasCentralDesign)) {
       designBadgeText = 'Plain Design';
     }
-    double factor = 1.0;
-    if (item.unit == 'Meters' || item.unit == 'SqM') {
-      factor = 10.764;
-    } else if (item.unit == 'Inches') {
-      factor = 1.0 / 144.0;
-    } else if (item.unit == 'mm') {
-      factor = 10.764 / 1000000.0;
-    }
-    final itemAmount = item.amount > 0 ? item.amount : (item.area * factor * item.rate);
+    final double normalizedArea = CalculatorUtils.getNormalizedAreaSqFt(item);
+    final itemAmount = item.amount > 0 ? item.amount : (normalizedArea * item.rate);
 
     // Current Channel & Board with clean fallback
     final currentChannel = (item.brandName != null && item.brandName!.isNotEmpty)
@@ -2484,7 +2471,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
               children: [
                 Expanded(
                   child: Text(
-                    '${item.length > 0 ? "${item.length} × ${item.width} ${item.unit} • " : ""}${CalculatorUtils.formatNumber(item.area)} SQFT',
+                    '${item.length > 0 ? "${item.length} × ${item.width} ${item.unit} • " : ""}${CalculatorUtils.formatNumber(CalculatorUtils.getNormalizedAreaSqFt(item))} SQFT',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 11.5,
@@ -2556,7 +2543,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                     children: [
                       Flexible(
                         child: Text(
-                          '${item.length} × ${item.width} ${item.unit} • ${CalculatorUtils.formatNumber(item.area)} SQFT',
+                          '${item.length} × ${item.width} ${item.unit} • ${CalculatorUtils.formatNumber(CalculatorUtils.getNormalizedAreaSqFt(item))} SQFT',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 10.5,

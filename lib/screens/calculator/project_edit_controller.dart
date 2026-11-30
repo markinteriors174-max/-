@@ -304,7 +304,7 @@ class ProjectEditController extends ChangeNotifier {
                 totalAmount: clientMatch.totalContractAmount,
                 paidAmount: clientMatch.advanceReceived,
                 balanceAmount: clientMatch.balanceDue,
-                manualAmount: clientMatch.totalContractAmount,
+                manualAmount: 0.0,
                 items: const [],
                 materials: const [],
                 rentals: const [],

@@ -4,13 +4,11 @@ import 'package:intl/intl.dart';
 import '../../../models/quotation.dart';
 import 'pdf_widgets.dart';
 import '../../../utils/calculator_utils.dart';
+import '../../../utils/pcm_math_engine.dart';
 
 class QuotationRowBuilder {
   static double _getFactor(String unit) {
-    if (unit == 'Meters' || unit == 'SqM') return 10.764;
-    if (unit == 'Inches') return 1.0 / 144.0;
-    if (unit == 'mm') return 10.764 / 1000000.0;
-    return 1.0;
+    return PcmMathEngine.getUnitConversionFactor(unit);
   }
 
   static pw.TableRow buildRoomHeaderRow(
@@ -104,33 +102,11 @@ class QuotationRowBuilder {
       pw.Font boldFont,
       NumberFormat currencyFormat,
       ) {
-    final double factor = _getFactor(item.unit);
-    final double totalArea = item.area;
-    final double centralComp = item.centralArea * item.quantity;
-    final double coveComp = item.coveRft * item.quantity;
-    final double plainArea = (totalArea - centralComp - coveComp).clamp(0, double.infinity);
-
-    // FIX: Skip the Plain row if it's 0 and the item is clearly just a container for design elements
-    if (plainArea <= 0.01 && (item.hasCentralDesign || item.hasCove)) {
-      return pw.TableRow(
-        children: [
-          pw.SizedBox(),
-          pw.SizedBox(),
-          pw.SizedBox(),
-          pw.SizedBox(),
-          pw.SizedBox(),
-          pw.SizedBox(),
-        ],
-      );
-    }
-
-    final double totalPlainSqFt = plainArea * factor;
+    final double totalPlainSqFt = CalculatorUtils.getNormalizedAreaSqFt(item);
     final double totalCost = totalPlainSqFt * item.rate;
 
-    final String unitLabel = CalculatorUtils.getAreaUnitLabel(item.unit);
-    final String areaDisplay = factor != 1.0
-        ? '${(plainArea).toStringAsFixed(2)} $unitLabel (${totalPlainSqFt.toStringAsFixed(2)} SqFt)'
-        : '${totalPlainSqFt.toStringAsFixed(2)} SqFt';
+    final String unitLabel = item.unit.isNotEmpty ? item.unit : 'Meter';
+    final String areaDisplay = '${totalPlainSqFt.toStringAsFixed(2)} m²';
 
     return pw.TableRow(
       decoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xfff8fafc)),
@@ -143,13 +119,13 @@ class QuotationRowBuilder {
           ),
         ),
         PdfWidgets.tableCell(
-          '${item.length.toStringAsFixed(1)} x ${item.width.toStringAsFixed(1)}',
+          '${item.length.toStringAsFixed(2)} x ${item.width.toStringAsFixed(2)} $unitLabel',
           font: font,
           fontSize: 7.5,
         ),
         PdfWidgets.tableCell(item.quantity.toInt().toString(), font: font, fontSize: 7.5),
         PdfWidgets.tableCell(areaDisplay, font: font, fontSize: 7.5),
-        PdfWidgets.tableCell('${currencyFormat.format(item.rate)} /SqFt', font: font, fontSize: 7.5),
+        PdfWidgets.tableCell('${currencyFormat.format(item.rate)} /m', font: font, fontSize: 7.5),
         PdfWidgets.tableCell(
           currencyFormat.format(totalCost),
           font: boldFont,
@@ -166,33 +142,12 @@ class QuotationRowBuilder {
       pw.Font boldFont,
       NumberFormat currencyFormat,
       ) {
-    final double factor = _getFactor(item.unit);
-    final double q = item.quantity.isFinite ? item.quantity : 1.0;
-    double rftVal = item.coveRft.isFinite ? item.coveRft : 0.0;
-
-    // Self-healing check: If metric and rftVal was previously stored in SqFt (already multiplied by factor)
-    if ((item.unit == 'Meters' || item.unit == 'SqM') && factor > 1.0 && rftVal > 0) {
-      double l1 = item.coveLength > 0 ? item.coveLength : item.length;
-      double w1 = item.coveWidth > 0 ? item.coveWidth : item.width;
-      double q1 = item.coveQuantity > 0 ? item.coveQuantity : 1.0;
-      double l2 = item.coveLength2;
-      double w2 = item.coveWidth2 > 0 ? item.coveWidth2 : w1;
-      double q2 = item.coveQuantity2 > 0 ? item.coveQuantity2 : 0.0;
-      double nativeCalc = (l1 * w1 * q1) + (l2 * w2 * q2);
-      if (nativeCalc > 0 && (rftVal - (nativeCalc * factor)).abs() < (rftVal - nativeCalc).abs()) {
-        rftVal = rftVal / factor;
-      }
-    }
-
-    final double totalUnits = rftVal * q;
-    final double totalSqFt = totalUnits * factor;
+    final double totalSqFt = CalculatorUtils.getNormalizedAreaSqFt(item);
     final double rate = item.coveRate > 0 ? item.coveRate : item.rate;
     final double totalCost = totalSqFt * rate;
 
-    final String unitLabel = CalculatorUtils.getAreaUnitLabel(item.unit);
-    final String areaDisplay = factor != 1.0
-        ? '${totalUnits.toStringAsFixed(2)} $unitLabel (${totalSqFt.toStringAsFixed(2)} SqFt)'
-        : '${totalSqFt.toStringAsFixed(2)} SqFt';
+    final String unitLabel = item.unit.isNotEmpty ? item.unit : 'Meter';
+    final String areaDisplay = '${totalSqFt.toStringAsFixed(2)} m²';
 
     double displayLength = item.coveLength > 0 ? item.coveLength : item.length;
     double displayWidth = item.coveWidth > 0 ? item.coveWidth : item.width;
@@ -208,13 +163,13 @@ class QuotationRowBuilder {
           ),
         ),
         PdfWidgets.tableCell(
-          '${displayLength.toStringAsFixed(1)} x ${displayWidth.toStringAsFixed(1)}',
+          '${displayLength.toStringAsFixed(2)} x ${displayWidth.toStringAsFixed(2)} $unitLabel',
           font: font,
           fontSize: 7.5,
         ),
-        PdfWidgets.tableCell(q.toInt().toString(), font: font, fontSize: 7.5),
+        PdfWidgets.tableCell(item.quantity.toInt().toString(), font: font, fontSize: 7.5),
         PdfWidgets.tableCell(areaDisplay, font: font, fontSize: 7.5),
-        PdfWidgets.tableCell('${currencyFormat.format(rate)} /SqFt', font: font, fontSize: 7.5),
+        PdfWidgets.tableCell('${currencyFormat.format(rate)} /m', font: font, fontSize: 7.5),
         PdfWidgets.tableCell(
           currencyFormat.format(totalCost),
           font: boldFont,
@@ -232,18 +187,12 @@ class QuotationRowBuilder {
       pw.Font boldFont,
       NumberFormat currencyFormat,
       ) {
-    final double factor = _getFactor(item.unit);
-    final double q = item.quantity.isFinite ? item.quantity : 1.0;
-    final double areaVal = item.centralArea.isFinite ? item.centralArea : 0.0;
-    final double totalUnits = areaVal * q;
-    final double totalSqFt = totalUnits * factor;
+    final double totalSqFt = CalculatorUtils.getNormalizedAreaSqFt(item);
     final double rate = item.centralRate > 0 ? item.centralRate : item.rate;
     final double totalCost = totalSqFt * rate;
 
-    final String unitLabel = (item.unit == 'Meters' || item.unit == 'SqM') ? 'SqM' : 'SqFt';
-    final String areaDisplay = factor != 1.0
-        ? '${totalUnits.toStringAsFixed(2)} $unitLabel (${totalSqFt.toStringAsFixed(2)} SqFt)'
-        : '${totalSqFt.toStringAsFixed(2)} SqFt';
+    final String unitLabel = item.unit.isNotEmpty ? item.unit : 'Meter';
+    final String areaDisplay = '${totalSqFt.toStringAsFixed(2)} m²';
 
     final name = item.designName.toLowerCase();
     final isRound = name.contains('round') || name.contains('curve') || name.contains('custom') || name.contains('circle') || name.contains('radius');
@@ -260,13 +209,13 @@ class QuotationRowBuilder {
           ),
         ),
         PdfWidgets.tableCell(
-          '${item.centralLength.toStringAsFixed(1)} x ${item.centralWidth.toStringAsFixed(1)}',
+          '${item.centralLength.toStringAsFixed(2)} x ${item.centralWidth.toStringAsFixed(2)} $unitLabel',
           font: font,
           fontSize: 7.5,
         ),
-        PdfWidgets.tableCell(q.toInt().toString(), font: font, fontSize: 7.5),
+        PdfWidgets.tableCell(item.quantity.toInt().toString(), font: font, fontSize: 7.5),
         PdfWidgets.tableCell(areaDisplay, font: font, fontSize: 7.5),
-        PdfWidgets.tableCell('${currencyFormat.format(rate)} /SqFt', font: font, fontSize: 7.5),
+        PdfWidgets.tableCell('${currencyFormat.format(rate)} /m', font: font, fontSize: 7.5),
         PdfWidgets.tableCell(
           currencyFormat.format(totalCost),
           font: boldFont,
@@ -284,7 +233,6 @@ class QuotationRowBuilder {
       pw.Font boldFont,
       NumberFormat currencyFormat,
       ) {
-    // This is now a legacy bridge, ideally use the split methods in TableBuilder
     return buildPlainItemRow(item, font, boldFont, currencyFormat);
   }
 }

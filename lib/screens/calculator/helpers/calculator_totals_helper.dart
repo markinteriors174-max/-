@@ -1,5 +1,7 @@
 import '../calculator_controller.dart';
 import '../../../models/quotation.dart';
+import '../../../utils/calculator_utils.dart';
+import '../../../utils/pcm_math_engine.dart';
 
 class CalculatorTotalsHelper {
   static void updateProjectTotals(CalculatorController ctrl) {
@@ -12,18 +14,11 @@ class CalculatorTotalsHelper {
       for (var item in ctrl.currentItems) {
         if (item.isHidden) continue;
 
-        double factor = 1.0;
-        if (item.unit == 'Meters' || item.unit == 'SqM') {
-          factor = 10.764;
-        } else if (item.unit == 'Inches') {
-          factor = 1.0 / 144.0;
-        } else if (item.unit == 'mm') {
-          factor = 10.764 / 1000000.0;
-        }
-
-        final double itemAmt = item.amount > 0 ? item.amount : (item.area * factor * item.rate);
+        double factor = PcmMathEngine.getUnitConversionFactor(item.unit);
+        double normalizedArea = CalculatorUtils.getNormalizedAreaSqFt(item);
+        final double itemAmt = item.amount > 0 ? item.amount : (normalizedArea * factor * item.rate);
         subtotal += itemAmt;
-        totalAreaSqFt += item.area * factor;
+        totalAreaSqFt += normalizedArea;
       }
     }
 

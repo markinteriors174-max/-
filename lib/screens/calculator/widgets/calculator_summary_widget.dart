@@ -13,6 +13,7 @@ import '../../../services/material_engine.dart';
 import '../../../utils/calculator_utils.dart';
 import '../../../services/customer_sync_service.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'calculator_sqft_breakdown_widget.dart';
 
 import '../../../models/client_model.dart';
 import '../../../services/client_service.dart';
@@ -169,6 +170,8 @@ class CalculatorSummaryWidget extends StatelessWidget {
         ),
         const SizedBox(height: 5),
         Text('${CalculatorUtils.formatNumber(ctrl.projectTotalAreaSqFt)} SQFT', style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6),
+        CalculatorSqftBreakdownWidget(ctrl: ctrl, onUpdated: onStateChanged),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -321,11 +324,22 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: AppStyles.inputDecoration('Handwritten Final / Adjusted Amount (₹)').copyWith(
           hintText: 'e.g. 5000 (Optional)',
+          suffixIcon: ctrl.manualAmountController.text.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, size: 18, color: Colors.grey),
+                  onPressed: () {
+                    ctrl.manualAmountController.clear();
+                    ctrl.updateProjectTotals();
+                    setState(() {});
+                  },
+                )
+              : null,
         ),
         style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blueAccent),
         onChanged: (_) {
           ctrl.updateProjectTotals();
           ctrl.triggerAutoSave();
+          setState(() {});
         },
       ),
       const SizedBox(height: 15),

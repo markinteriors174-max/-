@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/quotation.dart';
+import '../../utils/calculator_utils.dart';
 import 'pdf_image_helper.dart';
 import 'social_media_footer_helper.dart';
 
@@ -98,14 +99,14 @@ class QuotationBuilder {
         ? (grandTotal - totalPaidAmount)
         : 0.0;
 
-    // ഓരോ സ്റ്റേജിന്റെയും തുക (55% Advance, 40% Installation, 5% Final Finishing)
-    final double advanceStageAmt = grandTotal * 0.55;
-    final double installationStageAmt = grandTotal * 0.40;
-    final double finalStageAmt = grandTotal * 0.05;
+    // ഓരോ സ്റ്റേജിന്റെയും തുക (55% Advance, 40% Installation, 5% Final Finishing) summing to grandTotal exactly
+    final double advanceStageAmt = double.parse((grandTotal * 0.55).toStringAsFixed(2));
+    final double installationStageAmt = double.parse((grandTotal * 0.40).toStringAsFixed(2));
+    final double finalStageAmt = double.parse((grandTotal - advanceStageAmt - installationStageAmt).toStringAsFixed(2));
 
     final double actualAdvanceReceived = totalPaidAmount > advanceStageAmt ? advanceStageAmt : totalPaidAmount;
     final double balanceAfterAdvance = (grandTotal - actualAdvanceReceived) > 0 ? (grandTotal - actualAdvanceReceived) : 0.0;
-    final double dynamicInstallAmt = balanceAfterAdvance > 0 ? (balanceAfterAdvance * (0.40 / 0.45)) : installationStageAmt;
+    final double dynamicInstallAmt = installationStageAmt;
 
     // Payment stage status & amounts calculation
     final int paymentCount = payments.length;
@@ -528,7 +529,7 @@ class QuotationBuilder {
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
                             pw.Text(displayName, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                            pw.Text('Rate: $currencySymbol$tierPrice / SqFt', style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey800, font: fonts.regular)),
+                            pw.Text('Rate: $currencySymbol$tierPrice / m²', style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey800, font: fonts.regular)),
                             pw.Text('Total: $currencySymbol${tierTotal.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFFB45309), font: fonts.bold)),
                             pw.Text('Ch: $channelName', style: pw.TextStyle(fontSize: 7, font: fonts.regular)),
                             pw.Text('Bd: $boardName', style: pw.TextStyle(fontSize: 7, font: fonts.regular)),
@@ -592,7 +593,8 @@ class QuotationBuilder {
               ...items.asMap().entries.map((entry) {
                 final index = entry.key;
                 final item = entry.value;
-                final itemArea = item.area > 0 ? item.area : (item.length * item.width);
+                final itemArea = CalculatorUtils.getNormalizedAreaSqFt(item);
+                final unitLabel = item.unit.isNotEmpty ? item.unit : 'm';
                 
                 final roomNumStr = item.roomNumber.isNotEmpty ? item.roomNumber : '${index + 1}';
                 final displayRoomTitle = 'Room $roomNumStr - ${item.roomName}';
@@ -616,7 +618,7 @@ class QuotationBuilder {
                 final specText = 'Ch: $channelBrand | Bd: $boardBrand | Type: $designTypeLabel';
 
                 final List<String> addons = [];
-                if (item.hasCove) addons.add('Cove Light (${item.coveRft > 0 ? item.coveRft.toStringAsFixed(1) : "Active"})');
+                if (item.hasCove) addons.add('Cove Light (${itemArea.toStringAsFixed(2)} m²)');
                 if (item.hasCentralDesign) addons.add('Central Design');
 
                 return pw.Container(
@@ -646,7 +648,7 @@ class QuotationBuilder {
                           children: [
                             pw.Text(displayRoomTitle, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
                             pw.SizedBox(height: 2),
-                            pw.Text('${item.length.toStringAsFixed(1)} x ${item.width.toStringAsFixed(1)} FT | ${itemArea.toStringAsFixed(2)} SQFT | Rate: $currencySymbol${item.rate.toStringAsFixed(2)} / SqFt', style: pw.TextStyle(fontSize: 9, color: primaryBlack, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
+                            pw.Text('${item.length.toStringAsFixed(2)} x ${item.width.toStringAsFixed(2)} $unitLabel | ${itemArea.toStringAsFixed(2)} m² | Rate: $currencySymbol${item.rate.toStringAsFixed(2)} / m²', style: pw.TextStyle(fontSize: 9, color: primaryBlack, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
                             pw.SizedBox(height: 1),
                             pw.Text(specText, style: pw.TextStyle(fontSize: 8.5, color: PdfColors.grey900, font: fonts.regular)),
                             if (addons.isNotEmpty)
@@ -674,7 +676,7 @@ class QuotationBuilder {
                   children: [
                     _buildSummaryRow('TOTAL ITEMS:', '${items.length}', font: fonts.regular, boldFont: fonts.bold),
                     _buildSummaryRow('TOTAL ROOMS:', '${items.length}', font: fonts.regular, boldFont: fonts.bold),
-                    _buildSummaryRow('TOTAL AREA:', '${totalArea.toStringAsFixed(2)} SqFt', font: fonts.regular, boldFont: fonts.bold),
+                    _buildSummaryRow('TOTAL AREA:', '${items.where((it) => !it.isHidden).fold(0.0, (s, i) => s + CalculatorUtils.getNormalizedAreaSqFt(i)).toStringAsFixed(2)} m²', font: fonts.regular, boldFont: fonts.bold),
                     pw.Divider(color: goldColor),
                     if (manualAmount > 0)
                       pw.Container(

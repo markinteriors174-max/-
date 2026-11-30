@@ -1,6 +1,7 @@
 import '../calculator_controller.dart';
 import '../../../models/quotation.dart';
 import '../../../utils/calculator_utils.dart';
+import '../../../utils/pcm_math_engine.dart';
 import 'square_center_quotation_helper.dart';
 import 'round_center_quotation_helper.dart';
 
@@ -19,14 +20,7 @@ class CalculatorEditQuotationHelper {
       ctrl.selectedDesign = 'Plain Ceiling';
     }
 
-    double factor = 1.0;
-    if (ctrl.unit == 'Meters' || ctrl.unit == 'SqM' || ctrl.unit == 'Meter') {
-      factor = 10.7639104;
-    } else if (ctrl.unit == 'Inches') {
-      factor = 1.0 / 144.0;
-    } else if (ctrl.unit == 'mm') {
-      factor = 10.764 / 1000000.0;
-    }
+    double factor = PcmMathEngine.getUnitConversionFactor(ctrl.unit);
 
     final roomName = ctrl.selectedRoom == 'Other' ? (ctrl.roomController.text.isEmpty ? 'Custom Room' : ctrl.roomController.text) : (ctrl.selectedRoom ?? 'General');
     final ceilingType = ((ctrl.selectedCeilingType == 'Other' || ctrl.selectedCeilingType == 'More') && ctrl.customCeilingController.text.trim().isNotEmpty)
@@ -50,10 +44,12 @@ class CalculatorEditQuotationHelper {
     
     // 1. Main Area Item
     if (ceilingArea > 0 || (l > 0 && w > 0)) {
-      double itemArea = ceilingArea * q;
+      double nativeArea = ceilingArea * q;
+      double itemSqFt = nativeArea * factor;
+      double itemAmount = itemSqFt * userRate;
       newItems.add(QuotationItem(
-        roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, length: l, width: w, height: h, quantity: q, area: itemArea, 
-        rate: userRate, amount: itemArea * factor * userRate, thickness: t, brandName: brandName, designName: baseDesignName, isCeilingDesign: ctrl.isCeilingDesign,
+        roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, length: l, width: w, height: h, quantity: q, area: itemSqFt,
+        rate: userRate, amount: itemAmount, thickness: t, brandName: brandName, designName: baseDesignName, isCeilingDesign: ctrl.isCeilingDesign,
         floor: ctrl.selectedFloor,
         roomNumber: ctrl.roomNumberController.text.trim(),
         colorPattern: ctrl.selectedColorPattern,
@@ -67,10 +63,12 @@ class CalculatorEditQuotationHelper {
       double qty = double.tryParse(r.quantityController.text) ?? 1.0;
       double area = ctrl.isAreaUnit ? (len * wid * qty) : (len * qty);
       if (area > 0) {
-        double itemArea = area * q;
+        double nativeArea = area * q;
+        double itemSqFt = nativeArea * factor;
+        double itemAmount = itemSqFt * userRate;
         newItems.add(QuotationItem(
-          roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, length: len, width: wid, height: 0, quantity: q, area: itemArea, 
-          rate: userRate, amount: itemArea * factor * userRate, thickness: t, brandName: brandName, designName: baseDesignName, isCeilingDesign: ctrl.isCeilingDesign,
+          roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, length: len, width: wid, height: 0, quantity: q, area: itemSqFt,
+          rate: userRate, amount: itemAmount, thickness: t, brandName: brandName, designName: baseDesignName, isCeilingDesign: ctrl.isCeilingDesign,
           floor: ctrl.selectedFloor,
           roomNumber: ctrl.roomNumberController.text.trim(),
           colorPattern: ctrl.selectedColorPattern,
@@ -99,8 +97,9 @@ class CalculatorEditQuotationHelper {
       if (coveRate <= 0) coveRate = userRate > 0 ? userRate : 105.0;
 
       if (nativeCoveArea > 0) {
-        double itemArea = nativeCoveArea * q;
-        double itemAmount = itemArea * factor * coveRate;
+        double nativeTotal = nativeCoveArea * q;
+        double itemSqFt = nativeTotal * factor;
+        double itemAmount = itemSqFt * coveRate;
         newItems.add(QuotationItem(
           roomName: roomName,
           ceilingType: ceilingType,
@@ -109,13 +108,13 @@ class CalculatorEditQuotationHelper {
           width: cH > 0 ? cH : cH2,
           height: 0,
           quantity: q,
-          area: itemArea,
+          area: itemSqFt,
           rate: coveRate,
           amount: itemAmount,
           brandName: brandName,
           designName: 'Cove Light',
           hasCove: true,
-          coveRft: nativeCoveArea,
+          coveRft: nativeTotal * factor,
           coveRate: coveRate,
           coveLength: cL,
           coveWidth: cH,
@@ -133,13 +132,15 @@ class CalculatorEditQuotationHelper {
         double qty = double.tryParse(r.quantityController.text) ?? 0.0;
         double area = len * wid * qty;
         if (area > 0) {
-          double itemArea = area * q;
+          double nativeTotal = area * q;
+          double itemSqFt = nativeTotal * factor;
+          double itemAmount = itemSqFt * coveRate;
           newItems.add(QuotationItem(
             roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, 
             length: len, width: wid, height: 0,
-            quantity: q, area: itemArea, rate: coveRate, amount: itemArea * factor * coveRate, 
+            quantity: q, area: itemSqFt, rate: coveRate, amount: itemAmount,
             brandName: brandName, designName: 'Cove Light',
-            hasCove: true, coveRft: area,
+            hasCove: true, coveRft: itemSqFt,
             coveLength: len, coveWidth: wid, coveQuantity: qty,
             coveUnit: ctrl.coveUnit,
           ));
@@ -147,7 +148,7 @@ class CalculatorEditQuotationHelper {
       }
     }
 
-    // 3. Center Items (Square Design / Round Design -> exactly 2 measurement rows/entries)
+    // 3. Center Items
     if (ctrl.hasCentralDesign) {
       if (ctrl.activeCenterType == 'Custom Center') {
         RoundCenterQuotationHelper.addRoundCenterItems(
