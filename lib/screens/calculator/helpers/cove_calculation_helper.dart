@@ -51,7 +51,14 @@ class CoveCalculationHelper {
 
   static double getLengthRowSqft(CalculatorController ctrl) {
     final l = parseNum(ctrl.coveLengthController.text);
-    final b = parseNum(ctrl.coveWidthController.text);
+    double b = parseNum(ctrl.coveWidthController.text);
+
+    // Guard against small border shrinking multiplier (e.g. 0.30 interpreted as 0.3 ft instead of 0.3m / ~1 ft)
+    if (b > 0 && b < 1.0 && (ctrl.coveUnit.isEmpty || ctrl.coveUnit.toLowerCase() == 'feet' || ctrl.coveUnit.toLowerCase() == 'ft')) {
+      b = b * 3.28084;
+    }
+    if (b <= 0) b = 1.0;
+
     final q = parseNum(ctrl.coveQuantityController.text);
     return (l * b * (q == 0 ? 1.0 : q)) * getConversionFactor(ctrl);
   }
@@ -60,14 +67,26 @@ class CoveCalculationHelper {
     final l = parseNum(ctrl.coveLength2Controller.text);
     final border1 = parseNum(ctrl.coveWidthController.text);
     final border2 = parseNum(ctrl.coveWidth2Controller.text);
-    final b = border2 > 0 ? border2 : border1;
+    double b = border2 > 0 ? border2 : border1;
+
+    if (b > 0 && b < 1.0 && (ctrl.coveUnit.isEmpty || ctrl.coveUnit.toLowerCase() == 'feet' || ctrl.coveUnit.toLowerCase() == 'ft')) {
+      b = b * 3.28084;
+    }
+    if (b <= 0) b = 1.0;
+
     final q = parseNum(ctrl.coveQuantity2Controller.text);
     return (l * b * (q == 0 ? 1.0 : q)) * getConversionFactor(ctrl);
   }
 
   static double getExtraRowSqft(CoveLightRow row, CalculatorController ctrl) {
     final l = parseNum(row.lengthController.text);
-    final b = parseNum(row.widthController.text);
+    double b = parseNum(row.widthController.text);
+
+    if (b > 0 && b < 1.0 && (ctrl.coveUnit.isEmpty || ctrl.coveUnit.toLowerCase() == 'feet' || ctrl.coveUnit.toLowerCase() == 'ft')) {
+      b = b * 3.28084;
+    }
+    if (b <= 0) b = 1.0;
+
     final q = parseNum(row.quantityController.text);
     return (l * b * (q == 0 ? 1.0 : q)) * getConversionFactor(ctrl);
   }
