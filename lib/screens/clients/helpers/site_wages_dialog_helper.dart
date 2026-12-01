@@ -13,7 +13,7 @@ class SiteWageEntry {
   final String id;
   final String workerName;
   final int workerCount;
-  final String attendanceType; // 'Full' (1.0), 'Half' (0.5), 'Absent' (0.0)
+  final String attendanceType; // 'Full' (1.0), 'Half' (0.5), 'Absent' (0.0), 'Overtime' (1.5)
   final double daysWorked;
   final double wagePerWorker;
   final double advanceAmount;
@@ -39,6 +39,13 @@ class SiteWageEntry {
   double get grossWage => (workerCount * daysWorked * wagePerWorker) + overtimeExtra;
   double get totalWage => grossWage;
   double get netPayable => (grossWage - advanceAmount) > 0 ? (grossWage - advanceAmount) : 0.0;
+
+  String get attendanceDisplayLabel {
+    if (attendanceType == 'Full' || daysWorked == 1.0) return '1.0 Full Day';
+    if (attendanceType == 'Half' || daysWorked == 0.5) return '0.5 Half Day';
+    if (attendanceType == 'Overtime' || daysWorked == 1.5) return '1.5 OT Day';
+    return '0.0 Leave / Absent';
+  }
 
   Map<String, dynamic> toMap() => {
         'id': id,
@@ -177,6 +184,8 @@ class SiteWagesDialogHelper {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
+          final bool isAfter5Pm = DateTime.now().hour >= 17;
+
           final double totalGrossWages = items.fold(0.0, (sum, i) => sum + i.grossWage);
           final double totalAdvances = items.fold(0.0, (sum, i) => sum + i.advanceAmount);
           final double totalNetPayable = items.fold(0.0, (sum, i) => sum + i.netPayable);
@@ -323,7 +332,7 @@ class SiteWagesDialogHelper {
                             ),
                             const SizedBox(height: 6),
 
-                            // 3 Status Color Buttons (🟢 Full Day, 🟡 Half Day, 🔴 Absent/Leave)
+                            // 3 Status Color Buttons (🟢 Full Day, 🟡 Half/OT Day, 🔴 Absent/Leave)
                             Row(
                               children: [
                                 Expanded(
@@ -353,14 +362,21 @@ class SiteWagesDialogHelper {
                                         border: Border.all(color: const Color(0xFFD97706)),
                                       ),
                                       alignment: Alignment.center,
-                                      child: Text('🟡 Half Day\n(0.5 • മഞ്ഞ)', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: attendanceType == 'Half' ? Colors.white : const Color(0xFFB45309)), textAlign: TextAlign.center),
+                                      child: Text(
+                                        isAfter5Pm ? '🟡 OT / 1.5 Day\n(1.5 • മഞ്ഞ)' : '🟡 Half Day\n(0.5 • മഞ്ഞ)',
+                                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: attendanceType == 'Half' ? Colors.white : const Color(0xFFB45309)),
+                                        textAlign: TextAlign.center,
+                                      ),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 5),
                                 Expanded(
                                   child: InkWell(
-                                    onTap: () => setSheetState(() => attendanceType = 'Absent'),
+                                    onTap: () => setSheetState(() {
+                                      attendanceType = 'Absent';
+                                      extraCtrl.text = '0';
+                                    }),
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(vertical: 6),
                                       decoration: BoxDecoration(
@@ -377,29 +393,30 @@ class SiteWagesDialogHelper {
                             ),
                             const SizedBox(height: 6),
 
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextField(
-                                    controller: advanceCtrl,
-                                    keyboardType: TextInputType.number,
-                                    decoration: AppStyles.inputDecoration('Advance ₹ (അഡ്വാൻസ്)'),
+                            if (attendanceType != 'Absent')
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: advanceCtrl,
+                                      keyboardType: TextInputType.number,
+                                      decoration: AppStyles.inputDecoration('Advance ₹ (അഡ്വാൻസ്)'),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: TextField(
-                                    controller: extraCtrl,
-                                    keyboardType: TextInputType.number,
-                                    decoration: AppStyles.inputDecoration('Extra / OT ₹ (എക്സ്ട്രാ)'),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: extraCtrl,
+                                      keyboardType: TextInputType.number,
+                                      decoration: AppStyles.inputDecoration('Extra / OT ₹ (എക്സ്ട്രാ)'),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
+                                ],
+                              ),
                             const SizedBox(height: 6),
                             TextField(
                               controller: noteCtrl,
-                              decoration: AppStyles.inputDecoration('Work / Leave Note (കുറിപ്പ് / വിവരണം)'),
+                              decoration: AppStyles.inputDecoration(attendanceType == 'Absent' ? 'Leave Reason / Note (ലീവ് കാരണം / കുറിപ്പ്)' : 'Work / Leave Note (കുറിപ്പ് / വിവരണം)'),
                             ),
                             const SizedBox(height: 6),
                             SizedBox(
@@ -411,17 +428,25 @@ class SiteWagesDialogHelper {
                                 onPressed: () async {
                                   final wName = nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'Worker / Team';
                                   final wage = double.tryParse(wageCtrl.text.trim()) ?? 0.0;
-                                  final adv = double.tryParse(advanceCtrl.text.trim()) ?? 0.0;
-                                  final extra = double.tryParse(extraCtrl.text.trim()) ?? 0.0;
+                                  final adv = attendanceType == 'Absent' ? 0.0 : (double.tryParse(advanceCtrl.text.trim()) ?? 0.0);
+                                  final extra = attendanceType == 'Absent' ? 0.0 : (double.tryParse(extraCtrl.text.trim()) ?? 0.0);
                                   final note = noteCtrl.text.trim();
-                                  final double days = attendanceType == 'Full' ? 1.0 : (attendanceType == 'Half' ? 0.5 : 0.0);
+
+                                  double days = 0.0;
+                                  if (attendanceType == 'Full') {
+                                    days = 1.0;
+                                  } else if (attendanceType == 'Half') {
+                                    days = isAfter5Pm ? 1.5 : 0.5;
+                                  } else {
+                                    days = 0.0;
+                                  }
 
                                   if (wage > 0 || attendanceType == 'Absent') {
                                     final newItem = SiteWageEntry(
                                       id: DateTime.now().millisecondsSinceEpoch.toString(),
                                       workerName: wName,
                                       workerCount: 1,
-                                      attendanceType: attendanceType,
+                                      attendanceType: attendanceType == 'Half' && isAfter5Pm ? 'Overtime' : attendanceType,
                                       daysWorked: days,
                                       wagePerWorker: wage,
                                       advanceAmount: adv,
@@ -459,7 +484,7 @@ class SiteWagesDialogHelper {
                                         itemBuilder: (context, idx) {
                                           final item = items[idx];
                                           final isGreen = item.attendanceType == 'Full';
-                                          final isYellow = item.attendanceType == 'Half';
+                                          final isYellow = item.attendanceType == 'Half' || item.attendanceType == 'Overtime';
                                           final isRed = item.attendanceType == 'Absent';
 
                                           return ListTile(
@@ -484,7 +509,7 @@ class SiteWagesDialogHelper {
                                                 ),
                                               ],
                                             ),
-                                            subtitle: Text('Status: ${isGreen ? "1.0 Full Day" : (isYellow ? "0.5 Half Day" : "0.0 Absent/Leave")} • Rate: ₹${CalculatorUtils.formatIndianCurrency(item.wagePerWorker)} ${item.advanceAmount > 0 ? "• Adv: ₹${CalculatorUtils.formatIndianCurrency(item.advanceAmount)}" : ""} ${item.note.isNotEmpty ? "• ${item.note}" : ""}', style: const TextStyle(fontSize: 9, color: Colors.black54)),
+                                            subtitle: Text('Status: ${item.attendanceDisplayLabel} • Rate: ₹${CalculatorUtils.formatIndianCurrency(item.wagePerWorker)} ${item.advanceAmount > 0 ? "• Adv: ₹${CalculatorUtils.formatIndianCurrency(item.advanceAmount)}" : ""} ${item.note.isNotEmpty ? "• ${item.note}" : ""}', style: const TextStyle(fontSize: 9, color: Colors.black54)),
                                             trailing: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
@@ -622,7 +647,7 @@ class SiteWagesDialogHelper {
                                                           children: [
                                                             Expanded(
                                                               child: Text(
-                                                                '• ${g.workerName} (${g.attendanceType} Day: ${g.daysWorked} Dys @ ₹${CalculatorUtils.formatIndianCurrency(g.wagePerWorker)})',
+                                                                '• ${g.workerName} (${g.attendanceDisplayLabel} @ ₹${CalculatorUtils.formatIndianCurrency(g.wagePerWorker)})',
                                                                 style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black87),
                                                               ),
                                                             ),
