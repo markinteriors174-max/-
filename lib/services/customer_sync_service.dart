@@ -66,6 +66,20 @@ class CustomerSyncService {
     }
   }
 
+  Future<void> archiveWageEntryToCloud(String unitNumber, Map<String, dynamic> wageMap) async {
+    final cleanUnit = ClientService.normalizeUnitNumber(unitNumber);
+    final docId = '${cleanUnit.replaceAll('#', '').trim()}_${wageMap['id']}';
+    try {
+      await _firestore.collection('site_wages_archive').doc(docId).set({
+        ...wageMap,
+        'siteId': cleanUnit,
+        'archivedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('Error archiving wage entry to Firebase: $e');
+    }
+  }
+
   Future<dynamic> getCustomFieldFromCloud(String unitNumber, String fieldName) async {
     final cleanUnit = ClientService.normalizeUnitNumber(unitNumber);
     final rawUnit = unitNumber.replaceAll('#', '').trim();

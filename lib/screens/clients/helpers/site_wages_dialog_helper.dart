@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../models/client_model.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/calculator_utils.dart';
 import '../../../services/customer_sync_service.dart';
+import '../../../services/pdf_utils/wages_pdf_builder.dart';
 
 class SiteWageEntry {
   final String id;
@@ -29,6 +31,7 @@ class SiteWageEntry {
   });
 
   double get grossWage => workerCount * daysWorked * wagePerWorker;
+  double get totalWage => grossWage;
   double get netPayable => (grossWage - advanceAmount) > 0 ? (grossWage - advanceAmount) : 0.0;
 
   Map<String, dynamic> toMap() => {
@@ -94,11 +97,17 @@ class SiteWagesDialogHelper {
       final prefs = await SharedPreferences.getInstance();
       final raw = jsonEncode(items.map((i) => i.toMap()).toList());
       await prefs.setString(_getKey(unitNumber), raw);
+
       CustomerSyncService.instance.syncCustomFieldToCloud(
         unitNumber,
         'siteWageEntries',
         items.map((i) => i.toMap()).toList(),
       ).catchError((_) {});
+
+      // Archive each wage entry to dedicated persistent collection 'site_wages_archive'
+      for (var item in items) {
+        CustomerSyncService.instance.archiveWageEntryToCloud(unitNumber, item.toMap()).catchError((_) {});
+      }
     } catch (_) {}
   }
 
@@ -326,7 +335,7 @@ class SiteWagesDialogHelper {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Column(
-                                        mainAxisAlignment: MainAlignment.center,
+                                        mainAxisAlignment: MainAxisAlignment.center,
                                         crossAxisAlignment: CrossAxisAlignment.end,
                                         children: [
                                           Text('Net: ₹${CalculatorUtils.formatIndianCurrency(item.netPayable)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 12.5)),
@@ -439,6 +448,29 @@ class SiteWagesDialogHelper {
                                           ),
                                           Text('₹${CalculatorUtils.formatIndianCurrency(weekNet)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF15803D))),
                                         ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: OutlinedButton.icon(
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: const Color(0xFFB45309),
+                                            side: const BorderSide(color: Color(0xFFD97706)),
+                                          ),
+                                          icon: const Icon(Icons.picture_as_pdf, size: 16),
+                                          label: const Text('PRINT SATURDAY BILL PDF', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                                          onPressed: () async {
+                                            final pdfBytes = await WagesPdfBuilder.generateWeeklyWagePdf(
+                                              client: client,
+                                              saturdayDate: satKey,
+                                              items: groupItems,
+                                            );
+                                            await Printing.layoutPdf(
+                                              onLayout: (format) async => pdfBytes,
+                                              name: 'PCM_Weekly_Wage_Bill_${client.unitNumber}_$satKey.pdf',
+                                            );
+                                          },
+                                        ),
                                       ),
                                     ],
                                   ),

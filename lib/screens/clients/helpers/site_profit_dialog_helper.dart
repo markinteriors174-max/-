@@ -51,7 +51,7 @@ class SiteProfitDialogHelper {
     final rentals = await RentalDaysDialogHelper.loadRentalEntries(client.unitNumber);
 
     final double totalExpenses = expenses.fold(0.0, (sum, i) => sum + i.amount);
-    final double totalWages = wages.fold(0.0, (sum, i) => sum + i.totalWage);
+    final double totalWages = wages.fold(0.0, (sum, i) => sum + i.netPayable);
     final double totalRentals = rentals.fold(0.0, (sum, i) => sum + i.netAmount);
 
     final double combinedExpenses = totalExpenses + totalWages + totalRentals;
