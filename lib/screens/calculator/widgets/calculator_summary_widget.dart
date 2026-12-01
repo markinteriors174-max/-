@@ -15,6 +15,7 @@ import '../../../services/customer_sync_service.dart';
 import '../../clients/widgets/sheet_quality_dialog_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'calculator_sqft_breakdown_widget.dart';
+import 'calculator_quality_card_widget.dart';
 
 import '../../../models/client_model.dart';
 import '../../../services/client_service.dart';
@@ -183,6 +184,8 @@ class CalculatorSummaryWidget extends StatelessWidget {
             );
           },
         ),
+        const SizedBox(height: 6),
+        CalculatorQualityCardWidget(ctrl: ctrl, onStateChanged: onStateChanged),
         const SizedBox(height: 6),
         CalculatorSqftBreakdownWidget(ctrl: ctrl, onUpdated: onStateChanged),
         const SizedBox(height: 14),

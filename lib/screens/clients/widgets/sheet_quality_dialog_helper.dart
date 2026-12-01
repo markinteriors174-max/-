@@ -6,6 +6,7 @@ import '../../../services/customer_sync_service.dart';
 import '../../../services/database_service.dart';
 import '../../calculator/brands/ceiling_board_brands.dart';
 import '../../calculator/brands/channel_brands.dart';
+import '../../calculator/quotation_preview_screen.dart';
 import '../helpers/sheet_quality_database_helper.dart';
 import '../helpers/channel_quality_database_helper.dart';
 
@@ -671,9 +672,15 @@ class SheetQualityDialogHelper {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('✓ Sheet & Channel Quality applied to ${updated.clientName} (${updated.unitNumber}) PDF!'),
+                        content: Text('✓ Quality applied to ${updated.clientName} (${updated.unitNumber}) PDF!'),
                         backgroundColor: const Color(0xFF15803D),
-                        duration: const Duration(seconds: 3),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => QuotationPreviewScreen(quotation: updated),
                       ),
                     );
                   }

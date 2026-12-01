@@ -67,6 +67,7 @@ class Quotation {
   final bool isChannelRustProof;
   final String? channelAntiRustStatus;
   final String? channelBrandQuality;
+  final bool includeQualityInPdf;
 
   Quotation({
     this.id,
@@ -92,6 +93,7 @@ class Quotation {
     this.includeWastage = false,
     this.includeDigitalSignature = false,
     this.includeBankDetails = true,
+    this.includeQualityInPdf = true,
     this.originalAmount,
     this.revisionNote,
     this.globalMaterialCost = 0.0,
@@ -185,6 +187,7 @@ class Quotation {
       'isChannelRustProof': isChannelRustProof ? 1 : 0,
       'channelAntiRustStatus': channelAntiRustStatus,
       'channelBrandQuality': channelBrandQuality,
+      'includeQualityInPdf': includeQualityInPdf ? 1 : 0,
     };
   }
 
@@ -267,6 +270,7 @@ class Quotation {
     bool? isChannelRustProof,
     String? channelAntiRustStatus,
     String? channelBrandQuality,
+    bool? includeQualityInPdf,
   }) {
     return Quotation(
       id: id ?? this.id,
@@ -321,6 +325,7 @@ class Quotation {
       isChannelRustProof: isChannelRustProof ?? this.isChannelRustProof,
       channelAntiRustStatus: channelAntiRustStatus ?? this.channelAntiRustStatus,
       channelBrandQuality: channelBrandQuality ?? this.channelBrandQuality,
+      includeQualityInPdf: includeQualityInPdf ?? this.includeQualityInPdf,
     );
   }
 
