@@ -8,6 +8,7 @@ import '../../providers/navigation_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/customer_sync_service.dart';
 import '../../services/client_service.dart';
+import '../clients/helpers/sheet_quality_storage_helper.dart';
 import 'calculator_screen.dart';
 
 class ProjectEditController extends ChangeNotifier {
@@ -419,6 +420,12 @@ class ProjectEditController extends ChangeNotifier {
             );
           }
           return;
+        }
+
+        if (resolvedQuote != null) {
+          try {
+            await SheetQualityStorageHelper.saveQualitySpec(resolvedQuote);
+          } catch (_) {}
         }
 
         if (context.mounted) {
