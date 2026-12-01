@@ -493,23 +493,76 @@ class QuotationBuilder {
               if (includeQualityInPdf != false) ...[
                 pw.Container(
                   width: double.infinity,
-                  padding: const pw.EdgeInsets.all(6),
+                  padding: const pw.EdgeInsets.all(7),
                   decoration: pw.BoxDecoration(
                     color: const PdfColor.fromInt(0xFFFAF5FF), // Soft Violet/Purple Tint
-                    borderRadius: pw.BorderRadius.circular(5),
-                    border: pw.Border.all(color: const PdfColor.fromInt(0xFFC084FC), width: 0.8),
+                    borderRadius: pw.BorderRadius.circular(6),
+                    border: pw.Border.all(color: const PdfColor.fromInt(0xFFC084FC), width: 1.0),
                   ),
                   child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text('SHEET & CHANNEL BRAND QUALITY SPECIFICATION', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF7E22CE), font: fonts.bold)),
+                      pw.Text('SHEET & CHANNEL BRAND QUALITY SPECIFICATION', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
+                      pw.SizedBox(height: 3),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Board / Sheet: ', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.black, font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text('${items.isNotEmpty && items.first.ceilingType.isNotEmpty ? items.first.ceilingType : "Gypsum Board"} (PCM WAYANAD) -- Size: 4 Ft x 6 Ft | Thickness: 12.5 mm', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.black, font: fonts.bold)),
+                          ),
+                        ],
+                      ),
                       pw.SizedBox(height: 2),
-                      pw.Text('• Board / Sheet: ${items.isNotEmpty && items.first.ceilingType.isNotEmpty ? items.first.ceilingType : "Gypsum Board"} (PCM WAYANAD) | Size: 4 Ft x 6 Ft | Thickness: 12.5 mm', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                      pw.Text('• Channel Framing: Gyproc Ultra | Size: 80 mm x 12 Ft (3600 mm) | Thickness: 0.50 mm (26 Gauge)', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
-                      pw.Text('• Anti-Rust Protection: Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)', style: pw.TextStyle(fontSize: 7, color: PdfColors.teal900, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                      pw.Text('• Fire & Moisture Protection: Class A Fire Rated Core | Standard Humidity Resistance', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
-                      pw.Text('• Company Warranty: 10 Years Manufacturer Warranty (Indoor Conditions)', style: pw.TextStyle(fontSize: 7, color: const PdfColor.fromInt(0xFF7E22CE), fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                      pw.Text('• Framing Quality: High-tensile galvanized steel, zero bending/sagging, anti-rust zinc coating & 10-Year Guarantee by PCM WAYANAD', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Channel Brand: ', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text('Gyproc Ultra -- Size: 80 mm x 12 Ft (3600 mm) | Thickness: 0.50 mm (26 Gauge)', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Anti-Rust Protection: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900, font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text('Rust-Proof (Heavy Galvanized Zinc Coating)', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900, font: fonts.bold)),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Fire & Moisture Protection: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900, font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text('Fire Resistant (Class A) | No Waterproof (Dry Indoor Use Only)', style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey900, font: fonts.regular)),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Company Warranty: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text('10 Years Manufacturer Warranty (Indoor Conditions)', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Quality Summary: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900, font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text('High-tensile galvanized steel, zero bending/sagging, anti-rust zinc coating & 10-Year Guarantee by PCM WAYANAD', style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey900, font: fonts.regular)),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
