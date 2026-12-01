@@ -52,6 +52,9 @@ class Quotation {
   final String? sheetWidth;
   final String? sheetLength;
   final String? sheetThickness;
+  final String? fireResistance;
+  final String? moistureResistance;
+  final String? qualitySummary;
 
   Quotation({
     this.id,
@@ -93,6 +96,9 @@ class Quotation {
     this.sheetWidth = '4 Ft',
     this.sheetLength = '6 Ft',
     this.sheetThickness = '12 mm',
+    this.fireResistance = 'Class A / Non-combustible core (30–60 min fire rating)',
+    this.moistureResistance = '15–20% Standard (MR Green Board variant up to 85%)',
+    this.qualitySummary = 'Smooth seamless joint finish, thermal & acoustic insulation, crack-free ceiling finish.',
   });
 
   static String sanitizeUnitNumber(String? raw) {
@@ -144,6 +150,9 @@ class Quotation {
       'sheetWidth': sheetWidth,
       'sheetLength': sheetLength,
       'sheetThickness': sheetThickness,
+      'fireResistance': fireResistance,
+      'moistureResistance': moistureResistance,
+      'qualitySummary': qualitySummary,
     };
   }
 
@@ -213,6 +222,9 @@ class Quotation {
     String? sheetWidth,
     String? sheetLength,
     String? sheetThickness,
+    String? fireResistance,
+    String? moistureResistance,
+    String? qualitySummary,
   }) {
     return Quotation(
       id: id ?? this.id,
@@ -254,6 +266,9 @@ class Quotation {
       sheetWidth: sheetWidth ?? this.sheetWidth,
       sheetLength: sheetLength ?? this.sheetLength,
       sheetThickness: sheetThickness ?? this.sheetThickness,
+      fireResistance: fireResistance ?? this.fireResistance,
+      moistureResistance: moistureResistance ?? this.moistureResistance,
+      qualitySummary: qualitySummary ?? this.qualitySummary,
     );
   }
 
@@ -306,6 +321,9 @@ class Quotation {
       sheetWidth: map['sheetWidth'] ?? map['sheet_width'] ?? '4 Ft',
       sheetLength: map['sheetLength'] ?? map['sheet_length'] ?? '6 Ft',
       sheetThickness: map['sheetThickness'] ?? map['sheet_thickness'] ?? '12 mm',
+      fireResistance: map['fireResistance'] ?? map['fire_resistance'],
+      moistureResistance: map['moistureResistance'] ?? map['moisture_resistance'],
+      qualitySummary: map['qualitySummary'] ?? map['quality_summary'],
       items: items,
       materials: materials,
       rentals: rentals,

@@ -474,8 +474,6 @@ class QuotationBuilder {
                         pw.Text(clientName.isNotEmpty ? clientName : 'Customer', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
                         pw.Text('Phone: $clientPhone', style: pw.TextStyle(fontSize: 10, font: fonts.regular)),
                         pw.Text('Location: $clientLocation', style: pw.TextStyle(fontSize: 10, font: fonts.regular)),
-                        pw.SizedBox(height: 2),
-                        pw.Text('Sheet Specification: ${items.isNotEmpty && items.first.ceilingType.isNotEmpty ? items.first.ceilingType : "Gypsum Board"} (PCM WAYANAD) • 4 Ft x 6 Ft • 12 mm', style: pw.TextStyle(fontSize: 8.5, color: const PdfColor.fromInt(0xFF7E22CE), fontWeight: pw.FontWeight.bold, font: fonts.bold)),
                       ],
                     ),
                     pw.Column(
@@ -485,6 +483,29 @@ class QuotationBuilder {
                         pw.Text('Date: $dateStr', style: pw.TextStyle(fontSize: 10, font: fonts.regular)),
                       ],
                     ),
+                  ],
+                ),
+              ),
+              pw.SizedBox(height: 6),
+
+              // Dedicated Sheet & Material Quality Specification Block
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.all(6),
+                decoration: pw.BoxDecoration(
+                  color: const PdfColor.fromInt(0xFFFAF5FF), // Soft Violet/Purple Tint
+                  borderRadius: pw.BorderRadius.circular(5),
+                  border: pw.Border.all(color: const PdfColor.fromInt(0xFFC084FC), width: 0.8),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text('SHEET & MATERIAL QUALITY SPECIFICATION', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF7E22CE), font: fonts.bold)),
+                    pw.SizedBox(height: 2),
+                    pw.Text('• Board / Sheet: ${items.isNotEmpty && items.first.ceilingType.isNotEmpty ? items.first.ceilingType : "Gypsum Board"} (PCM WAYANAD) | Size: 4 Ft x 6 Ft | Thickness: 12.5 mm', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
+                    pw.Text('• Fire Resistance: Class A / Non-combustible core (30–60 min fire rating)', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
+                    pw.Text('• Moisture & Water Protection: 15–20% Standard Humidity Resistance / 100% Termite & Borer Proof', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
+                    pw.Text('• Quality Assurance: Certified genuine materials, smooth seamless jointing & 10-Year Guarantee by PCM WAYANAD', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
                   ],
                 ),
               ),

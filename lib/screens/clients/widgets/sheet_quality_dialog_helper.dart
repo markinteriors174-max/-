@@ -3,6 +3,7 @@ import '../../../models/quotation.dart';
 import '../../../theme/app_theme.dart';
 import '../../../services/customer_sync_service.dart';
 import '../../calculator/brands/ceiling_board_brands.dart';
+import '../helpers/sheet_quality_database_helper.dart';
 
 class SheetQualityDialogHelper {
   static final List<String> _customSheetNames = [];
@@ -147,11 +148,37 @@ class SheetQualityDialogHelper {
     Quotation quotation,
     Function(Quotation) onSaved,
   ) {
-    final sheetNameCtrl = TextEditingController(text: quotation.sheetName ?? 'Gypsum Board');
+    final spec = SheetQualityDatabaseHelper.getSpecForSheet(quotation.sheetName ?? 'Gypsum Board');
+
+    final sheetNameCtrl = TextEditingController(text: quotation.sheetName ?? spec.sheetName);
     final companyBrandCtrl = TextEditingController(text: quotation.companyBrand ?? 'PCM WAYANAD');
-    final widthCtrl = TextEditingController(text: quotation.sheetWidth ?? '4 Ft');
-    final lengthCtrl = TextEditingController(text: quotation.sheetLength ?? '6 Ft');
-    final thicknessCtrl = TextEditingController(text: quotation.sheetThickness ?? '12 mm');
+    final widthCtrl = TextEditingController(text: quotation.sheetWidth ?? spec.width);
+    final lengthCtrl = TextEditingController(text: quotation.sheetLength ?? spec.length);
+    final thicknessCtrl = TextEditingController(text: quotation.sheetThickness ?? spec.thickness);
+    final fireResistanceCtrl = TextEditingController(text: quotation.fireResistance ?? spec.fireResistance);
+    final moistureResistanceCtrl = TextEditingController(text: quotation.moistureResistance ?? spec.moistureResistance);
+    final qualitySummaryCtrl = TextEditingController(text: quotation.qualitySummary ?? SheetQualityDatabaseHelper.enrichBrandQuality(companyBrandCtrl.text, spec.qualitySummary));
+
+    void autoFillSheetSpecs(String sheetName, StateSetter setState) {
+      final s = SheetQualityDatabaseHelper.getSpecForSheet(sheetName);
+      setState(() {
+        sheetNameCtrl.text = sheetName;
+        widthCtrl.text = s.width;
+        lengthCtrl.text = s.length;
+        thicknessCtrl.text = s.thickness;
+        fireResistanceCtrl.text = s.fireResistance;
+        moistureResistanceCtrl.text = s.moistureResistance;
+        qualitySummaryCtrl.text = SheetQualityDatabaseHelper.enrichBrandQuality(companyBrandCtrl.text, s.qualitySummary);
+      });
+    }
+
+    void autoFillBrandSpecs(String brandName, StateSetter setState) {
+      setState(() {
+        companyBrandCtrl.text = brandName;
+        final s = SheetQualityDatabaseHelper.getSpecForSheet(sheetNameCtrl.text);
+        qualitySummaryCtrl.text = SheetQualityDatabaseHelper.enrichBrandQuality(brandName, s.qualitySummary);
+      });
+    }
 
     final List<String> allSheetNames = [
       ...CeilingBoardBrands.ceilingBoardMap.keys.where((k) => k != 'Other'),
@@ -192,13 +219,11 @@ class SheetQualityDialogHelper {
                         'Board / Sheet Name',
                         allSheetNames,
                         sheetNameCtrl.text,
-                        (selected) => setState(() => sheetNameCtrl.text = selected),
+                        (selected) => autoFillSheetSpecs(selected, setState),
                         (custom) {
                           _customSheetNames.add(custom);
-                          setState(() {
-                            allSheetNames.add(custom);
-                            sheetNameCtrl.text = custom;
-                          });
+                          allSheetNames.add(custom);
+                          autoFillSheetSpecs(custom, setState);
                         },
                       );
                     },
@@ -211,7 +236,7 @@ class SheetQualityDialogHelper {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   const Text('Company / Brand Name (ബ്രാൻഡ്)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                   const SizedBox(height: 4),
                   InkWell(
@@ -221,13 +246,11 @@ class SheetQualityDialogHelper {
                         'Company / Brand Name',
                         allBrandNames,
                         companyBrandCtrl.text,
-                        (selected) => setState(() => companyBrandCtrl.text = selected),
+                        (selected) => autoFillBrandSpecs(selected, setState),
                         (custom) {
                           _customBrandNames.add(custom);
-                          setState(() {
-                            allBrandNames.add(custom);
-                            companyBrandCtrl.text = custom;
-                          });
+                          allBrandNames.add(custom);
+                          autoFillBrandSpecs(custom, setState);
                         },
                       );
                     },
@@ -240,7 +263,7 @@ class SheetQualityDialogHelper {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -258,10 +281,26 @@ class SheetQualityDialogHelper {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   TextField(
                     controller: thicknessCtrl,
                     decoration: AppStyles.inputDecoration('Thickness (തിക്ക്നെസ്സ്)'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: fireResistanceCtrl,
+                    decoration: AppStyles.inputDecoration('Fire Resistance (അഗ്നി പ്രതിരോധം)'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: moistureResistanceCtrl,
+                    decoration: AppStyles.inputDecoration('Waterproof / Moisture %'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: qualitySummaryCtrl,
+                    maxLines: 2,
+                    decoration: AppStyles.inputDecoration('Quality Summary (ക്വാളിറ്റി വിവരണം)'),
                   ),
                 ],
               ),
@@ -280,6 +319,9 @@ class SheetQualityDialogHelper {
                     sheetWidth: widthCtrl.text.trim(),
                     sheetLength: lengthCtrl.text.trim(),
                     sheetThickness: thicknessCtrl.text.trim(),
+                    fireResistance: fireResistanceCtrl.text.trim(),
+                    moistureResistance: moistureResistanceCtrl.text.trim(),
+                    qualitySummary: qualitySummaryCtrl.text.trim(),
                   );
                   await CustomerSyncService.instance.saveQuotationToCloud(updated);
                   onSaved(updated);
