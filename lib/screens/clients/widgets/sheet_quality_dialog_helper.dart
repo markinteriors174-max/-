@@ -160,6 +160,7 @@ class SheetQualityDialogHelper {
     final thicknessCtrl = TextEditingController(text: quotation.sheetThickness ?? spec.thickness);
     final fireResistanceCtrl = TextEditingController(text: quotation.fireResistance ?? (isFireResistant ? spec.fireResistance : 'Non-fire rated standard core'));
     final moistureResistanceCtrl = TextEditingController(text: quotation.moistureResistance ?? (isWaterproof ? spec.moistureResistance : 'No Waterproof (Dry Interior Use Only)'));
+    final warrantyCtrl = TextEditingController(text: quotation.companyWarranty ?? spec.companyWarranty);
     final qualitySummaryCtrl = TextEditingController(text: quotation.qualitySummary ?? SheetQualityDatabaseHelper.enrichBrandQuality(companyBrandCtrl.text, spec.qualitySummary));
 
     void autoFillSheetSpecs(String sheetName, StateSetter setState) {
@@ -173,6 +174,7 @@ class SheetQualityDialogHelper {
         isFireResistant = s.isFireResistant;
         fireResistanceCtrl.text = isFireResistant ? s.fireResistance : 'Non-fire rated standard core';
         moistureResistanceCtrl.text = isWaterproof ? s.moistureResistance : 'No Waterproof (Dry Interior Use Only)';
+        warrantyCtrl.text = s.companyWarranty;
         qualitySummaryCtrl.text = SheetQualityDatabaseHelper.enrichBrandQuality(companyBrandCtrl.text, s.qualitySummary);
       });
     }
@@ -391,6 +393,11 @@ class SheetQualityDialogHelper {
                   ),
                   const SizedBox(height: 12),
                   TextField(
+                    controller: warrantyCtrl,
+                    decoration: AppStyles.inputDecoration('Company Warranty (കമ്പനി വാറന്റി)'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
                     controller: qualitySummaryCtrl,
                     maxLines: 2,
                     decoration: AppStyles.inputDecoration('Quality Summary (ക്വാളിറ്റി വിവരണം)'),
@@ -414,6 +421,7 @@ class SheetQualityDialogHelper {
                     sheetThickness: thicknessCtrl.text.trim(),
                     fireResistance: fireResistanceCtrl.text.trim(),
                     moistureResistance: moistureResistanceCtrl.text.trim(),
+                    companyWarranty: warrantyCtrl.text.trim(),
                     qualitySummary: qualitySummaryCtrl.text.trim(),
                     isWaterproof: isWaterproof,
                     isFireResistant: isFireResistant,

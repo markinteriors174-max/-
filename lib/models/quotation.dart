@@ -55,6 +55,7 @@ class Quotation {
   final String? fireResistance;
   final String? moistureResistance;
   final String? qualitySummary;
+  final String? companyWarranty;
   final bool isWaterproof;
   final bool isFireResistant;
 
@@ -101,6 +102,7 @@ class Quotation {
     this.fireResistance = 'Class A / Non-combustible core (30–60 min fire rating)',
     this.moistureResistance = '15–20% Standard (MR Green Board variant up to 85%)',
     this.qualitySummary = 'Smooth seamless joint finish, thermal & acoustic insulation, crack-free ceiling finish.',
+    this.companyWarranty = '10 Years Manufacturer Warranty (Indoor Conditions)',
     this.isWaterproof = false,
     this.isFireResistant = true,
   });
@@ -157,6 +159,7 @@ class Quotation {
       'fireResistance': fireResistance,
       'moistureResistance': moistureResistance,
       'qualitySummary': qualitySummary,
+      'companyWarranty': companyWarranty,
       'isWaterproof': isWaterproof ? 1 : 0,
       'isFireResistant': isFireResistant ? 1 : 0,
     };
@@ -231,6 +234,7 @@ class Quotation {
     String? fireResistance,
     String? moistureResistance,
     String? qualitySummary,
+    String? companyWarranty,
     bool? isWaterproof,
     bool? isFireResistant,
   }) {
@@ -277,6 +281,7 @@ class Quotation {
       fireResistance: fireResistance ?? this.fireResistance,
       moistureResistance: moistureResistance ?? this.moistureResistance,
       qualitySummary: qualitySummary ?? this.qualitySummary,
+      companyWarranty: companyWarranty ?? this.companyWarranty,
       isWaterproof: isWaterproof ?? this.isWaterproof,
       isFireResistant: isFireResistant ?? this.isFireResistant,
     );
@@ -334,6 +339,7 @@ class Quotation {
       fireResistance: map['fireResistance'] ?? map['fire_resistance'],
       moistureResistance: map['moistureResistance'] ?? map['moisture_resistance'],
       qualitySummary: map['qualitySummary'] ?? map['quality_summary'],
+      companyWarranty: map['companyWarranty'] ?? map['company_warranty'] ?? '10 Years Manufacturer Warranty (Indoor Conditions)',
       isWaterproof: map['isWaterproof'] == 1 || map['isWaterproof'] == true,
       isFireResistant: map['isFireResistant'] != 0 && map['isFireResistant'] != false,
       items: items,

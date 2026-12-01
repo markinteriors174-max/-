@@ -505,6 +505,7 @@ class QuotationBuilder {
                     pw.Text('• Board / Sheet: ${items.isNotEmpty && items.first.ceilingType.isNotEmpty ? items.first.ceilingType : "Gypsum Board"} (PCM WAYANAD) | Size: 4 Ft x 6 Ft | Thickness: 12.5 mm', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
                     pw.Text('• Fire Resistance: Class A / Non-combustible core (30–60 min fire rating)', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
                     pw.Text('• Moisture & Water Protection: Standard Humidity Resistance | Note: No Waterproof for Direct Rain / Damp', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
+                    pw.Text('• Company Warranty: 10 Years Manufacturer Warranty (Indoor Conditions)', style: pw.TextStyle(fontSize: 7, color: const PdfColor.fromInt(0xFF7E22CE), fontWeight: pw.FontWeight.bold, font: fonts.bold)),
                     pw.Text('• Quality Assurance: Certified genuine materials, smooth seamless jointing & 10-Year Guarantee by PCM WAYANAD', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
                   ],
                 ),

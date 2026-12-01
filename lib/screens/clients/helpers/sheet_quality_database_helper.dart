@@ -6,6 +6,7 @@ class SheetQualitySpec {
   final String fireResistance;
   final String moistureResistance;
   final String qualitySummary;
+  final String companyWarranty;
   final bool isWaterproof;
   final bool isFireResistant;
 
@@ -17,6 +18,7 @@ class SheetQualitySpec {
     required this.fireResistance,
     required this.moistureResistance,
     required this.qualitySummary,
+    required this.companyWarranty,
     this.isWaterproof = false,
     this.isFireResistant = true,
   });
@@ -32,6 +34,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Class A / Non-combustible core (30–60 min fire rating)',
       moistureResistance: '15–20% Standard Humidity Resistance',
       qualitySummary: 'Smooth seamless joint finish, thermal & acoustic insulation, crack-free ceiling finish.',
+      companyWarranty: '10 Years Manufacturer Warranty (Indoor Conditions)',
       isWaterproof: false,
       isFireResistant: true,
     ),
@@ -43,6 +46,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Self-extinguishing / Fire-retardant Grade B1',
       moistureResistance: '100% Waterproof & 100% Termite-proof',
       qualitySummary: 'Zero painting required, washable surface, ideal for bathrooms, sit-outs, and damp areas.',
+      companyWarranty: '10–15 Years Manufacturer Warranty (Waterproof & Termite-proof)',
       isWaterproof: true,
       isFireResistant: true,
     ),
@@ -54,6 +58,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Fire-retardant / Non-combustible core',
       moistureResistance: '80–95% Humidity & Sag Resistance',
       qualitySummary: 'Modular demountable panels, easy AC/electrical maintenance access, clean commercial look.',
+      companyWarranty: '5–10 Years Manufacturer Warranty (Tile & Grid System)',
       isWaterproof: false,
       isFireResistant: true,
     ),
@@ -65,6 +70,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Non-combustible gypsum core',
       moistureResistance: '20% Indoor humidity resistance (interior dry areas)',
       qualitySummary: 'High-precision molded decorative arch & cove profile, seamless finish.',
+      companyWarranty: 'As per Manufacturer / Standard Indoor Warranty',
       isWaterproof: false,
       isFireResistant: true,
     ),
@@ -76,6 +82,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Fire-retardant / Self-extinguishing closed-cell core',
       moistureResistance: '98–100% Waterproof (Closed-cell zero water absorption)',
       qualitySummary: 'High thermal heat-reduction insulation (reduces indoor heat by 4–6°C), lightweight & durable.',
+      companyWarranty: '10–15 Years Manufacturer Warranty (Thermal Insulation Performance)',
       isWaterproof: true,
       isFireResistant: true,
     ),
@@ -87,6 +94,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: '100% Non-Combustible (Class A1, up to 2–4 hrs fire rating)',
       moistureResistance: '95–100% Weather & Water Resistant (exterior/interior)',
       qualitySummary: 'High impact strength, termite-proof, zero warping in extreme heat or rain.',
+      companyWarranty: '15–25 Years Manufacturer Warranty (Weather, Fire & Termite)',
       isWaterproof: true,
       isFireResistant: true,
     ),
@@ -98,6 +106,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Class A / Fire-rated (up to 60–120 min)',
       moistureResistance: '85–95% Relative Humidity (RH) sag resistance',
       qualitySummary: 'High acoustic sound absorption (NRC 0.55–0.70), thermal insulation, ideal for offices & halls.',
+      companyWarranty: '10 Years Manufacturer Warranty (Sag & RH Resistance)',
       isWaterproof: false,
       isFireResistant: true,
     ),
@@ -109,6 +118,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Treated fire-retardant timber/MDF veneer coating',
       moistureResistance: '65–75% Moisture-resistant BWR/HDF core',
       qualitySummary: 'Natural warm wood grain aesthetics, acoustic warmth, premium finish.',
+      companyWarranty: '5–10 Years Manufacturer Warranty (Interior BWR/HDF)',
       isWaterproof: false,
       isFireResistant: true,
     ),
@@ -120,6 +130,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: '100% Non-Combustible (Class A1)',
       moistureResistance: '100% Waterproof & anti-corrosive powder-coated finish',
       qualitySummary: 'Rust-free, zero sagging, long-life commercial & exterior durability.',
+      companyWarranty: '15–20 Years Manufacturer Warranty (Anti-Corrosion Finish)',
       isWaterproof: true,
       isFireResistant: true,
     ),
@@ -131,6 +142,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Fire-retardant B1 polymer/wood composite',
       moistureResistance: '100% Waterproof & Termite-proof',
       qualitySummary: 'Rich 3D fluted wood/matte texture, zero maintenance, scratch-resistant decorative finish.',
+      companyWarranty: '10–15 Years Manufacturer Warranty (Polymer Indoor Finish)',
       isWaterproof: true,
       isFireResistant: true,
     ),
@@ -142,6 +154,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Standard / Fire-retardant treated option',
       moistureResistance: '85–95% BWR / 100% Marine Grade (termite & borer treated)',
       qualitySummary: 'High screw-holding strength, zero bending, strong structural ceiling base.',
+      companyWarranty: '10–25 Years Manufacturer Warranty (Marine / BWR Grade)',
       isWaterproof: true,
       isFireResistant: true,
     ),
@@ -153,6 +166,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Self-extinguishing / Fire-retardant Grade B1',
       moistureResistance: '100% Waterproof & 100% Termite/Borer-proof',
       qualitySummary: 'Eco-friendly wood-polymer blend, zero swelling or cracking in high humidity, weather-resistant.',
+      companyWarranty: '15–20 Years Manufacturer Warranty (Waterproof & Termite Composite)',
       isWaterproof: true,
       isFireResistant: true,
     ),
@@ -173,6 +187,7 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Class A Fire-rated core',
       moistureResistance: 'High moisture resistance',
       qualitySummary: 'Premium quality ceiling board, smooth finish & thermal insulation.',
+      companyWarranty: '10 Years Manufacturer Warranty',
       isWaterproof: false,
       isFireResistant: true,
     );
