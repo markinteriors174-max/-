@@ -44,6 +44,7 @@ class SiteWageEntry {
     if (attendanceType == 'Full' || daysWorked == 1.0) return '1.0 Full Day';
     if (attendanceType == 'Half' || daysWorked == 0.5) return '0.5 Half Day';
     if (attendanceType == 'Overtime' || daysWorked == 1.5) return '1.5 OT Day';
+    if (daysWorked > 0) return '${daysWorked.toStringAsFixed(1)} Days (${daysWorked} പണി)';
     return '0.0 Leave / Absent';
   }
 
@@ -205,6 +206,47 @@ class SiteWagesDialogHelper {
             }
           }
 
+          void quickAddEntry(String status) async {
+            final wName = nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'Worker / Team';
+            final wage = double.tryParse(wageCtrl.text.trim()) ?? 0.0;
+            final adv = status == 'Absent' ? 0.0 : (double.tryParse(advanceCtrl.text.trim()) ?? 0.0);
+            final extra = status == 'Absent' ? 0.0 : (double.tryParse(extraCtrl.text.trim()) ?? 0.0);
+            final note = noteCtrl.text.trim();
+
+            double days = 0.0;
+            if (status == 'Full') {
+              days = 1.0;
+            } else if (status == 'Half') {
+              days = isAfter5Pm ? 1.5 : 0.5;
+            } else {
+              days = 0.0;
+            }
+
+            if (wage > 0 || status == 'Absent') {
+              final newItem = SiteWageEntry(
+                id: DateTime.now().millisecondsSinceEpoch.toString(),
+                workerName: wName,
+                workerCount: 1,
+                attendanceType: status == 'Half' && isAfter5Pm ? 'Overtime' : status,
+                daysWorked: days,
+                wagePerWorker: wage,
+                advanceAmount: adv,
+                overtimeExtra: extra,
+                date: DateFormat('dd-MM-yyyy').format(selectedDate),
+                dayName: getWeekdayMalayalam(selectedDate),
+                note: note,
+              );
+              // Append downward onto list
+              items.add(newItem);
+              await saveWages(client.unitNumber, items);
+              advanceCtrl.clear();
+              extraCtrl.clear();
+              noteCtrl.clear();
+              setSheetState(() {});
+              onUpdated();
+            }
+          }
+
           return SafeArea(
             child: Padding(
               padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
@@ -332,40 +374,32 @@ class SiteWagesDialogHelper {
                             ),
                             const SizedBox(height: 6),
 
-                            // 3 Status Color Buttons (🟢 Full Day, 🟡 Half/OT Day, 🔴 Absent/Leave)
+                            // 3 Circular Color Action Buttons (🟢 Full Day, 🟡 Half/OT Day, 🔴 Absent/Leave)
                             Row(
                               children: [
                                 Expanded(
                                   child: InkWell(
-                                    onTap: () => setSheetState(() => attendanceType = 'Full'),
+                                    onTap: () {
+                                      setSheetState(() => attendanceType = 'Full');
+                                      quickAddEntry('Full');
+                                    },
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 6),
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
                                       decoration: BoxDecoration(
-                                        color: attendanceType == 'Full' ? const Color(0xFF16A34A) : const Color(0xFFDCFCE7),
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: const Color(0xFF16A34A)),
+                                        color: const Color(0xFF16A34A),
+                                        borderRadius: BorderRadius.circular(20),
+                                        boxShadow: [
+                                          BoxShadow(color: Colors.green.withValues(alpha: 0.3), blurRadius: 4, offset: const Offset(0, 2)),
+                                        ],
                                       ),
                                       alignment: Alignment.center,
-                                      child: Text('🟢 Full Day\n(1.0 • പച്ച)', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: attendanceType == 'Full' ? Colors.white : const Color(0xFF15803D)), textAlign: TextAlign.center),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: InkWell(
-                                    onTap: () => setSheetState(() => attendanceType = 'Half'),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: attendanceType == 'Half' ? const Color(0xFFD97706) : const Color(0xFFFEF3C7),
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: const Color(0xFFD97706)),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        isAfter5Pm ? '🟡 OT / 1.5 Day\n(1.5 • മഞ്ഞ)' : '🟡 Half Day\n(0.5 • മഞ്ഞ)',
-                                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: attendanceType == 'Half' ? Colors.white : const Color(0xFFB45309)),
-                                        textAlign: TextAlign.center,
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: const [
+                                          Icon(Icons.add_circle, color: Colors.white, size: 16),
+                                          SizedBox(width: 4),
+                                          Text('🟢 FULL (1.0 പണി)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                                        ],
                                       ),
                                     ),
                                   ),
@@ -373,19 +407,56 @@ class SiteWagesDialogHelper {
                                 const SizedBox(width: 5),
                                 Expanded(
                                   child: InkWell(
-                                    onTap: () => setSheetState(() {
-                                      attendanceType = 'Absent';
-                                      extraCtrl.text = '0';
-                                    }),
+                                    onTap: () {
+                                      setSheetState(() => attendanceType = 'Half');
+                                      quickAddEntry('Half');
+                                    },
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 6),
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
                                       decoration: BoxDecoration(
-                                        color: attendanceType == 'Absent' ? const Color(0xFFDC2626) : const Color(0xFFFEE2E2),
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: const Color(0xFFDC2626)),
+                                        color: const Color(0xFFD97706),
+                                        borderRadius: BorderRadius.circular(20),
+                                        boxShadow: [
+                                          BoxShadow(color: Colors.amber.withValues(alpha: 0.3), blurRadius: 4, offset: const Offset(0, 2)),
+                                        ],
                                       ),
                                       alignment: Alignment.center,
-                                      child: Text('🔴 Leave\n(0.0 • ചുവപ്പ്)', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: attendanceType == 'Absent' ? Colors.white : const Color(0xFF991B1B)), textAlign: TextAlign.center),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(Icons.add_circle, color: Colors.white, size: 16),
+                                          const SizedBox(width: 4),
+                                          Text(isAfter5Pm ? '🟡 OT (1.5 പണി)' : '🟡 HALF (0.5 പണി)', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Expanded(
+                                  child: InkWell(
+                                    onTap: () {
+                                      setSheetState(() => attendanceType = 'Absent');
+                                      quickAddEntry('Absent');
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDC2626),
+                                        borderRadius: BorderRadius.circular(20),
+                                        boxShadow: [
+                                          BoxShadow(color: Colors.red.withValues(alpha: 0.3), blurRadius: 4, offset: const Offset(0, 2)),
+                                        ],
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: const [
+                                          Icon(Icons.remove_circle, color: Colors.white, size: 16),
+                                          SizedBox(width: 4),
+                                          Text('🔴 LEAVE (0.0 പണി)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -393,85 +464,35 @@ class SiteWagesDialogHelper {
                             ),
                             const SizedBox(height: 6),
 
-                            if (attendanceType != 'Absent')
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: TextField(
-                                      controller: advanceCtrl,
-                                      keyboardType: TextInputType.number,
-                                      decoration: AppStyles.inputDecoration('Advance ₹ (അഡ്വാൻസ്)'),
-                                    ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: advanceCtrl,
+                                    keyboardType: TextInputType.number,
+                                    decoration: AppStyles.inputDecoration('Advance ₹ (അഡ്വാൻസ്)'),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: TextField(
-                                      controller: extraCtrl,
-                                      keyboardType: TextInputType.number,
-                                      decoration: AppStyles.inputDecoration('Extra / OT ₹ (എക്സ്ട്രാ)'),
-                                    ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: TextField(
+                                    controller: extraCtrl,
+                                    keyboardType: TextInputType.number,
+                                    decoration: AppStyles.inputDecoration('Extra / OT ₹ (എക്സ്ട്രാ)'),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
+                            ),
                             const SizedBox(height: 6),
                             TextField(
                               controller: noteCtrl,
-                              decoration: AppStyles.inputDecoration(attendanceType == 'Absent' ? 'Leave Reason / Note (ലീവ് കാരണം / കുറിപ്പ്)' : 'Work / Leave Note (കുറിപ്പ് / വിവരണം)'),
-                            ),
-                            const SizedBox(height: 6),
-                            SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB)),
-                                icon: const Icon(Icons.add_circle, color: Colors.white, size: 16),
-                                label: const Text('ADD WAGE ENTRY (കൂലി ചേർക്കുക)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
-                                onPressed: () async {
-                                  final wName = nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'Worker / Team';
-                                  final wage = double.tryParse(wageCtrl.text.trim()) ?? 0.0;
-                                  final adv = attendanceType == 'Absent' ? 0.0 : (double.tryParse(advanceCtrl.text.trim()) ?? 0.0);
-                                  final extra = attendanceType == 'Absent' ? 0.0 : (double.tryParse(extraCtrl.text.trim()) ?? 0.0);
-                                  final note = noteCtrl.text.trim();
-
-                                  double days = 0.0;
-                                  if (attendanceType == 'Full') {
-                                    days = 1.0;
-                                  } else if (attendanceType == 'Half') {
-                                    days = isAfter5Pm ? 1.5 : 0.5;
-                                  } else {
-                                    days = 0.0;
-                                  }
-
-                                  if (wage > 0 || attendanceType == 'Absent') {
-                                    final newItem = SiteWageEntry(
-                                      id: DateTime.now().millisecondsSinceEpoch.toString(),
-                                      workerName: wName,
-                                      workerCount: 1,
-                                      attendanceType: attendanceType == 'Half' && isAfter5Pm ? 'Overtime' : attendanceType,
-                                      daysWorked: days,
-                                      wagePerWorker: wage,
-                                      advanceAmount: adv,
-                                      overtimeExtra: extra,
-                                      date: DateFormat('dd-MM-yyyy').format(selectedDate),
-                                      dayName: getWeekdayMalayalam(selectedDate),
-                                      note: note,
-                                    );
-                                    items.insert(0, newItem);
-                                    await saveWages(client.unitNumber, items);
-                                    wageCtrl.clear();
-                                    advanceCtrl.clear();
-                                    extraCtrl.clear();
-                                    noteCtrl.clear();
-                                    setSheetState(() {});
-                                    onUpdated();
-                                  }
-                                },
-                              ),
+                              decoration: AppStyles.inputDecoration('Work / Leave Note (കുറിപ്പ് / വിവരണം)'),
                             ),
                             const SizedBox(height: 6),
                             const Divider(height: 1),
                             const SizedBox(height: 4),
 
-                            // List Area
+                            // List Area (Entries Append Downward)
                             selectedTab == 0
                                 // 0. Daily Log List
                                 ? (items.isEmpty
@@ -493,8 +514,8 @@ class SiteWagesDialogHelper {
                                             title: Row(
                                               children: [
                                                 Container(
-                                                  width: 10,
-                                                  height: 10,
+                                                  width: 12,
+                                                  height: 12,
                                                   decoration: BoxDecoration(
                                                     shape: BoxShape.circle,
                                                     color: isGreen ? Colors.green : (isYellow ? Colors.amber.shade800 : Colors.red),
