@@ -381,9 +381,11 @@ class ProjectEditController extends ChangeNotifier {
                 );
                 targetLocalId = await DatabaseService.instance.saveFullQuotation(draftQuotation);
                 resolvedQuote = draftQuotation.copyWith(id: targetLocalId);
+              }
             }
           }
         }
+      }
 
         // If resolvedQuote items are empty, fetch room items from DB or Cloud
         if (resolvedQuote != null && resolvedQuote.items.isEmpty) {
