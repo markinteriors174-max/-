@@ -1,5 +1,6 @@
 import '../../../models/quotation.dart';
 import '../../../utils/calculator_utils.dart';
+import '../../../services/database_service.dart';
 
 class QuotationVersionHelper {
   static String extractBaseUnitNumber(String rawUnit) {
@@ -50,5 +51,13 @@ class QuotationVersionHelper {
       });
     }
     return clientMap;
+  }
+
+  static Future<List<Quotation>> getVersionsForClient(String phone, String name) async {
+    final allQuotes = await DatabaseService.instance.getQuotations();
+    final grouped = groupByClient(allQuotes);
+    final cleanPhone = CalculatorUtils.normalizePhone(phone);
+    final key = cleanPhone.isNotEmpty ? cleanPhone : (name.trim().isNotEmpty ? name.trim().toUpperCase() : 'SITE DRAFT');
+    return grouped[key] ?? [];
   }
 }
