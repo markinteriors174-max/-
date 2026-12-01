@@ -9,24 +9,30 @@ import '../../../services/customer_sync_service.dart';
 
 class SiteWageEntry {
   final String id;
+  final String workerName;
   final int workerCount;
+  final double daysWorked;
   final double wagePerWorker;
   final String date;
   final String note;
 
   SiteWageEntry({
     required this.id,
+    required this.workerName,
     required this.workerCount,
+    this.daysWorked = 1.0,
     required this.wagePerWorker,
     required this.date,
     this.note = '',
   });
 
-  double get totalWage => workerCount * wagePerWorker;
+  double get totalWage => workerCount * daysWorked * wagePerWorker;
 
   Map<String, dynamic> toMap() => {
         'id': id,
+        'workerName': workerName,
         'workerCount': workerCount,
+        'daysWorked': daysWorked,
         'wagePerWorker': wagePerWorker,
         'date': date,
         'note': note,
@@ -34,7 +40,9 @@ class SiteWageEntry {
 
   factory SiteWageEntry.fromMap(Map<String, dynamic> map) => SiteWageEntry(
         id: map['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        workerName: map['workerName'] ?? 'Worker / Team',
         workerCount: (map['workerCount'] as num?)?.toInt() ?? 1,
+        daysWorked: (map['daysWorked'] as num?)?.toDouble() ?? 1.0,
         wagePerWorker: (map['wagePerWorker'] as num?)?.toDouble() ?? 0.0,
         date: map['date'] ?? '',
         note: map['note'] ?? '',
@@ -45,6 +53,19 @@ class SiteWagesDialogHelper {
   static String _getKey(String unitNumber) {
     final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
     return 'pcm_site_wages_$clean';
+  }
+
+  static String getSaturdayWeekKey(String dateStr) {
+    try {
+      final parts = dateStr.split('-');
+      if (parts.length == 3) {
+        final d = DateTime(int.parse(parts[2]), int.parse(parts[1]), int.parse(parts[0]));
+        int daysUntilSaturday = (DateTime.saturday - d.weekday + 7) % 7;
+        final sat = d.add(Duration(days: daysUntilSaturday));
+        return DateFormat('dd-MM-yyyy').format(sat);
+      }
+    } catch (_) {}
+    return 'Current Week';
   }
 
   static Future<List<SiteWageEntry>> loadWages(String unitNumber) async {
@@ -81,9 +102,13 @@ class SiteWagesDialogHelper {
     Client client,
     VoidCallback onUpdated,
   ) async {
+    final nameCtrl = TextEditingController(text: 'Anil / Worker');
     final workerCtrl = TextEditingController(text: '1');
+    final daysCtrl = TextEditingController(text: '1');
     final wageCtrl = TextEditingController();
     final noteCtrl = TextEditingController();
+
+    int selectedTab = 0; // 0: Daily Log, 1: Saturday Weekly Bill
     List<SiteWageEntry> items = await loadWages(client.unitNumber);
 
     if (!context.mounted) return;
@@ -96,8 +121,15 @@ class SiteWagesDialogHelper {
         builder: (context, setSheetState) {
           final double totalWages = items.fold(0.0, (sum, i) => sum + i.totalWage);
 
+          // Group entries by Saturday Week Ending
+          final Map<String, List<SiteWageEntry>> saturdayGroups = {};
+          for (var item in items) {
+            final satKey = getSaturdayWeekKey(item.date);
+            saturdayGroups.putIfAbsent(satKey, () => []).add(item);
+          }
+
           return Container(
-            height: MediaQuery.of(ctx).size.height * 0.82,
+            height: MediaQuery.of(ctx).size.height * 0.85,
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -132,6 +164,49 @@ class SiteWagesDialogHelper {
                 ),
                 const Text('Internal contractor wages tracker (Excluded from PDF)', style: TextStyle(fontSize: 10, color: Colors.black54)),
                 const SizedBox(height: 10),
+
+                // View Toggle: Daily Log vs Saturday Weekly Bill
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => setSheetState(() => selectedTab = 0),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: selectedTab == 0 ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text('DAILY LOG (ദിവസ കൂലി)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: selectedTab == 0 ? Colors.white : Colors.black87)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => setSheetState(() => selectedTab = 1),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: selectedTab == 1 ? const Color(0xFFD97706) : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text('SATURDAY BILL (ശനി ബില്ല്)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: selectedTab == 1 ? Colors.white : Colors.black87)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+
+                // Input Form
+                TextField(
+                  controller: nameCtrl,
+                  decoration: AppStyles.inputDecoration('Worker Name (വർക്കറുടെ പേര് / ടീം)'),
+                ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
@@ -142,13 +217,22 @@ class SiteWagesDialogHelper {
                         decoration: AppStyles.inputDecoration('Workers (ആൾ)'),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      flex: 1,
+                      child: TextField(
+                        controller: daysCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: AppStyles.inputDecoration('Days (ദിവസം)'),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
                     Expanded(
                       flex: 1,
                       child: TextField(
                         controller: wageCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: AppStyles.inputDecoration('Wage / Person ₹ (കൂലി)'),
+                        decoration: AppStyles.inputDecoration('Daily Rate ₹'),
                       ),
                     ),
                   ],
@@ -164,22 +248,25 @@ class SiteWagesDialogHelper {
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB)),
                     icon: const Icon(Icons.add_circle, color: Colors.white, size: 18),
-                    label: const Text('ADD WAGE ENTRY (കൂലി ചേർക്കുക)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                    label: const Text('ADD WAGE ENTRY (കൂലി ചേർക്കുക)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5)),
                     onPressed: () async {
+                      final wName = nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'Worker / Team';
                       final count = int.tryParse(workerCtrl.text.trim()) ?? 1;
+                      final days = double.tryParse(daysCtrl.text.trim()) ?? 1.0;
                       final wage = double.tryParse(wageCtrl.text.trim()) ?? 0.0;
                       final note = noteCtrl.text.trim();
                       if (count > 0 && wage > 0) {
                         final newItem = SiteWageEntry(
                           id: DateTime.now().millisecondsSinceEpoch.toString(),
+                          workerName: wName,
                           workerCount: count,
+                          daysWorked: days,
                           wagePerWorker: wage,
                           date: DateFormat('dd-MM-yyyy').format(DateTime.now()),
                           note: note,
                         );
                         items.insert(0, newItem);
                         await saveWages(client.unitNumber, items);
-                        workerCtrl.text = '1';
                         wageCtrl.clear();
                         noteCtrl.clear();
                         setSheetState(() {});
@@ -190,40 +277,116 @@ class SiteWagesDialogHelper {
                 ),
                 const SizedBox(height: 8),
                 const Divider(height: 1),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
+
+                // Main Content List Area
                 Expanded(
-                  child: items.isEmpty
-                      ? const Center(child: Text('No wages recorded for this site yet.', style: TextStyle(fontSize: 11, color: Colors.grey)))
-                      : ListView.separated(
-                          itemCount: items.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
-                          itemBuilder: (context, idx) {
-                            final item = items[idx];
-                            return ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text('${item.workerCount} Workers × ₹${CalculatorUtils.formatIndianCurrency(item.wagePerWorker)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                              subtitle: Text('${item.date} ${item.note.isNotEmpty ? "• ${item.note}" : ""}', style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text('₹${CalculatorUtils.formatIndianCurrency(item.totalWage)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 13)),
-                                  IconButton(
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                    icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
-                                    onPressed: () async {
-                                      items.removeAt(idx);
-                                      await saveWages(client.unitNumber, items);
-                                      setSheetState(() {});
-                                      onUpdated();
-                                    },
+                  child: selectedTab == 0
+                      // 0. Daily Log List
+                      ? (items.isEmpty
+                          ? const Center(child: Text('No wage entries recorded for this site yet.', style: TextStyle(fontSize: 11, color: Colors.grey)))
+                          : ListView.separated(
+                              itemCount: items.length,
+                              separatorBuilder: (_, __) => const Divider(height: 1),
+                              itemBuilder: (context, idx) {
+                                final item = items[idx];
+                                return ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text('${item.workerName} • ${item.workerCount} Workers × ${item.daysWorked} Days @ ₹${CalculatorUtils.formatIndianCurrency(item.wagePerWorker)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                                  subtitle: Text('${item.date} ${item.note.isNotEmpty ? "• ${item.note}" : ""}', style: const TextStyle(fontSize: 9.5, color: Colors.grey)),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text('₹${CalculatorUtils.formatIndianCurrency(item.totalWage)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 13)),
+                                      IconButton(
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(),
+                                        icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                        onPressed: () async {
+                                          items.removeAt(idx);
+                                          await saveWages(client.unitNumber, items);
+                                          setSheetState(() {});
+                                          onUpdated();
+                                        },
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+                                );
+                              },
+                            ))
+                      // 1. Saturday Evening Weekly Bill Summary
+                      : (saturdayGroups.isEmpty
+                          ? const Center(child: Text('No weekly bill history available.', style: TextStyle(fontSize: 11, color: Colors.grey)))
+                          : ListView.separated(
+                              itemCount: saturdayGroups.keys.length,
+                              separatorBuilder: (_, __) => const SizedBox(height: 10),
+                              itemBuilder: (context, sIdx) {
+                                final satKey = saturdayGroups.keys.elementAt(sIdx);
+                                final groupItems = saturdayGroups[satKey]!;
+                                final double weekTotal = groupItems.fold(0.0, (sum, g) => sum + g.totalWage);
+
+                                return Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFFBEB),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: const Color(0xFFFCD34D), width: 1.2),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFD97706),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              'SATURDAY BILL • $satKey',
+                                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 10.5),
+                                            ),
+                                          ),
+                                          Text(
+                                            '₹${CalculatorUtils.formatIndianCurrency(weekTotal)}',
+                                            style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB45309), fontSize: 14),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      ...groupItems.map((g) {
+                                        return Padding(
+                                          padding: const EdgeInsets.symmetric(vertical: 2),
+                                          child: Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  '• ${g.workerName}: ${g.workerCount} Workers × ${g.daysWorked} Days @ ₹${CalculatorUtils.formatIndianCurrency(g.wagePerWorker)}',
+                                                  style: const TextStyle(fontSize: 10, color: Colors.black87),
+                                                ),
+                                              ),
+                                              Text('₹${CalculatorUtils.formatIndianCurrency(g.totalWage)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black87)),
+                                            ],
+                                          ),
+                                        );
+                                      }),
+                                      const Divider(height: 12),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          const Text('WEEKLY TOTAL (മൊത്തത്തിൽ എത്ര രൂപ ആയി):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10.5, color: Color(0xFFB45309))),
+                                          Text('₹${CalculatorUtils.formatIndianCurrency(weekTotal)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF15803D))),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            )),
                 ),
                 const SizedBox(height: 6),
                 Container(
@@ -236,7 +399,7 @@ class SiteWagesDialogHelper {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('TOTAL WAGES (കൂലി ടോട്ടൽ):', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1E40AF), fontSize: 11.5)),
+                      const Text('TOTAL ALL WAGES (ആകെ കൂലി):', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1E40AF), fontSize: 11.5)),
                       Text('₹${CalculatorUtils.formatIndianCurrency(totalWages)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 15)),
                     ],
                   ),
