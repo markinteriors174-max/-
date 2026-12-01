@@ -42,6 +42,7 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
   late TextEditingController _nameController, _phoneController, _locationController;
   String _status = 'Pending';
   List<String> _selectedWorkers = [];
+  Quotation? _activeQuotation;
 
   @override
   void initState() {
@@ -537,10 +538,19 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
     }
   }
 
-  void _showSheetQualityDialog() {
+  void _showSheetQualityDialog() async {
+    final quota = _activeQuotation ?? await DatabaseService.instance.getQuotations().then((list) {
+      for (var q in list) {
+        if (q.unitNumber == widget.client.unitNumber) return q;
+      }
+      return null;
+    });
+
+    if (!mounted) return;
+
     SheetQualityDialogHelper.showSheetQualityDialog(
       context,
-      _quotation ?? Quotation(
+      quota ?? Quotation(
         unitNumber: widget.client.unitNumber,
         clientName: widget.client.clientName,
         clientPhone: widget.client.phoneNumber,
@@ -553,8 +563,9 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
       ),
       (updated) {
         setState(() {
-          _quotation = updated;
+          _activeQuotation = updated;
         });
+        widget.onRefresh();
       },
     );
   }

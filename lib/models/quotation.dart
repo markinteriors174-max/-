@@ -208,6 +208,11 @@ class Quotation {
     String? partnerName,
     String? partnerPhone,
     String? partnerLocation,
+    String? sheetName,
+    String? companyBrand,
+    String? sheetWidth,
+    String? sheetLength,
+    String? sheetThickness,
   }) {
     return Quotation(
       id: id ?? this.id,
