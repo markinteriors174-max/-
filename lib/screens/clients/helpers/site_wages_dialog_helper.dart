@@ -135,6 +135,48 @@ class SiteWagesDialogHelper {
     return 'Current Week';
   }
 
+  static Future<double> loadAvailableCash(String unitNumber, String satKey) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
+      final val = prefs.getDouble('pcm_avail_cash_${clean}_$satKey');
+      if (val != null) return val;
+      final cloudVal = await CustomerSyncService.instance.getCustomFieldFromCloud(unitNumber, 'availCash_$satKey');
+      if (cloudVal != null && cloudVal is num) return cloudVal.toDouble();
+    } catch (_) {}
+    return 0.0;
+  }
+
+  static Future<void> saveAvailableCash(String unitNumber, String satKey, double amount) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
+      await prefs.setDouble('pcm_avail_cash_${clean}_$satKey', amount);
+      CustomerSyncService.instance.syncCustomFieldToCloud(unitNumber, 'availCash_$satKey', amount).catchError((_) {});
+    } catch (_) {}
+  }
+
+  static Future<double> loadCarriedDebt(String unitNumber, String workerName) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
+      final val = prefs.getDouble('pcm_carried_debt_${clean}_$workerName');
+      if (val != null) return val;
+      final cloudVal = await CustomerSyncService.instance.getCustomFieldFromCloud(unitNumber, 'carriedDebt_$workerName');
+      if (cloudVal != null && cloudVal is num) return cloudVal.toDouble();
+    } catch (_) {}
+    return 0.0;
+  }
+
+  static Future<void> saveCarriedDebt(String unitNumber, String workerName, double amount) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
+      await prefs.setDouble('pcm_carried_debt_${clean}_$workerName', amount);
+      CustomerSyncService.instance.syncCustomFieldToCloud(unitNumber, 'carriedDebt_$workerName', amount).catchError((_) {});
+    } catch (_) {}
+  }
+
   static Future<List<RosterWorker>> loadRoster(String unitNumber) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -172,27 +214,6 @@ class SiteWagesDialogHelper {
     } catch (_) {}
   }
 
-  static Future<double> loadAvailableCash(String unitNumber, String satKey) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
-      final val = prefs.getDouble('pcm_avail_cash_${clean}_$satKey');
-      if (val != null) return val;
-      final cloudVal = await CustomerSyncService.instance.getCustomFieldFromCloud(unitNumber, 'availCash_$satKey');
-      if (cloudVal != null && cloudVal is num) return cloudVal.toDouble();
-    } catch (_) {}
-    return 0.0;
-  }
-
-  static Future<void> saveAvailableCash(String unitNumber, String satKey, double amount) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
-      await prefs.setDouble('pcm_avail_cash_${clean}_$satKey', amount);
-      CustomerSyncService.instance.syncCustomFieldToCloud(unitNumber, 'availCash_$satKey', amount).catchError((_) {});
-    } catch (_) {}
-  }
-
   static Future<List<SiteWageEntry>> loadWages(String unitNumber) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -227,6 +248,37 @@ class SiteWagesDialogHelper {
     } catch (_) {}
   }
 
+  static void showPdfPreviewDialog(
+    BuildContext context,
+    String title,
+    Future<Uint8List> Function() pdfBytesFetcher,
+  ) {
+    showDialog(
+      context: context,
+      builder: (pCtx) => AlertDialog(
+        contentPadding: EdgeInsets.zero,
+        content: SizedBox(
+          width: MediaQuery.of(context).size.width * 0.90,
+          height: MediaQuery.of(context).size.height * 0.80,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+              backgroundColor: const Color(0xFF0F172A),
+              foregroundColor: Colors.white,
+            ),
+            body: PdfPreview(
+              build: (format) => pdfBytesFetcher(),
+              allowPrinting: true,
+              allowSharing: true,
+              canChangePageFormat: false,
+              canChangeOrientation: false,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   static void showWagesDialog(
     BuildContext context,
     Client client,
@@ -236,6 +288,8 @@ class SiteWagesDialogHelper {
     final defaultRateCtrl = TextEditingController(text: '1000');
 
     DateTime selectedDate = DateTime.now();
+    final bool isMonday = selectedDate.weekday == DateTime.monday;
+
     int selectedTab = 0; // 0: Daily Log, 1: Saturday Weekly Bill
 
     List<RosterWorker> roster = await loadRoster(client.unitNumber);
@@ -243,9 +297,13 @@ class SiteWagesDialogHelper {
 
     final Map<String, TextEditingController> availCashCtrls = {};
     final Map<String, TextEditingController> workerRateCtrls = {};
+    final Map<String, double> workerDebtMap = {};
 
     for (var w in roster) {
       workerRateCtrls[w.id] = TextEditingController(text: w.dailyRate > 0 ? w.dailyRate.toString() : '1000');
+      loadCarriedDebt(client.unitNumber, w.name).then((val) {
+        workerDebtMap[w.name] = val;
+      });
     }
 
     if (!context.mounted) return;
@@ -277,6 +335,65 @@ class SiteWagesDialogHelper {
             }
           }
 
+          void unlockWorkerRate(RosterWorker w) async {
+            final pinCtrl = TextEditingController();
+            final bool? isUnlocked = await showDialog<bool>(
+              context: ctx,
+              builder: (pCtx) => AlertDialog(
+                title: const Text('ENTER WAGE RATE PIN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Enter 4-digit PIN to edit daily wage rate for ${w.name}:', style: const TextStyle(fontSize: 11)),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: pinCtrl,
+                      keyboardType: TextInputType.number,
+                      obscureText: true,
+                      maxLength: 4,
+                      decoration: AppStyles.inputDecoration('PIN (1234)'),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(pCtx, false),
+                    child: const Text('CANCEL'),
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                    onPressed: () {
+                      if (pinCtrl.text.trim() == '1234') {
+                        Navigator.pop(pCtx, true);
+                      } else {
+                        ScaffoldMessenger.of(pCtx).showSnackBar(
+                          const SnackBar(content: Text('❌ Incorrect PIN. Wage rate remains locked!'), backgroundColor: Colors.red),
+                        );
+                        Navigator.pop(pCtx, false);
+                      }
+                    },
+                    child: const Text('UNLOCK', style: TextStyle(color: Colors.white)),
+                  ),
+                ],
+              ),
+            );
+
+            if (isUnlocked == true) {
+              final newRateStr = workerRateCtrls[w.id]?.text.trim() ?? '';
+              final newRate = double.tryParse(newRateStr) ?? w.dailyRate;
+              final idx = roster.indexWhere((element) => element.id == w.id);
+              if (idx != -1) {
+                roster[idx] = RosterWorker(id: w.id, name: w.name, dailyRate: newRate);
+                await saveRoster(client.unitNumber, roster);
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  SnackBar(content: Text('✓ Wage rate unlocked & updated for ${w.name}!'), backgroundColor: const Color(0xFF15803D)),
+                );
+                setSheetState(() {});
+              }
+            }
+          }
+
           void recordWorkerAttendance(RosterWorker w, String status) async {
             final rate = double.tryParse(workerRateCtrls[w.id]?.text.trim() ?? '') ?? w.dailyRate;
 
@@ -303,7 +420,6 @@ class SiteWagesDialogHelper {
               note: '',
             );
 
-            // Append entry downward into growing list below
             items.add(newItem);
             await saveWages(client.unitNumber, items);
             setSheetState(() {});
@@ -361,7 +477,18 @@ class SiteWagesDialogHelper {
                         ),
                       ],
                     ),
-                    const Text('Internal contractor wages & roster tracking (Excluded from PDF)', style: TextStyle(fontSize: 10, color: Colors.black54)),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Internal contractor wages & roster tracking (Excluded from PDF)', style: TextStyle(fontSize: 10, color: Colors.black54)),
+                        if (isMonday)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(color: const Color(0xFF16A34A), borderRadius: BorderRadius.circular(4)),
+                            child: const Text('🔄 MONDAY RENEWAL', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 8),
 
                     // View Toggle: Daily Log vs Saturday Weekly Bill
@@ -507,8 +634,8 @@ class SiteWagesDialogHelper {
                             ),
                             const SizedBox(height: 8),
 
-                            // Worker Roster Cards with 🟢 🟡 🔴 Circles per Worker (Includes രാജീവൻ, മാധു, ഗോകുൽ, ജിത്തു, ശിവാനന്ദ്)
-                            const Text('WORKER ROSTER (വർക്കർമാർ — 🟢 🟡 🔴 തടവുക):', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppColors.labelColor)),
+                            // WORKER ROSTER CARDS
+                            const Text('WORKER ROSTER (🔴 Rate PIN 1234 • 🟡 Advance • 🟢 Net):', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: AppColors.labelColor)),
                             const SizedBox(height: 6),
                             ListView.separated(
                               shrinkWrap: true,
@@ -519,6 +646,13 @@ class SiteWagesDialogHelper {
                                 final w = roster[wIdx];
                                 final rateCtrl = workerRateCtrls[w.id] ?? TextEditingController(text: w.dailyRate.toString());
 
+                                final workerEntries = items.where((e) => e.workerName == w.name).toList();
+                                final double wGross = workerEntries.fold(0.0, (s, e) => s + e.grossWage);
+                                final double wAdv = workerEntries.fold(0.0, (s, e) => s + e.advanceAmount);
+                                final double wNet = (wGross - wAdv) > 0 ? (wGross - wAdv) : 0.0;
+                                final double carriedDebt = workerDebtMap[w.name] ?? 0.0;
+                                final double totalPayableWithDebt = wNet + carriedDebt;
+
                                 return Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
@@ -526,68 +660,161 @@ class SiteWagesDialogHelper {
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(color: Colors.blue.shade200, width: 1.0),
                                   ),
-                                  child: Row(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Expanded(
-                                        flex: 2,
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(w.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: Colors.black87)),
-                                            Row(
-                                              children: [
-                                                const Text('Rate ₹: ', style: TextStyle(fontSize: 9.5, color: Colors.grey)),
-                                                SizedBox(
-                                                  width: 50,
-                                                  height: 22,
-                                                  child: TextField(
-                                                    controller: rateCtrl,
-                                                    keyboardType: TextInputType.number,
-                                                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                                                    decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 2), border: OutlineInputBorder()),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                      ),
                                       Row(
-                                        mainAxisSize: MainAxisSize.min,
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(w.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Colors.black87)),
+                                          Row(
+                                            children: [
+                                              IconButton(
+                                                padding: EdgeInsets.zero,
+                                                constraints: const BoxConstraints(),
+                                                icon: const Icon(Icons.picture_as_pdf, color: Color(0xFF1E40AF), size: 18),
+                                                tooltip: 'PDF Preview Worker Statement',
+                                                onPressed: () {
+                                                  showPdfPreviewDialog(
+                                                    ctx,
+                                                    'WORKER STATEMENT - ${w.name}',
+                                                    () => WagesPdfBuilder.generatePerWorkerPdf(
+                                                      client: client,
+                                                      workerName: w.name,
+                                                      workerEntries: workerEntries,
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                      if (carriedDebt > 0) ...[
+                                        Text('• Carried Debt (മുൻപത്തെ കടം/ബാക്കി): ₹${CalculatorUtils.formatIndianCurrency(carriedDebt)}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.red)),
+                                      ],
+                                      const SizedBox(height: 4),
+
+                                      // 3 Marked Columns/Zones
+                                      Row(
+                                        children: [
+                                          // 1. Red Column: Rate ₹ Protected by PIN 1234
+                                          Expanded(
+                                            child: Container(
+                                              padding: const EdgeInsets.all(6),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFFEF2F2),
+                                                borderRadius: BorderRadius.circular(6),
+                                                border: Border.all(color: const Color(0xFFFCA5A5)),
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.lock, size: 12, color: Colors.red),
+                                                  const SizedBox(width: 4),
+                                                  Expanded(
+                                                    child: TextField(
+                                                      controller: rateCtrl,
+                                                      keyboardType: TextInputType.number,
+                                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.red),
+                                                      decoration: const InputDecoration(
+                                                        isDense: true,
+                                                        contentPadding: EdgeInsets.zero,
+                                                        border: InputBorder.none,
+                                                        labelText: '🔴 Rate ₹',
+                                                        labelStyle: TextStyle(fontSize: 9, color: Colors.red, fontWeight: FontWeight.bold),
+                                                      ),
+                                                      onSubmitted: (_) => unlockWorkerRate(w),
+                                                    ),
+                                                  ),
+                                                  InkWell(
+                                                    onTap: () => unlockWorkerRate(w),
+                                                    child: const Icon(Icons.edit, size: 12, color: Colors.red),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+
+                                          // 2. Yellow Column: Advance ₹ Protected
+                                          Expanded(
+                                            child: Container(
+                                              padding: const EdgeInsets.all(6),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFFFFBEB),
+                                                borderRadius: BorderRadius.circular(6),
+                                                border: Border.all(color: const Color(0xFFFCD34D)),
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  const Text('🟡 Adv ₹', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                                                  Text('₹${CalculatorUtils.formatIndianCurrency(wAdv)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+
+                                          // 3. Green Column: Net / Final Amount After Deductions
+                                          Expanded(
+                                            child: Container(
+                                              padding: const EdgeInsets.all(6),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFECFDF5),
+                                                borderRadius: BorderRadius.circular(6),
+                                                border: Border.all(color: const Color(0xFF6EE7B7)),
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  const Text('🟢 Net / കിട്ടുന്നത്', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF047857))),
+                                                  Text('₹${CalculatorUtils.formatIndianCurrency(totalPayableWithDebt)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF059669))),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+
+                                      // 3 Circular Attendance Action Buttons
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.end,
                                         children: [
                                           InkWell(
                                             onTap: () => recordWorkerAttendance(w, 'Full'),
                                             child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFF16A34A),
-                                                borderRadius: BorderRadius.circular(16),
+                                                borderRadius: BorderRadius.circular(14),
                                               ),
-                                              child: const Text('🟢 FULL', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
+                                              child: const Text('🟢 FULL', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
                                             ),
                                           ),
                                           const SizedBox(width: 4),
                                           InkWell(
                                             onTap: () => recordWorkerAttendance(w, 'Half'),
                                             child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFFD97706),
-                                                borderRadius: BorderRadius.circular(16),
+                                                borderRadius: BorderRadius.circular(14),
                                               ),
-                                              child: Text(isAfter5Pm ? '🟡 OT' : '🟡 HALF', style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
+                                              child: Text(isAfter5Pm ? '🟡 OT' : '🟡 HALF', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
                                             ),
                                           ),
                                           const SizedBox(width: 4),
                                           InkWell(
                                             onTap: () => recordWorkerAttendance(w, 'Absent'),
                                             child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFFDC2626),
-                                                borderRadius: BorderRadius.circular(16),
+                                                borderRadius: BorderRadius.circular(14),
                                               ),
-                                              child: const Text('🔴 LEAVE', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
+                                              child: const Text('🔴 LEAVE', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
                                             ),
                                           ),
                                         ],
@@ -602,7 +829,7 @@ class SiteWagesDialogHelper {
                             const Divider(height: 1),
                             const SizedBox(height: 6),
 
-                            // List Area (Entries Append Downward)
+                            // List Area
                             selectedTab == 0
                                 // 0. Daily Log List (Entries Append Downward)
                                 ? (items.isEmpty
@@ -823,17 +1050,17 @@ class SiteWagesDialogHelper {
                                                       side: const BorderSide(color: Color(0xFFD97706)),
                                                     ),
                                                     icon: const Icon(Icons.picture_as_pdf, size: 15),
-                                                    label: const Text('PRINT SATURDAY BILL PDF', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                                                    onPressed: () async {
-                                                      final pdfBytes = await WagesPdfBuilder.generateWeeklyWagePdf(
-                                                        client: client,
-                                                        saturdayDate: satKey,
-                                                        items: groupItems,
-                                                        availableCash: availCash,
-                                                      );
-                                                      await Printing.layoutPdf(
-                                                        onLayout: (format) async => pdfBytes,
-                                                        name: 'PCM_Weekly_Wage_Bill_${client.unitNumber}_$satKey.pdf',
+                                                    label: const Text('PREVIEW SATURDAY BILL PDF', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                                    onPressed: () {
+                                                      showPdfPreviewDialog(
+                                                        ctx,
+                                                        'SATURDAY WEEKLY BILL - $satKey',
+                                                        () => WagesPdfBuilder.generateWeeklyWagePdf(
+                                                          client: client,
+                                                          saturdayDate: satKey,
+                                                          items: groupItems,
+                                                          availableCash: availCash,
+                                                        ),
                                                       );
                                                     },
                                                   ),
