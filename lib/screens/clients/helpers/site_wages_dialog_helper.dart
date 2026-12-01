@@ -97,6 +97,14 @@ class SiteWageEntry {
 }
 
 class SiteWagesDialogHelper {
+  static const List<String> defaultTeamWorkers = [
+    'രാജീവൻ',
+    'മാധു',
+    'ഗോകുൽ',
+    'ജിത്തു',
+    'ശിവാനന്ദ്',
+  ];
+
   static String _getKey(String unitNumber) {
     final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
     return 'pcm_site_wages_$clean';
@@ -140,10 +148,15 @@ class SiteWagesDialogHelper {
         return cloudData.map((e) => RosterWorker.fromMap(Map<String, dynamic>.from(e))).toList();
       }
     } catch (_) {}
-    return [
-      RosterWorker(id: '1', name: 'Anil', dailyRate: 1000.0),
-      RosterWorker(id: '2', name: 'Raju', dailyRate: 1000.0),
-    ];
+
+    // Default Roster Preset
+    return defaultTeamWorkers.asMap().entries.map((e) {
+      return RosterWorker(
+        id: (e.key + 1).toString(),
+        name: e.value,
+        dailyRate: 1000.0,
+      );
+    }).toList();
   }
 
   static Future<void> saveRoster(String unitNumber, List<RosterWorker> roster) async {
@@ -297,6 +310,22 @@ class SiteWagesDialogHelper {
             onUpdated();
           }
 
+          void loadFullTeamPreset() async {
+            for (var name in defaultTeamWorkers) {
+              if (!roster.any((w) => w.name == name)) {
+                final newW = RosterWorker(
+                  id: DateTime.now().millisecondsSinceEpoch.toString() + name,
+                  name: name,
+                  dailyRate: 1000.0,
+                );
+                roster.add(newW);
+                workerRateCtrls[newW.id] = TextEditingController(text: '1000');
+              }
+            }
+            await saveRoster(client.unitNumber, roster);
+            setSheetState(() {});
+          }
+
           return SafeArea(
             child: Padding(
               padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
@@ -377,12 +406,28 @@ class SiteWagesDialogHelper {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Multi-Worker Add Form
+                            // Preset Load & Multi-Worker Add
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF0F172A),
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                    ),
+                                    icon: const Icon(Icons.flash_on, color: Colors.amber, size: 16),
+                                    label: const Text('⚡ LOAD TEAM (രാജീവൻ, മാധു, ഗോകുൽ, ജിത്തു, ശിവാനന്ദ്)', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    onPressed: loadFullTeamPreset,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+
                             ExpansionTile(
                               tilePadding: EdgeInsets.zero,
-                              initiallyExpanded: roster.isEmpty,
-                              title: const Text('+ ADD WORKERS TO SITE ROSTER (വർക്കർമാരെ ചേർക്കുക)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF2563EB))),
-                              subtitle: const Text('Add comma-separated names e.g. Anil, Raju, Suresh, Binu', style: TextStyle(fontSize: 9.5, color: Colors.black54)),
+                              title: const Text('+ ADD OTHER WORKERS TO ROSTER', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                              subtitle: const Text('Add comma-separated names e.g. Suresh, Binu', style: TextStyle(fontSize: 9, color: Colors.black54)),
                               children: [
                                 Row(
                                   children: [
@@ -390,7 +435,7 @@ class SiteWagesDialogHelper {
                                       flex: 2,
                                       child: TextField(
                                         controller: multiNamesCtrl,
-                                        decoration: AppStyles.inputDecoration('Worker Names (Raju, Anil...)'),
+                                        decoration: AppStyles.inputDecoration('Worker Names'),
                                       ),
                                     ),
                                     const SizedBox(width: 6),
@@ -410,7 +455,7 @@ class SiteWagesDialogHelper {
                                   child: ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB)),
                                     icon: const Icon(Icons.group_add, color: Colors.white, size: 16),
-                                    label: const Text('ADD ALL WORKERS TO ROSTER', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                                    label: const Text('ADD TO ROSTER', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
                                     onPressed: () async {
                                       final rawNames = multiNamesCtrl.text.trim();
                                       final defRate = double.tryParse(defaultRateCtrl.text.trim()) ?? 1000.0;
@@ -462,7 +507,7 @@ class SiteWagesDialogHelper {
                             ),
                             const SizedBox(height: 8),
 
-                            // Worker Roster Cards with 🟢 🟡 🔴 Circles per Worker
+                            // Worker Roster Cards with 🟢 🟡 🔴 Circles per Worker (Includes രാജീവൻ, മാധു, ഗോകുൽ, ജിത്തു, ശിവാനന്ദ്)
                             const Text('WORKER ROSTER (വർക്കർമാർ — 🟢 🟡 🔴 തടവുക):', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppColors.labelColor)),
                             const SizedBox(height: 6),
                             ListView.separated(
