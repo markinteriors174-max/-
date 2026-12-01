@@ -7,6 +7,7 @@ import '../../../theme/app_theme.dart';
 import 'project_header_card.dart';
 import 'financial_summary_card.dart';
 import 'action_buttons_bar.dart';
+import 'sheet_quality_dialog_helper.dart';
 import 'progress_carousel.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -536,6 +537,28 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
     }
   }
 
+  void _showSheetQualityDialog() {
+    SheetQualityDialogHelper.showSheetQualityDialog(
+      context,
+      _quotation ?? Quotation(
+        unitNumber: widget.client.unitNumber,
+        clientName: widget.client.clientName,
+        clientPhone: widget.client.phoneNumber,
+        clientLocation: widget.client.siteLocation,
+        date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
+        totalAmount: widget.client.totalContractAmount,
+        paidAmount: widget.client.advanceReceived,
+        balanceAmount: widget.client.balanceDue,
+        items: const [],
+      ),
+      (updated) {
+        setState(() {
+          _quotation = updated;
+        });
+      },
+    );
+  }
+
   void _handleLiveUpdate() async {
     showDialog(
       context: context,
@@ -696,6 +719,7 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
                 },
                 onVoipCall: _showCallOptionDialog,
                 onOpenAttendance: _showAttendanceDialog,
+                onOpenSheetQuality: _showSheetQualityDialog,
                 onDelete: _deleteProfile,
               ),
             ],

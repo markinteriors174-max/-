@@ -167,6 +167,7 @@ class QuotationHeaderBuilder {
     required String clientName, required String clientLocation, required String clientPhone,
     required String unitNumber, required double totalArea, required bool includeWastage,
     required pw.Font font, required pw.Font boldFont,
+    String? sheetName, String? companyBrand, String? sheetWidth, String? sheetLength, String? sheetThickness,
   }) {
     final safeClientName = clientName.trim().isEmpty ? 'SITE DRAFT' : clientName.trim();
     final safeClientLocation = clientLocation.trim().isEmpty ? 'N/A' : clientLocation.trim();
@@ -200,6 +201,8 @@ class QuotationHeaderBuilder {
                 pw.Text('Phone: $safeClientPhone | Location: $safeClientLocation', style: pw.TextStyle(font: font, fontSize: 8.5)),
                 pw.SizedBox(height: 1),
                 pw.Text(includeWastage ? 'TOTAL AREA (+Wastage): ${safeTotalArea.toStringAsFixed(2)} m²' : 'TOTAL AREA: ${safeTotalArea.toStringAsFixed(2)} m²', style: pw.TextStyle(font: boldFont, fontSize: 8.5, color: PdfColors.black)),
+                pw.SizedBox(height: 1),
+                pw.Text('Sheet Specification: ${sheetName ?? "Gypsum Board"} (${companyBrand ?? "PCM WAYANAD"}) • ${sheetWidth ?? "4 Ft"} x ${sheetLength ?? "6 Ft"} • ${sheetThickness ?? "12 mm"}', style: pw.TextStyle(font: boldFont, fontSize: 8, color: const PdfColor.fromInt(0xFF7E22CE))),
               ],
             ),
           ),

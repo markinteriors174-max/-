@@ -474,6 +474,8 @@ class QuotationBuilder {
                         pw.Text(clientName.isNotEmpty ? clientName : 'Customer', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
                         pw.Text('Phone: $clientPhone', style: pw.TextStyle(fontSize: 10, font: fonts.regular)),
                         pw.Text('Location: $clientLocation', style: pw.TextStyle(fontSize: 10, font: fonts.regular)),
+                        pw.SizedBox(height: 2),
+                        pw.Text('Sheet Specification: ${items.isNotEmpty && items.first.ceilingType.isNotEmpty ? items.first.ceilingType : "Gypsum Board"} (PCM WAYANAD) • 4 Ft x 6 Ft • 12 mm', style: pw.TextStyle(fontSize: 8.5, color: const PdfColor.fromInt(0xFF7E22CE), fontWeight: pw.FontWeight.bold, font: fonts.bold)),
                       ],
                     ),
                     pw.Column(

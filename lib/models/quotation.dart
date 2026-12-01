@@ -46,6 +46,13 @@ class Quotation {
   final String? partnerPhone;
   final String? partnerLocation;
 
+  // Sheet Quality Specifications
+  final String? sheetName;
+  final String? companyBrand;
+  final String? sheetWidth;
+  final String? sheetLength;
+  final String? sheetThickness;
+
   Quotation({
     this.id,
     required this.unitNumber,
@@ -81,6 +88,11 @@ class Quotation {
     this.partnerName,
     this.partnerPhone,
     this.partnerLocation,
+    this.sheetName = 'Gypsum Board',
+    this.companyBrand = 'PCM WAYANAD',
+    this.sheetWidth = '4 Ft',
+    this.sheetLength = '6 Ft',
+    this.sheetThickness = '12 mm',
   });
 
   static String sanitizeUnitNumber(String? raw) {
@@ -127,6 +139,11 @@ class Quotation {
       'partnerName': partnerName,
       'partnerPhone': partnerPhone,
       'partnerLocation': partnerLocation,
+      'sheetName': sheetName,
+      'companyBrand': companyBrand,
+      'sheetWidth': sheetWidth,
+      'sheetLength': sheetLength,
+      'sheetThickness': sheetThickness,
     };
   }
 
@@ -227,6 +244,11 @@ class Quotation {
       partnerName: partnerName ?? this.partnerName,
       partnerPhone: partnerPhone ?? this.partnerPhone,
       partnerLocation: partnerLocation ?? this.partnerLocation,
+      sheetName: sheetName ?? this.sheetName,
+      companyBrand: companyBrand ?? this.companyBrand,
+      sheetWidth: sheetWidth ?? this.sheetWidth,
+      sheetLength: sheetLength ?? this.sheetLength,
+      sheetThickness: sheetThickness ?? this.sheetThickness,
     );
   }
 
@@ -274,6 +296,11 @@ class Quotation {
       partnerName: (map['partnerInfo'] is Map ? map['partnerInfo']['name'] : null) ?? map['partnerName'] ?? map['partner_name'],
       partnerPhone: (map['partnerInfo'] is Map ? map['partnerInfo']['phone'] : null) ?? map['partnerPhone'] ?? map['partner_phone'],
       partnerLocation: (map['partnerInfo'] is Map ? map['partnerInfo']['location'] : null) ?? map['partnerLocation'] ?? map['partner_location'],
+      sheetName: map['sheetName'] ?? map['sheet_name'] ?? 'Gypsum Board',
+      companyBrand: map['companyBrand'] ?? map['company_brand'] ?? 'PCM WAYANAD',
+      sheetWidth: map['sheetWidth'] ?? map['sheet_width'] ?? '4 Ft',
+      sheetLength: map['sheetLength'] ?? map['sheet_length'] ?? '6 Ft',
+      sheetThickness: map['sheetThickness'] ?? map['sheet_thickness'] ?? '12 mm',
       items: items,
       materials: materials,
       rentals: rentals,

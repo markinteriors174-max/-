@@ -10,6 +10,7 @@ class ActionButtonsBar extends StatelessWidget {
   final VoidCallback onOpenChat;
   final VoidCallback onVoipCall;
   final VoidCallback onOpenAttendance;
+  final VoidCallback onOpenSheetQuality;
   final VoidCallback onDelete;
 
   const ActionButtonsBar({
@@ -22,6 +23,7 @@ class ActionButtonsBar extends StatelessWidget {
     required this.onOpenChat,
     required this.onVoipCall,
     required this.onOpenAttendance,
+    required this.onOpenSheetQuality,
     required this.onDelete,
   });
 
@@ -82,6 +84,14 @@ class ActionButtonsBar extends StatelessWidget {
                 label: 'ATTENDANCE',
                 onTap: onOpenAttendance,
                 bgColor: Colors.purple.shade700,
+                textColor: Colors.white,
+              ),
+              // 7. SHEET QUALITY (Soft Pink / Violet)
+              _buildActionButton(
+                icon: Icons.layers_outlined,
+                label: 'SHEET QUALITY',
+                onTap: onOpenSheetQuality,
+                bgColor: const Color(0xFFC084FC),
                 textColor: Colors.white,
               ),
             ],
