@@ -15,11 +15,11 @@ class SheetQualityDialogHelper {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: Text('Add Custom $title', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+        title: Text('Custom $title', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
         content: TextField(
           controller: inputCtrl,
           autofocus: true,
-          decoration: AppStyles.inputDecoration('Enter Name'),
+          decoration: AppStyles.inputDecoration('Enter $title'),
         ),
         actions: [
           TextButton(
@@ -35,7 +35,7 @@ class SheetQualityDialogHelper {
               }
               Navigator.pop(dialogCtx);
             },
-            child: const Text('ADD', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            child: const Text('APPLY', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -110,7 +110,7 @@ class SheetQualityDialogHelper {
                       children: [
                         const Icon(Icons.add_circle_outline, size: 18, color: Colors.purple),
                         const SizedBox(width: 8),
-                        Text('+ Add / More $title', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.purple, fontSize: 13)),
+                        Text('+ Custom / Type $title', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.purple, fontSize: 13)),
                       ],
                     ),
                   ),
@@ -267,24 +267,75 @@ class SheetQualityDialogHelper {
                   Row(
                     children: [
                       Expanded(
-                        child: TextField(
-                          controller: widthCtrl,
-                          decoration: AppStyles.inputDecoration('Width (വീതി)'),
+                        child: InkWell(
+                          onTap: () {
+                            final widths = SheetQualityDatabaseHelper.getAvailableWidths(sheetNameCtrl.text);
+                            _openPickerBottomSheet(
+                              ctx,
+                              'Width (വീതി)',
+                              widths,
+                              widthCtrl.text,
+                              (selected) => setState(() => widthCtrl.text = selected),
+                              (custom) => setState(() => widthCtrl.text = custom),
+                            );
+                          },
+                          child: IgnorePointer(
+                            child: TextField(
+                              controller: widthCtrl,
+                              decoration: AppStyles.inputDecoration('Width (വീതി)').copyWith(
+                                suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.amber),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: TextField(
-                          controller: lengthCtrl,
-                          decoration: AppStyles.inputDecoration('Length (നീളം)'),
+                        child: InkWell(
+                          onTap: () {
+                            final lengths = SheetQualityDatabaseHelper.getAvailableLengths(sheetNameCtrl.text);
+                            _openPickerBottomSheet(
+                              ctx,
+                              'Length (നീളം)',
+                              lengths,
+                              lengthCtrl.text,
+                              (selected) => setState(() => lengthCtrl.text = selected),
+                              (custom) => setState(() => lengthCtrl.text = custom),
+                            );
+                          },
+                          child: IgnorePointer(
+                            child: TextField(
+                              controller: lengthCtrl,
+                              decoration: AppStyles.inputDecoration('Length (നീളം)').copyWith(
+                                suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.green),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: thicknessCtrl,
-                    decoration: AppStyles.inputDecoration('Thickness (തിക്ക്നെസ്സ്)'),
+                  InkWell(
+                    onTap: () {
+                      final thicknesses = SheetQualityDatabaseHelper.getAvailableThicknesses(sheetNameCtrl.text);
+                      _openPickerBottomSheet(
+                        ctx,
+                        'Thickness (തിക്ക്നെസ്സ്)',
+                        thicknesses,
+                        thicknessCtrl.text,
+                        (selected) => setState(() => thicknessCtrl.text = selected),
+                        (custom) => setState(() => thicknessCtrl.text = custom),
+                      );
+                    },
+                    child: IgnorePointer(
+                      child: TextField(
+                        controller: thicknessCtrl,
+                        decoration: AppStyles.inputDecoration('Thickness (തിക്ക്നെസ്സ്)').copyWith(
+                          suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.red),
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(

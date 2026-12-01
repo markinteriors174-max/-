@@ -163,4 +163,44 @@ class SheetQualityDatabaseHelper {
       return '$baseSummary [Genuine Quality Assured by $brandName]';
     }
   }
+
+  static List<String> getAvailableWidths(String sheetName) {
+    final s = sheetName.toLowerCase();
+    if (s.contains('pvc')) {
+      return ['10 in (250 mm)', '12 in (300 mm)', '8 in (200 mm)', '4 Ft (1200 mm)'];
+    } else if (s.contains('grid') || s.contains('mineral') || s.contains('metal')) {
+      return ['2 Ft (600 mm)', '1 Ft (300 mm)', '600 mm'];
+    } else if (s.contains('louver') || s.contains('wpc')) {
+      return ['6 in (150 mm)', '8 in (200 mm)', '12 in (300 mm)'];
+    }
+    return ['4 Ft (1200 mm)', '2 Ft (600 mm)', '3 Ft (900 mm)', '1.22 m'];
+  }
+
+  static List<String> getAvailableLengths(String sheetName) {
+    final s = sheetName.toLowerCase();
+    if (s.contains('pvc') || s.contains('louver') || s.contains('wpc')) {
+      return ['10 Ft (3050 mm)', '9.5 Ft (2900 mm)', '8 Ft (2440 mm)', '12 Ft (3660 mm)'];
+    } else if (s.contains('grid') || s.contains('mineral') || s.contains('metal')) {
+      return ['2 Ft (600 mm)', '4 Ft (1200 mm)', '600 mm'];
+    }
+    return ['6 Ft (1800 mm)', '8 Ft (2440 mm)', '10 Ft (3050 mm)', '1.83 m'];
+  }
+
+  static List<String> getAvailableThicknesses(String sheetName) {
+    final s = sheetName.toLowerCase();
+    if (s.contains('insu')) {
+      return ['25 mm', '20 mm', '30 mm', '40 mm', '50 mm'];
+    } else if (s.contains('gypsum')) {
+      return ['12.5 mm', '9.5 mm', '15 mm', '12 mm'];
+    } else if (s.contains('pvc')) {
+      return ['8 mm', '5 mm', '7 mm', '10 mm'];
+    } else if (s.contains('fiber cement')) {
+      return ['6 mm', '8 mm', '10 mm', '12 mm'];
+    } else if (s.contains('plywood')) {
+      return ['12 mm Marine IS:710', '6 mm BWR', '9 mm BWR', '16 mm', '18 mm'];
+    } else if (s.contains('metal')) {
+      return ['0.60 mm GI', '0.50 mm Aluminum', '0.70 mm Steel'];
+    }
+    return ['12 mm', '8 mm', '10 mm', '15 mm', '20 mm', '25 mm'];
+  }
 }
