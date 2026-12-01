@@ -97,7 +97,7 @@ class SiteWagesDialogHelper {
           final double totalWages = items.fold(0.0, (sum, i) => sum + i.totalWage);
 
           return Container(
-            height: MediaQuery.of(ctx).size.height * 0.78,
+            height: MediaQuery.of(ctx).size.height * 0.82,
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -106,7 +106,7 @@ class SiteWagesDialogHelper {
               left: 16,
               right: 16,
               top: 16,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 12,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,7 +131,7 @@ class SiteWagesDialogHelper {
                   ],
                 ),
                 const Text('Internal contractor wages tracker (Excluded from PDF)', style: TextStyle(fontSize: 10, color: Colors.black54)),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -188,12 +188,12 @@ class SiteWagesDialogHelper {
                     },
                   ),
                 ),
-                const SizedBox(height: 12),
-                const Divider(height: 1),
                 const SizedBox(height: 8),
+                const Divider(height: 1),
+                const SizedBox(height: 4),
                 Expanded(
                   child: items.isEmpty
-                      ? const Center(child: Text('No wages recorded for this site yet.'))
+                      ? const Center(child: Text('No wages recorded for this site yet.', style: TextStyle(fontSize: 11, color: Colors.grey)))
                       : ListView.separated(
                           itemCount: items.length,
                           separatorBuilder: (_, __) => const Divider(height: 1),
@@ -201,6 +201,7 @@ class SiteWagesDialogHelper {
                             final item = items[idx];
                             return ListTile(
                               dense: true,
+                              contentPadding: EdgeInsets.zero,
                               title: Text('${item.workerCount} Workers × ₹${CalculatorUtils.formatIndianCurrency(item.wagePerWorker)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                               subtitle: Text('${item.date} ${item.note.isNotEmpty ? "• ${item.note}" : ""}', style: const TextStyle(fontSize: 10, color: Colors.grey)),
                               trailing: Row(
@@ -208,6 +209,8 @@ class SiteWagesDialogHelper {
                                 children: [
                                   Text('₹${CalculatorUtils.formatIndianCurrency(item.totalWage)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 13)),
                                   IconButton(
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
                                     icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
                                     onPressed: () async {
                                       items.removeAt(idx);
@@ -222,8 +225,9 @@ class SiteWagesDialogHelper {
                           },
                         ),
                 ),
+                const SizedBox(height: 6),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(8),
@@ -232,8 +236,8 @@ class SiteWagesDialogHelper {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('TOTAL WAGES (കൂലി ടോട്ടൽ):', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1E40AF), fontSize: 12)),
-                      Text('₹${CalculatorUtils.formatIndianCurrency(totalWages)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 16)),
+                      const Text('TOTAL WAGES (കൂലി ടോട്ടൽ):', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1E40AF), fontSize: 11.5)),
+                      Text('₹${CalculatorUtils.formatIndianCurrency(totalWages)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 15)),
                     ],
                   ),
                 ),
