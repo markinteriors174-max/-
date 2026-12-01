@@ -152,9 +152,10 @@ class SheetQualityDialogHelper {
 
   static void showSheetQualityDialog(
     BuildContext context,
-    Quotation quotation,
+    Quotation rawQuotation,
     Function(Quotation) onSaved,
-  ) {
+  ) async {
+    final quotation = await SheetQualityStorageHelper.restoreQualitySpec(rawQuotation);
     final spec = SheetQualityDatabaseHelper.getSpecForSheet(quotation.sheetName ?? 'Gypsum Board');
     final channelSpec = ChannelQualityDatabaseHelper.getSpecForBrand(quotation.channelBrand ?? 'Gyproc Ultra');
 

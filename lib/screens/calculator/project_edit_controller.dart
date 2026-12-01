@@ -377,13 +377,44 @@ class ProjectEditController extends ChangeNotifier {
                   materials: const [],
                   rentals: const [],
                   payments: const [],
-                  projectStatus: 'Draft',
-                );
-                targetLocalId = await DatabaseService.instance.saveFullQuotation(draftQuotation);
-                resolvedQuote = draftQuotation.copyWith(id: targetLocalId);
               }
             }
           }
+        }
+
+        // If resolvedQuote items are empty, fetch room items from DB or Cloud
+        if (resolvedQuote != null && resolvedQuote.items.isEmpty) {
+          final savedItems = await DatabaseService.instance.getQuotationItems(
+            cleanScannedUnit,
+            altUnit: scannedId,
+            clientPhone: resolvedQuote.clientPhone,
+            clientName: resolvedQuote.clientName,
+            quotationId: resolvedQuote.id,
+          );
+          if (savedItems.isNotEmpty) {
+            resolvedQuote = resolvedQuote.copyWith(items: savedItems);
+          } else {
+            final cloudQ = await CustomerSyncService.instance.getQuotationFromCloud(cleanScannedUnit) ??
+                await CustomerSyncService.instance.getQuotationFromCloud(scannedId);
+            if (cloudQ != null && cloudQ.items.isNotEmpty) {
+              resolvedQuote = cloudQ;
+            }
+          }
+        }
+
+        // Show clear notification if no record is found
+        if (resolvedQuote == null || (resolvedQuote.items.isEmpty && matchedClient == null)) {
+          if (context.mounted) {
+            Navigator.pop(context); // Close loading dialog
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('⚠️ No quotation record found for "$scannedId". Check Quote ID or sync status.'),
+                backgroundColor: Colors.orange.shade900,
+                duration: const Duration(seconds: 4),
+              ),
+            );
+          }
+          return;
         }
 
         if (context.mounted) {
