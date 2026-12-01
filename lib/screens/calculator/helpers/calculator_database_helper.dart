@@ -422,7 +422,14 @@ class CalculatorDatabaseHelper {
         normalizedUnit = '$cleanBase-V1';
       } else {
         final latest = clientVersions.first;
-        if (latest.totalAmount == ctrl.projectTotalAmount && latest.items.length == ctrl.currentItems.length && ctrl.activeProjectId != null) {
+        final bool isSameAmount = (latest.totalAmount - ctrl.projectTotalAmount).abs() < 0.01;
+        final bool isSameItems = latest.items.length == ctrl.currentItems.length;
+        final bool isSameQuality = latest.sheetName == ctrl.activeSheetName &&
+            latest.companyBrand == ctrl.activeCompanyBrand &&
+            latest.channelBrand == ctrl.activeChannelBrand &&
+            latest.includeQualityInPdf == ctrl.includeQualityInPdf;
+
+        if (isSameAmount && isSameItems && isSameQuality && ctrl.activeProjectId != null) {
           normalizedUnit = latest.unitNumber.isNotEmpty ? latest.unitNumber : '$cleanBase-V1';
         } else {
           normalizedUnit = QuotationVersionHelper.generateNextVersionId(cleanBase, clientVersions);
@@ -489,6 +496,25 @@ class CalculatorDatabaseHelper {
         projectStatus: ctrl.projectStatus,
         approvalSignature: ctrl.approvalSignature,
         rateTiers: ctrl.rateTiers.map((t) => t.toMap()).toList(),
+        sheetName: ctrl.activeSheetName,
+        companyBrand: ctrl.activeCompanyBrand,
+        sheetWidth: ctrl.activeSheetWidth,
+        sheetLength: ctrl.activeSheetLength,
+        sheetThickness: ctrl.activeSheetThickness,
+        fireResistance: ctrl.activeFireResistance,
+        moistureResistance: ctrl.activeMoistureResistance,
+        companyWarranty: ctrl.activeCompanyWarranty,
+        qualitySummary: ctrl.activeQualitySummary,
+        isWaterproof: ctrl.activeIsWaterproof,
+        isFireResistant: ctrl.activeIsFireResistant,
+        channelBrand: ctrl.activeChannelBrand,
+        channelWidth: ctrl.activeChannelWidth,
+        channelLength: ctrl.activeChannelLength,
+        channelThickness: ctrl.activeChannelThickness,
+        isChannelRustProof: ctrl.activeIsChannelRustProof,
+        channelAntiRustStatus: ctrl.activeChannelAntiRustStatus,
+        channelBrandQuality: ctrl.activeChannelBrandQuality,
+        includeQualityInPdf: ctrl.includeQualityInPdf,
       );
       
       final prefs = await SharedPreferences.getInstance();

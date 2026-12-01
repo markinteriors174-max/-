@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../models/client_model.dart';
 import '../../../models/quotation.dart';
 import '../../../theme/app_theme.dart';
 import '../../../services/database_service.dart';
+import '../../../services/customer_sync_service.dart';
 import '../../../utils/calculator_utils.dart';
 import '../../calculator/helpers/quotation_version_helper.dart';
 
@@ -25,8 +27,40 @@ class QrHistoryDialogHelper {
       versions = await QuotationVersionHelper.getVersionsForClient(
         client.phoneNumber,
         client.clientName,
+        unitNumber: client.unitNumber,
       );
     } catch (_) {}
+
+    // Auto-save/synthesize first snapshot if no versions found yet
+    if (versions.isEmpty) {
+      Quotation? fallback = activeQuotation ??
+          await DatabaseService.instance.getQuotationByProjectIdOrUnit(client.unitNumber) ??
+          await CustomerSyncService.instance.getQuotationFromCloud(client.unitNumber);
+
+      if (fallback == null) {
+        fallback = Quotation(
+          unitNumber: client.unitNumber.isNotEmpty ? client.unitNumber : '# PCM-DRAFT',
+          clientName: client.clientName,
+          clientPhone: client.phoneNumber,
+          clientLocation: client.siteLocation,
+          date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
+          totalAmount: client.totalContractAmount,
+          paidAmount: client.advanceReceived,
+          balanceAmount: client.balanceDue,
+          manualAmount: client.totalContractAmount,
+          items: const [],
+        );
+      }
+
+      try {
+        final id = await DatabaseService.instance.saveFullQuotation(fallback);
+        final saved = fallback.copyWith(id: id);
+        versions.add(saved);
+        CustomerSyncService.instance.saveQuotationToCloud(saved).catchError((_) {});
+      } catch (_) {
+        versions.add(fallback);
+      }
+    }
 
     if (context.mounted) Navigator.pop(context);
 
