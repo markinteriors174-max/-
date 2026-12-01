@@ -8,6 +8,7 @@ import 'project_header_card.dart';
 import 'financial_summary_card.dart';
 import 'action_buttons_bar.dart';
 import 'sheet_quality_dialog_helper.dart';
+import '../helpers/qr_history_dialog_helper.dart';
 import 'progress_carousel.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -587,6 +588,24 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
     );
   }
 
+  void _showQrHistoryDialog() {
+    QrHistoryDialogHelper.showHistoryDialog(
+      context,
+      widget.client,
+      _activeQuotation,
+      (loadedQuotation) {
+        setState(() {
+          _activeQuotation = loadedQuotation;
+        });
+        _openCalculator();
+      },
+      () {
+        setState(() {});
+        widget.onRefresh();
+      },
+    );
+  }
+
   void _handleLiveUpdate() async {
     showDialog(
       context: context,
@@ -748,6 +767,7 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
                 onVoipCall: _showCallOptionDialog,
                 onOpenAttendance: _showAttendanceDialog,
                 onOpenSheetQuality: _showSheetQualityDialog,
+                onOpenQrHistory: _showQrHistoryDialog,
                 onDelete: _deleteProfile,
               ),
             ],

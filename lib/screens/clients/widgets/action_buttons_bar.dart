@@ -11,6 +11,7 @@ class ActionButtonsBar extends StatelessWidget {
   final VoidCallback onVoipCall;
   final VoidCallback onOpenAttendance;
   final VoidCallback onOpenSheetQuality;
+  final VoidCallback onOpenQrHistory;
   final VoidCallback onDelete;
 
   const ActionButtonsBar({
@@ -24,6 +25,7 @@ class ActionButtonsBar extends StatelessWidget {
     required this.onVoipCall,
     required this.onOpenAttendance,
     required this.onOpenSheetQuality,
+    required this.onOpenQrHistory,
     required this.onDelete,
   });
 
@@ -92,6 +94,14 @@ class ActionButtonsBar extends StatelessWidget {
                 label: 'SHEET QUALITY',
                 onTap: onOpenSheetQuality,
                 bgColor: const Color(0xFFC084FC),
+                textColor: Colors.white,
+              ),
+              // 8. QR HISTORY (Amber/Yellow Accent)
+              _buildActionButton(
+                icon: Icons.qr_code_2,
+                label: 'QR HISTORY',
+                onTap: onOpenQrHistory,
+                bgColor: const Color(0xFFD97706),
                 textColor: Colors.white,
               ),
             ],

@@ -3,9 +3,6 @@ import '../../../theme/app_theme.dart';
 import '../calculator_controller.dart';
 import '../../clients/widgets/sheet_quality_dialog_helper.dart';
 import '../../../models/quotation.dart';
-import '../../../services/customer_sync_service.dart';
-import '../../../services/database_service.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart';
 
 class CalculatorQualityCardWidget extends StatelessWidget {
@@ -101,23 +98,53 @@ class CalculatorQualityCardWidget extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: const [
-                  Icon(Icons.layers_outlined, color: Color(0xFF7E22CE), size: 18),
-                  SizedBox(width: 6),
-                  Text('SHEET & CHANNEL QUALITY', style: TextStyle(color: Color(0xFF7E22CE), fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.8)),
-                ],
-              ),
-              InkWell(
-                onTap: () => _openSetup(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFC084FC),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Text('CONFIGURE', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
+              Expanded(
+                child: Row(
+                  children: const [
+                    Icon(Icons.layers_outlined, color: Color(0xFF7E22CE), size: 18),
+                    SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'SHEET & CHANNEL QUALITY',
+                        style: TextStyle(color: Color(0xFF7E22CE), fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.8),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: () => _openSetup(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFC084FC),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text('CONFIGURE', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    height: 28,
+                    child: FittedBox(
+                      fit: BoxFit.fill,
+                      child: Switch(
+                        value: ctrl.includeQualityInPdf,
+                        activeThumbColor: AppColors.resultGreen,
+                        onChanged: (val) {
+                          ctrl.includeQualityInPdf = val;
+                          ctrl.triggerAutoSave();
+                          ctrl.notifyUI();
+                          onStateChanged();
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -131,7 +158,10 @@ class CalculatorQualityCardWidget extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Include Sheet & Channel Quality in PDF', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black87)),
+              Text(
+                ctrl.includeQualityInPdf ? '✓ Quality Section Included in PDF' : '✕ Quality Section Excluded from PDF',
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: ctrl.includeQualityInPdf ? const Color(0xFF15803D) : const Color(0xFFDC2626)),
+              ),
               Switch(
                 value: ctrl.includeQualityInPdf,
                 activeThumbColor: AppColors.resultGreen,
