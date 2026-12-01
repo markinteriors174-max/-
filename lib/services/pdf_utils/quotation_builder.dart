@@ -40,6 +40,24 @@ class QuotationBuilder {
     double? totalSqFt,
     double manualAmount = 0,
     bool includeQualityInPdf = true,
+    String? sheetName,
+    String? companyBrand,
+    String? sheetWidth,
+    String? sheetLength,
+    String? sheetThickness,
+    String? fireResistance,
+    String? moistureResistance,
+    String? companyWarranty,
+    String? qualitySummary,
+    bool? isWaterproof,
+    bool? isFireResistant,
+    String? channelBrand,
+    String? channelWidth,
+    String? channelLength,
+    String? channelThickness,
+    bool? isChannelRustProof,
+    String? channelAntiRustStatus,
+    String? channelBrandQuality,
   }) async {
     final pdf = pw.Document();
 
@@ -491,81 +509,137 @@ class QuotationBuilder {
 
               // Dedicated Sheet & Channel Quality Specification Block
               if (includeQualityInPdf != false) ...[
-                pw.Container(
-                  width: double.infinity,
-                  padding: const pw.EdgeInsets.all(7),
-                  decoration: pw.BoxDecoration(
-                    color: const PdfColor.fromInt(0xFFFAF5FF), // Soft Violet/Purple Tint
-                    borderRadius: pw.BorderRadius.circular(6),
-                    border: pw.Border.all(color: const PdfColor.fromInt(0xFFC084FC), width: 1.0),
-                  ),
-                  child: pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Text('SHEET & CHANNEL BRAND QUALITY SPECIFICATION', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
-                      pw.SizedBox(height: 3),
-                      pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text('• Board / Sheet: ', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.black, font: fonts.bold)),
-                          pw.Expanded(
-                            child: pw.Text('${items.isNotEmpty && items.first.ceilingType.isNotEmpty ? items.first.ceilingType : "Gypsum Board"} (PCM WAYANAD) -- Size: 4 Ft x 6 Ft | Thickness: 12.5 mm', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.black, font: fonts.bold)),
-                          ),
-                        ],
-                      ),
-                      pw.SizedBox(height: 2),
-                      pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text('• Channel Brand: ', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
-                          pw.Expanded(
-                            child: pw.Text('Gyproc Ultra -- Size: 80 mm x 12 Ft (3600 mm) | Thickness: 0.50 mm (26 Gauge)', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
-                          ),
-                        ],
-                      ),
-                      pw.SizedBox(height: 2),
-                      pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text('• Anti-Rust Protection: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900, font: fonts.bold)),
-                          pw.Expanded(
-                            child: pw.Text('Rust-Proof (Heavy Galvanized Zinc Coating)', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900, font: fonts.bold)),
-                          ),
-                        ],
-                      ),
-                      pw.SizedBox(height: 2),
-                      pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text('• Fire & Moisture Protection: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900, font: fonts.bold)),
-                          pw.Expanded(
-                            child: pw.Text('Fire Resistant (Class A) | No Waterproof (Dry Indoor Use Only)', style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey900, font: fonts.regular)),
-                          ),
-                        ],
-                      ),
-                      pw.SizedBox(height: 2),
-                      pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text('• Company Warranty: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
-                          pw.Expanded(
-                            child: pw.Text('10 Years Manufacturer Warranty (Indoor Conditions)', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
-                          ),
-                        ],
-                      ),
-                      pw.SizedBox(height: 2),
-                      pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text('• Quality Summary: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900, font: fonts.bold)),
-                          pw.Expanded(
-                            child: pw.Text('High-tensile galvanized steel, zero bending/sagging, anti-rust zinc coating & 10-Year Guarantee by PCM WAYANAD', style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey900, font: fonts.regular)),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+                (() {
+                  final firstItem = items.isNotEmpty ? items.first : null;
+
+                  final String safeSheetName = (sheetName != null && sheetName.isNotEmpty)
+                      ? sheetName
+                      : (firstItem?.sheetName ?? firstItem?.ceilingType ?? 'Gypsum Board');
+                  final String safeCompanyBrand = (companyBrand != null && companyBrand.isNotEmpty)
+                      ? companyBrand
+                      : (firstItem?.companyBrand ?? firstItem?.brandName ?? 'PCM WAYANAD');
+                  final String safeSheetWidth = (sheetWidth != null && sheetWidth.isNotEmpty)
+                      ? sheetWidth
+                      : (firstItem?.sheetWidth ?? '4 Ft');
+                  final String safeSheetLength = (sheetLength != null && sheetLength.isNotEmpty)
+                      ? sheetLength
+                      : (firstItem?.sheetLength ?? '6 Ft');
+                  final String safeSheetThickness = (sheetThickness != null && sheetThickness.isNotEmpty)
+                      ? sheetThickness
+                      : (firstItem?.sheetThickness ?? '12.5 mm');
+
+                  final String safeChannelBrand = (channelBrand != null && channelBrand.isNotEmpty)
+                      ? channelBrand
+                      : (firstItem?.channelBrand ?? 'Gyproc Ultra');
+                  final String safeChannelWidth = (channelWidth != null && channelWidth.isNotEmpty)
+                      ? channelWidth
+                      : '80 mm';
+                  final String safeChannelLength = (channelLength != null && channelLength.isNotEmpty)
+                      ? channelLength
+                      : '12 Ft (3600 mm)';
+                  final String safeChannelThickness = (channelThickness != null && channelThickness.isNotEmpty)
+                      ? channelThickness
+                      : (firstItem?.channelThickness ?? '0.50 mm (26 Gauge)');
+
+                  final bool safeIsWaterproof = isWaterproof ?? false;
+                  final bool safeIsFireResistant = isFireResistant ?? true;
+                  final bool safeIsChannelRustProof = isChannelRustProof ?? true;
+
+                  final String safeWaterproofText = safeIsWaterproof
+                      ? (moistureResistance != null && moistureResistance.isNotEmpty ? moistureResistance : '100% Waterproof & Termite-proof')
+                      : 'No Waterproof (Dry Interior Use Only)';
+                  final String safeFireText = safeIsFireResistant
+                      ? (fireResistance != null && fireResistance.isNotEmpty ? fireResistance : 'Class A / Non-combustible core (30–60 min fire rating)')
+                      : 'Non-fire rated standard core';
+                  final String safeAntiRustText = safeIsChannelRustProof
+                      ? (channelAntiRustStatus != null && channelAntiRustStatus.isNotEmpty ? channelAntiRustStatus : 'Rust-Proof (Heavy Galvanized Zinc Coating)')
+                      : 'Standard Anti-Rust Coating';
+
+                  final String safeWarranty = (companyWarranty != null && companyWarranty.isNotEmpty)
+                      ? companyWarranty
+                      : (firstItem?.companyWarranty ?? '10 Years Manufacturer Warranty (Indoor Conditions)');
+                  final String safeQualitySummary = (qualitySummary != null && qualitySummary.isNotEmpty)
+                      ? qualitySummary
+                      : (channelBrandQuality != null && channelBrandQuality.isNotEmpty
+                          ? channelBrandQuality
+                          : 'High-tensile galvanized steel, zero bending/sagging, anti-rust zinc coating & 10-Year Guarantee by PCM WAYANAD');
+
+                  return pw.Container(
+                    width: double.infinity,
+                    padding: const pw.EdgeInsets.all(7),
+                    decoration: pw.BoxDecoration(
+                      color: const PdfColor.fromInt(0xFFFAF5FF), // Soft Violet/Purple Tint
+                      borderRadius: pw.BorderRadius.circular(6),
+                      border: pw.Border.all(color: const PdfColor.fromInt(0xFFC084FC), width: 1.0),
+                    ),
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text('SHEET & CHANNEL BRAND QUALITY SPECIFICATION', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
+                        pw.SizedBox(height: 3),
+                        pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text('• Board / Sheet: ', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.black, font: fonts.bold)),
+                            pw.Expanded(
+                              child: pw.Text('$safeSheetName ($safeCompanyBrand) -- Size: $safeSheetWidth x $safeSheetLength | Thickness: $safeSheetThickness', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.black, font: fonts.bold)),
+                            ),
+                          ],
+                        ),
+                        pw.SizedBox(height: 2),
+                        pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text('• Channel Brand: ', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
+                            pw.Expanded(
+                              child: pw.Text('$safeChannelBrand -- Size: $safeChannelWidth x $safeChannelLength | Thickness: $safeChannelThickness', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
+                            ),
+                          ],
+                        ),
+                        pw.SizedBox(height: 2),
+                        pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text('• Anti-Rust Protection: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900, font: fonts.bold)),
+                            pw.Expanded(
+                              child: pw.Text(safeAntiRustText, style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900, font: fonts.bold)),
+                            ),
+                          ],
+                        ),
+                        pw.SizedBox(height: 2),
+                        pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text('• Fire & Moisture Protection: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900, font: fonts.bold)),
+                            pw.Expanded(
+                              child: pw.Text('$safeFireText | $safeWaterproofText', style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey900, font: fonts.regular)),
+                            ),
+                          ],
+                        ),
+                        pw.SizedBox(height: 2),
+                        pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text('• Company Warranty: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
+                            pw.Expanded(
+                              child: pw.Text(safeWarranty, style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
+                            ),
+                          ],
+                        ),
+                        pw.SizedBox(height: 2),
+                        pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text('• Quality Summary: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900, font: fonts.bold)),
+                            pw.Expanded(
+                              child: pw.Text(safeQualitySummary, style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey900, font: fonts.regular)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                })(),
                 pw.SizedBox(height: 8),
               ],
 
