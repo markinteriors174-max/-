@@ -11,6 +11,8 @@ import 'sheet_quality_dialog_helper.dart';
 import '../helpers/qr_history_dialog_helper.dart';
 import '../helpers/site_expense_dialog_helper.dart';
 import '../helpers/rental_days_dialog_helper.dart';
+import '../helpers/site_wages_dialog_helper.dart';
+import '../helpers/site_profit_dialog_helper.dart';
 import 'progress_carousel.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -630,6 +632,28 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
     );
   }
 
+  void _showWagesDialog() {
+    SiteWagesDialogHelper.showWagesDialog(
+      context,
+      widget.client,
+      () {
+        setState(() {});
+        widget.onRefresh();
+      },
+    );
+  }
+
+  void _showProfitDialog() {
+    SiteProfitDialogHelper.showProfitDialog(
+      context,
+      widget.client,
+      () {
+        setState(() {});
+        widget.onRefresh();
+      },
+    );
+  }
+
   void _handleLiveUpdate() async {
     showDialog(
       context: context,
@@ -794,6 +818,8 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
                 onOpenQrHistory: _showQrHistoryDialog,
                 onOpenExpenses: _showExpensesDialog,
                 onOpenRentalDays: _showRentalDaysDialog,
+                onOpenWages: _showWagesDialog,
+                onOpenProfit: _showProfitDialog,
                 onDelete: _deleteProfile,
               ),
             ],

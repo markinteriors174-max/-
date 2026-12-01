@@ -14,6 +14,8 @@ class ActionButtonsBar extends StatelessWidget {
   final VoidCallback onOpenQrHistory;
   final VoidCallback onOpenExpenses;
   final VoidCallback onOpenRentalDays;
+  final VoidCallback onOpenWages;
+  final VoidCallback onOpenProfit;
   final VoidCallback onDelete;
 
   const ActionButtonsBar({
@@ -30,6 +32,8 @@ class ActionButtonsBar extends StatelessWidget {
     required this.onOpenQrHistory,
     required this.onOpenExpenses,
     required this.onOpenRentalDays,
+    required this.onOpenWages,
+    required this.onOpenProfit,
     required this.onDelete,
   });
 
@@ -122,6 +126,22 @@ class ActionButtonsBar extends StatelessWidget {
                 label: 'RENTAL DAYS',
                 onTap: onOpenRentalDays,
                 bgColor: const Color(0xFF16A34A),
+                textColor: Colors.white,
+              ),
+              // 11. WAGES (Blue-Circled Spot)
+              _buildActionButton(
+                icon: Icons.payments,
+                label: 'WAGES',
+                onTap: onOpenWages,
+                bgColor: const Color(0xFF2563EB),
+                textColor: Colors.white,
+              ),
+              // 12. PROFIT (Yellow-Circled Spot)
+              _buildActionButton(
+                icon: Icons.insights,
+                label: 'PROFIT',
+                onTap: onOpenProfit,
+                bgColor: const Color(0xFFD97706),
                 textColor: Colors.white,
               ),
             ],
