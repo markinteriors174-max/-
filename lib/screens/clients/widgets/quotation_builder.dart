@@ -420,70 +420,173 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
     );
   }
 
-  void _showCallOptionDialog() {
-    final phone = widget.client.phoneNumber.trim().isNotEmpty
-        ? widget.client.phoneNumber.trim()
-        : '8606415174';
+  void _showCallOptionDialog() async {
+    String clientPhone = widget.client.phoneNumber.replaceAll(RegExp(r'[^\d+]'), '').trim();
+    if (clientPhone.isEmpty && _activeQuotation != null && _activeQuotation!.clientPhone.isNotEmpty) {
+      clientPhone = _activeQuotation!.clientPhone.replaceAll(RegExp(r'[^\d+]'), '').trim();
+    }
+    if (clientPhone.isEmpty) {
+      try {
+        final q = await DatabaseService.instance.getQuotationByProjectIdOrUnit(widget.client.unitNumber);
+        if (q != null && q.clientPhone.isNotEmpty) {
+          clientPhone = q.clientPhone.replaceAll(RegExp(r'[^\d+]'), '').trim();
+        }
+      } catch (_) {}
+    }
+
+    final phoneCtrl = TextEditingController(text: clientPhone);
+    final String quoteId = _activeQuotation?.unitNumber.isNotEmpty == true
+        ? _activeQuotation!.unitNumber
+        : widget.client.unitNumber;
+
+    if (!mounted) return;
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'SELECT CALL METHOD',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.border),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          final String currentPhone = phoneCtrl.text.trim();
+          final bool hasPhone = currentPhone.isNotEmpty;
+
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 20,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
             ),
-            const SizedBox(height: 20),
-            ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFF1976D2),
-                child: Icon(Icons.dialpad, color: Colors.white),
-              ),
-              title: const Text('NATIVE DIALER', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text('Call $phone directly via cellular network'),
-              onTap: () async {
-                Navigator.pop(context);
-                final url = Uri.parse('tel:$phone');
-                if (await canLaunchUrl(url)) {
-                  await launchUrl(url);
-                }
-              },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.phone_forwarded, color: Color(0xFF1976D2), size: 22),
+                        const SizedBox(width: 8),
+                        Text(
+                          'QUOTE ID: $quoteId',
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppColors.labelColor),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 20, color: Colors.grey),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                Text('Client: ${widget.client.clientName} • Location: ${widget.client.siteLocation}', style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
+                const SizedBox(height: 14),
+
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: AppStyles.inputDecoration('Client Phone Number (ക്ലയന്റ് ഫോൺ നമ്പർ)').copyWith(
+                    prefixIcon: const Icon(Icons.phone_android, color: Color(0xFF1976D2), size: 18),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.check_circle, color: Color(0xFF15803D)),
+                      onPressed: () async {
+                        final newPhone = phoneCtrl.text.trim();
+                        if (newPhone.isNotEmpty) {
+                          widget.client.phoneNumber = newPhone;
+                          if (_activeQuotation != null) {
+                            _activeQuotation = _activeQuotation!.copyWith(clientPhone: newPhone);
+                            await CustomerSyncService.instance.saveQuotationToCloud(_activeQuotation!);
+                            await DatabaseService.instance.updateQuotation(_activeQuotation!);
+                          }
+                          await ClientService.instance.updateClient(widget.client);
+                          setSheetState(() {});
+                          widget.onRefresh();
+                        }
+                      },
+                    ),
+                  ),
+                  onChanged: (_) => setSheetState(() {}),
+                ),
+                const SizedBox(height: 14),
+
+                if (!hasPhone) ...[
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFF59E0B)),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.info_outline, color: Color(0xFFB45309), size: 18),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Please enter the client\'s phone number above to call or message.',
+                            style: TextStyle(fontSize: 10.5, color: Color(0xFFB45309), fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1976D2), padding: const EdgeInsets.symmetric(vertical: 12)),
+                          icon: const Icon(Icons.call, color: Colors.white, size: 18),
+                          label: const Text('CALL CLIENT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5)),
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            final url = Uri.parse('tel:$currentPhone');
+                            if (await canLaunchUrl(url)) {
+                              await launchUrl(url);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), padding: const EdgeInsets.symmetric(vertical: 12)),
+                          icon: const Icon(Icons.forum, color: Colors.white, size: 18),
+                          label: const Text('WHATSAPP', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5)),
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            final cleanDigits = currentPhone.replaceAll(RegExp(r'\D'), '');
+                            final waUrl = Uri.parse('https://wa.me/$cleanDigits?text=${Uri.encodeComponent("Hi ${widget.client.clientName}, regarding your site quote #$quoteId from PCM Wayanad.")}');
+                            if (await canLaunchUrl(waUrl)) {
+                              await launchUrl(waUrl, mode: LaunchMode.externalApplication);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 10)),
+                      icon: const Icon(Icons.podcasts, color: AppColors.primaryButton, size: 16),
+                      label: const Text('VOIP INTERNET CALL (AGORA)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppColors.primaryButton)),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _startCall(false);
+                      },
+                    ),
+                  ),
+                ],
+              ],
             ),
-            const Divider(),
-            ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: AppColors.primaryButton,
-                child: Icon(Icons.phone, color: Colors.white),
-              ),
-              title: const Text('VOIP VOICE CALL (FREE)', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('High-quality audio via Agora Internet Call'),
-              onTap: () {
-                Navigator.pop(context);
-                _startCall(false);
-              },
-            ),
-            ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: AppColors.border,
-                child: Icon(Icons.videocam, color: Colors.white),
-              ),
-              title: const Text('VOIP VIDEO CALL (FREE)', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('Real-time video via Agora Internet Call'),
-              onTap: () {
-                Navigator.pop(context);
-                _startCall(true);
-              },
-            ),
-            const SizedBox(height: 10),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
