@@ -508,7 +508,7 @@ class QuotationBuilder {
               pw.SizedBox(height: 6),
 
               // Dedicated Sheet & Channel Quality Specification Block
-              if (includeQualityInPdf != false) ...[
+              if (includeQualityInPdf == true) ...[
                 (() {
                   final firstItem = items.isNotEmpty ? items.first : null;
 
