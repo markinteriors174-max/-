@@ -328,7 +328,7 @@ class WagesPdfBuilder {
                         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                         children: [
                           pw.Text('Total Advances Deductions:', style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.red900)),
-                          pw.Text('-Rs.${CalculatorUtils.formatIndianCurrency(totalAdv)}', style: pw.TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: PdfColors.red900)),
+                          pw.Text('-Rs.${CalculatorUtils.formatIndianCurrency(totalAdv)}', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.red900)),
                         ],
                       ),
                     ],
