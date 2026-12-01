@@ -25,7 +25,7 @@ class RosterWorker {
   factory RosterWorker.fromMap(Map<String, dynamic> map) => RosterWorker(
         id: map['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
         name: map['name'] ?? '',
-        dailyRate: (map['dailyRate'] as num?)?.toDouble() ?? 0.0,
+        dailyRate: (map['dailyRate'] as num?)?.toDouble() ?? 1000.0,
       );
 }
 
@@ -301,7 +301,8 @@ class SiteWagesDialogHelper {
     final Map<String, double> workerDebtMap = {};
 
     for (var w in roster) {
-      workerRateCtrls[w.id] = TextEditingController(text: w.dailyRate > 0 ? w.dailyRate.toString() : '1000');
+      final formattedRate = w.dailyRate % 1 == 0 ? w.dailyRate.toInt().toString() : w.dailyRate.toString();
+      workerRateCtrls[w.id] = TextEditingController(text: formattedRate);
       loadCarriedDebt(client.unitNumber, w.name).then((val) {
         workerDebtMap[w.name] = val;
       });
@@ -338,22 +339,31 @@ class SiteWagesDialogHelper {
 
           void unlockWorkerRate(RosterWorker w) async {
             final pinCtrl = TextEditingController();
+            final formattedRate = w.dailyRate % 1 == 0 ? w.dailyRate.toInt().toString() : w.dailyRate.toString();
+            final newRateCtrl = TextEditingController(text: formattedRate);
+
             final bool? isUnlocked = await showDialog<bool>(
               context: ctx,
               builder: (pCtx) => AlertDialog(
-                title: const Text('ENTER WAGE RATE PIN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                title: Text('EDIT WAGE RATE FOR ${w.name}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Enter 4-digit PIN to edit daily wage rate for ${w.name}:', style: const TextStyle(fontSize: 11)),
+                    Text('Current Daily Rate: ₹$formattedRate', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: newRateCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: AppStyles.inputDecoration('New Daily Rate ₹ (പുതിയ കൂലി)'),
+                    ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: pinCtrl,
                       keyboardType: TextInputType.number,
                       obscureText: true,
                       maxLength: 4,
-                      decoration: AppStyles.inputDecoration('PIN (1234)'),
+                      decoration: AppStyles.inputDecoration('Security PIN (1234)'),
                     ),
                   ],
                 ),
@@ -363,32 +373,34 @@ class SiteWagesDialogHelper {
                     child: const Text('CANCEL'),
                   ),
                   ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF15803D)),
+                    icon: const Icon(Icons.check_circle, size: 16, color: Colors.white),
+                    label: const Text('SAVE RATE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                     onPressed: () {
                       if (pinCtrl.text.trim() == '1234') {
                         Navigator.pop(pCtx, true);
                       } else {
                         ScaffoldMessenger.of(pCtx).showSnackBar(
-                          const SnackBar(content: Text('❌ Incorrect PIN. Wage rate remains locked!'), backgroundColor: Colors.red),
+                          const SnackBar(content: Text('❌ Incorrect PIN 1234. Wage rate remains locked!'), backgroundColor: Colors.red),
                         );
                         Navigator.pop(pCtx, false);
                       }
                     },
-                    child: const Text('UNLOCK', style: TextStyle(color: Colors.white)),
                   ),
                 ],
               ),
             );
 
             if (isUnlocked == true) {
-              final newRateStr = workerRateCtrls[w.id]?.text.trim() ?? '';
-              final newRate = double.tryParse(newRateStr) ?? w.dailyRate;
+              final newRate = double.tryParse(newRateCtrl.text.trim()) ?? w.dailyRate;
               final idx = roster.indexWhere((element) => element.id == w.id);
               if (idx != -1) {
                 roster[idx] = RosterWorker(id: w.id, name: w.name, dailyRate: newRate);
+                final updatedFormattedRate = newRate % 1 == 0 ? newRate.toInt().toString() : newRate.toString();
+                workerRateCtrls[w.id]?.text = updatedFormattedRate;
                 await saveRoster(client.unitNumber, roster);
                 ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(content: Text('✓ Wage rate unlocked & updated for ${w.name}!'), backgroundColor: const Color(0xFF15803D)),
+                  SnackBar(content: Text('✓ Wage rate updated to ₹$updatedFormattedRate for ${w.name}!'), backgroundColor: const Color(0xFF15803D)),
                 );
                 setSheetState(() {});
               }
@@ -597,7 +609,7 @@ class SiteWagesDialogHelper {
                                               dailyRate: defRate,
                                             );
                                             roster.add(w);
-                                            workerRateCtrls[w.id] = TextEditingController(text: defRate.toString());
+                                            workerRateCtrls[w.id] = TextEditingController(text: defRate % 1 == 0 ? defRate.toInt().toString() : defRate.toString());
                                           }
                                         }
                                         await saveRoster(client.unitNumber, roster);
@@ -645,7 +657,8 @@ class SiteWagesDialogHelper {
                               separatorBuilder: (_, __) => const SizedBox(height: 6),
                               itemBuilder: (context, wIdx) {
                                 final w = roster[wIdx];
-                                final rateCtrl = workerRateCtrls[w.id] ?? TextEditingController(text: w.dailyRate.toString());
+                                final formattedRate = w.dailyRate % 1 == 0 ? w.dailyRate.toInt().toString() : w.dailyRate.toString();
+                                final rateCtrl = workerRateCtrls[w.id] ?? TextEditingController(text: formattedRate);
 
                                 final workerEntries = items.where((e) => e.workerName == w.name).toList();
                                 final double wGross = workerEntries.fold(0.0, (s, e) => s + e.grossWage);
@@ -701,37 +714,31 @@ class SiteWagesDialogHelper {
                                         children: [
                                           // 1. Red Column: Rate ₹ Protected by PIN 1234
                                           Expanded(
-                                            child: Container(
-                                              padding: const EdgeInsets.all(6),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFFEF2F2),
-                                                borderRadius: BorderRadius.circular(6),
-                                                border: Border.all(color: const Color(0xFFFCA5A5)),
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  const Icon(Icons.lock, size: 12, color: Colors.red),
-                                                  const SizedBox(width: 4),
-                                                  Expanded(
-                                                    child: TextField(
-                                                      controller: rateCtrl,
-                                                      keyboardType: TextInputType.number,
-                                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.red),
-                                                      decoration: const InputDecoration(
-                                                        isDense: true,
-                                                        contentPadding: EdgeInsets.zero,
-                                                        border: InputBorder.none,
-                                                        labelText: '🔴 Rate ₹',
-                                                        labelStyle: TextStyle(fontSize: 9, color: Colors.red, fontWeight: FontWeight.bold),
+                                            child: InkWell(
+                                              onTap: () => unlockWorkerRate(w),
+                                              child: Container(
+                                                padding: const EdgeInsets.all(6),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFFFEF2F2),
+                                                  borderRadius: BorderRadius.circular(6),
+                                                  border: Border.all(color: const Color(0xFFFCA5A5)),
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(Icons.lock, size: 12, color: Colors.red),
+                                                    const SizedBox(width: 4),
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                        children: [
+                                                          const Text('🔴 Rate ₹', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.red)),
+                                                          Text('₹$formattedRate', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.red)),
+                                                        ],
                                                       ),
-                                                      onSubmitted: (_) => unlockWorkerRate(w),
                                                     ),
-                                                  ),
-                                                  InkWell(
-                                                    onTap: () => unlockWorkerRate(w),
-                                                    child: const Icon(Icons.edit, size: 12, color: Colors.red),
-                                                  ),
-                                                ],
+                                                    const Icon(Icons.edit, size: 12, color: Colors.red),
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -749,7 +756,7 @@ class SiteWagesDialogHelper {
                                               child: Column(
                                                 crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
-                                                  const Text('🟡 Adv ₹', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                                                  const Text('🟡 Adv ₹', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
                                                   Text('₹${CalculatorUtils.formatIndianCurrency(wAdv)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
                                                 ],
                                               ),
