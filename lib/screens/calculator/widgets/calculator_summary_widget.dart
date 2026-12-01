@@ -817,6 +817,7 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
       isChannelRustProof: ctrl.activeIsChannelRustProof,
       channelAntiRustStatus: ctrl.activeChannelAntiRustStatus,
       channelBrandQuality: ctrl.activeChannelBrandQuality,
+      includeQualityInPdf: ctrl.includeQualityInPdf,
     );
   }
 
