@@ -5,11 +5,14 @@ import '../../../theme/app_theme.dart';
 import '../../../services/customer_sync_service.dart';
 import '../../../services/database_service.dart';
 import '../../calculator/brands/ceiling_board_brands.dart';
+import '../../calculator/brands/channel_brands.dart';
 import '../helpers/sheet_quality_database_helper.dart';
+import '../helpers/channel_quality_database_helper.dart';
 
 class SheetQualityDialogHelper {
   static final List<String> _customSheetNames = [];
   static final List<String> _customBrandNames = [];
+  static final List<String> _customChannelBrands = [];
 
   static void _showAddCustomDialog(BuildContext context, String title, Function(String) onAdded) {
     final inputCtrl = TextEditingController();
@@ -151,9 +154,11 @@ class SheetQualityDialogHelper {
     Function(Quotation) onSaved,
   ) {
     final spec = SheetQualityDatabaseHelper.getSpecForSheet(quotation.sheetName ?? 'Gypsum Board');
+    final channelSpec = ChannelQualityDatabaseHelper.getSpecForBrand(quotation.channelBrand ?? 'Gyproc Ultra');
 
     bool isWaterproof = quotation.isWaterproof;
     bool isFireResistant = quotation.isFireResistant;
+    bool isChannelRustProof = quotation.isChannelRustProof;
 
     final sheetNameCtrl = TextEditingController(text: quotation.sheetName ?? spec.sheetName);
     final companyBrandCtrl = TextEditingController(text: quotation.companyBrand ?? 'PCM WAYANAD');
@@ -164,6 +169,13 @@ class SheetQualityDialogHelper {
     final moistureResistanceCtrl = TextEditingController(text: quotation.moistureResistance ?? (isWaterproof ? spec.moistureResistance : 'No Waterproof (Dry Interior Use Only)'));
     final warrantyCtrl = TextEditingController(text: quotation.companyWarranty ?? spec.companyWarranty);
     final qualitySummaryCtrl = TextEditingController(text: quotation.qualitySummary ?? SheetQualityDatabaseHelper.enrichBrandQuality(companyBrandCtrl.text, spec.qualitySummary));
+
+    final channelBrandCtrl = TextEditingController(text: quotation.channelBrand ?? channelSpec.brandName);
+    final channelWidthCtrl = TextEditingController(text: quotation.channelWidth ?? channelSpec.width);
+    final channelLengthCtrl = TextEditingController(text: quotation.channelLength ?? channelSpec.length);
+    final channelThicknessCtrl = TextEditingController(text: quotation.channelThickness ?? channelSpec.thickness);
+    final channelAntiRustCtrl = TextEditingController(text: quotation.channelAntiRustStatus ?? channelSpec.antiRustStatus);
+    final channelBrandQualityCtrl = TextEditingController(text: quotation.channelBrandQuality ?? channelSpec.brandQualitySummary);
 
     void autoFillSheetSpecs(String sheetName, StateSetter setState) {
       final s = SheetQualityDatabaseHelper.getSpecForSheet(sheetName);
@@ -189,6 +201,19 @@ class SheetQualityDialogHelper {
       });
     }
 
+    void autoFillChannelSpecs(String brandName, StateSetter setState) {
+      final cSpec = ChannelQualityDatabaseHelper.getSpecForBrand(brandName);
+      setState(() {
+        channelBrandCtrl.text = brandName;
+        channelWidthCtrl.text = cSpec.width;
+        channelLengthCtrl.text = cSpec.length;
+        channelThicknessCtrl.text = cSpec.thickness;
+        isChannelRustProof = cSpec.isRustProof;
+        channelAntiRustCtrl.text = cSpec.antiRustStatus;
+        channelBrandQualityCtrl.text = cSpec.brandQualitySummary;
+      });
+    }
+
     final List<String> allSheetNames = [
       ...CeilingBoardBrands.ceilingBoardMap.keys.where((k) => k != 'Other'),
       ..._customSheetNames,
@@ -201,6 +226,13 @@ class SheetQualityDialogHelper {
       ..._customBrandNames,
     ].toSet().toList();
 
+    final List<String> allChannelBrands = [
+      'PCM WAYANAD',
+      'Premium Ceiling Masters',
+      ...ChannelBrands.brands,
+      ..._customChannelBrands,
+    ].toSet().toList();
+
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -211,7 +243,7 @@ class SheetQualityDialogHelper {
               children: const [
                 Icon(Icons.layers_outlined, color: Color(0xFFC084FC), size: 22),
                 SizedBox(width: 8),
-                Text('SHEET QUALITY SETUP', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: AppColors.labelColor)),
+                Text('SHEET & CHANNEL QUALITY', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: AppColors.labelColor)),
               ],
             ),
             content: SingleChildScrollView(
@@ -219,6 +251,8 @@ class SheetQualityDialogHelper {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const Text('1. SHEET QUALITY SETUP', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF7E22CE))),
+                  const SizedBox(height: 6),
                   const Text('Sheet / Board Name (ബോർഡ് തരം)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
                   const SizedBox(height: 4),
                   InkWell(
@@ -348,7 +382,6 @@ class SheetQualityDialogHelper {
                   ),
                   const SizedBox(height: 12),
 
-                  // Checkbox Toggles for Waterproof and Fire Resistance
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
@@ -404,6 +437,137 @@ class SheetQualityDialogHelper {
                     maxLines: 2,
                     decoration: AppStyles.inputDecoration('Quality Summary (ക്വാളിറ്റി വിവരണം)'),
                   ),
+
+                  const SizedBox(height: 18),
+                  const Divider(thickness: 1.2),
+                  const SizedBox(height: 8),
+
+                  const Text('2. CHANNEL BRAND & QUALITY SETUP', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF0369A1))),
+                  const SizedBox(height: 6),
+                  const Text('Channel Brand (ചാനൽ ബ്രാൻഡ്)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+                  const SizedBox(height: 4),
+                  InkWell(
+                    onTap: () {
+                      _openPickerBottomSheet(
+                        ctx,
+                        'Channel Brand',
+                        allChannelBrands,
+                        channelBrandCtrl.text,
+                        (selected) => autoFillChannelSpecs(selected, setState),
+                        (custom) {
+                          _customChannelBrands.add(custom);
+                          allChannelBrands.add(custom);
+                          autoFillChannelSpecs(custom, setState);
+                        },
+                      );
+                    },
+                    child: IgnorePointer(
+                      child: TextField(
+                        controller: channelBrandCtrl,
+                        decoration: AppStyles.inputDecoration('Channel Brand Name').copyWith(
+                          suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.teal),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            final widths = ChannelQualityDatabaseHelper.getAvailableWidths();
+                            _openPickerBottomSheet(
+                              ctx,
+                              'Channel Width (വീതി)',
+                              widths,
+                              channelWidthCtrl.text,
+                              (selected) => setState(() => channelWidthCtrl.text = selected),
+                              (custom) => setState(() => channelWidthCtrl.text = custom),
+                            );
+                          },
+                          child: IgnorePointer(
+                            child: TextField(
+                              controller: channelWidthCtrl,
+                              decoration: AppStyles.inputDecoration('Width (വീതി)').copyWith(
+                                suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.amber),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            final lengths = ChannelQualityDatabaseHelper.getAvailableLengths();
+                            _openPickerBottomSheet(
+                              ctx,
+                              'Channel Length (നീളം)',
+                              lengths,
+                              channelLengthCtrl.text,
+                              (selected) => setState(() => channelLengthCtrl.text = selected),
+                              (custom) => setState(() => channelLengthCtrl.text = custom),
+                            );
+                          },
+                          child: IgnorePointer(
+                            child: TextField(
+                              controller: channelLengthCtrl,
+                              decoration: AppStyles.inputDecoration('Length (നീളം)').copyWith(
+                                suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.green),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  InkWell(
+                    onTap: () {
+                      final thicknesses = ChannelQualityDatabaseHelper.getAvailableThicknesses();
+                      _openPickerBottomSheet(
+                        ctx,
+                        'Channel Thickness (കനം)',
+                        thicknesses,
+                        channelThicknessCtrl.text,
+                        (selected) => setState(() => channelThicknessCtrl.text = selected),
+                        (custom) => setState(() => channelThicknessCtrl.text = custom),
+                      );
+                    },
+                    child: IgnorePointer(
+                      child: TextField(
+                        controller: channelThicknessCtrl,
+                        decoration: AppStyles.inputDecoration('Thickness (കനം / തിക്ക്നെസ്സ്)').copyWith(
+                          suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.red),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    activeColor: Colors.teal,
+                    title: const Text('Anti-Rust / Corrosion Protection', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    subtitle: Text(isChannelRustProof ? 'Rust-Proof — Heavy Galvanized Zinc Coating' : 'Standard Steel Coating', style: TextStyle(fontSize: 10, color: isChannelRustProof ? Colors.green.shade800 : Colors.orange.shade800, fontWeight: FontWeight.bold)),
+                    value: isChannelRustProof,
+                    onChanged: (val) {
+                      final newRust = val ?? false;
+                      final cSpec = ChannelQualityDatabaseHelper.getSpecForBrand(channelBrandCtrl.text);
+                      setState(() {
+                        isChannelRustProof = newRust;
+                        channelAntiRustCtrl.text = newRust ? cSpec.antiRustStatus : 'Standard Anti-Rust Coating';
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: channelBrandQualityCtrl,
+                    maxLines: 2,
+                    decoration: AppStyles.inputDecoration('Channel Brand Quality (പ്രത്യേകത)'),
+                  ),
                 ],
               ),
             ),
@@ -427,6 +591,13 @@ class SheetQualityDialogHelper {
                     qualitySummary: qualitySummaryCtrl.text.trim(),
                     isWaterproof: isWaterproof,
                     isFireResistant: isFireResistant,
+                    channelBrand: channelBrandCtrl.text.trim(),
+                    channelWidth: channelWidthCtrl.text.trim(),
+                    channelLength: channelLengthCtrl.text.trim(),
+                    channelThickness: channelThicknessCtrl.text.trim(),
+                    isChannelRustProof: isChannelRustProof,
+                    channelAntiRustStatus: channelAntiRustCtrl.text.trim(),
+                    channelBrandQuality: channelBrandQualityCtrl.text.trim(),
                   );
                   await CustomerSyncService.instance.saveQuotationToCloud(updated);
                   if (!kIsWeb) {
@@ -437,7 +608,7 @@ class SheetQualityDialogHelper {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('✓ Sheet Quality applied to ${updated.clientName} (${updated.unitNumber}) PDF!'),
+                        content: Text('✓ Sheet & Channel Quality applied to ${updated.clientName} (${updated.unitNumber}) PDF!'),
                         backgroundColor: const Color(0xFF15803D),
                         duration: const Duration(seconds: 3),
                       ),

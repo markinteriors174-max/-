@@ -59,6 +59,15 @@ class Quotation {
   final bool isWaterproof;
   final bool isFireResistant;
 
+  // Channel Quality Specifications
+  final String? channelBrand;
+  final String? channelWidth;
+  final String? channelLength;
+  final String? channelThickness;
+  final bool isChannelRustProof;
+  final String? channelAntiRustStatus;
+  final String? channelBrandQuality;
+
   Quotation({
     this.id,
     required this.unitNumber,
@@ -105,6 +114,13 @@ class Quotation {
     this.companyWarranty = '10 Years Manufacturer Warranty (Indoor Conditions)',
     this.isWaterproof = false,
     this.isFireResistant = true,
+    this.channelBrand = 'Gyproc Ultra',
+    this.channelWidth = '80 mm',
+    this.channelLength = '12 Ft (3600 mm)',
+    this.channelThickness = '0.50 mm (26 Gauge)',
+    this.isChannelRustProof = true,
+    this.channelAntiRustStatus = 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+    this.channelBrandQuality = 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.',
   });
 
   static String sanitizeUnitNumber(String? raw) {
@@ -162,6 +178,13 @@ class Quotation {
       'companyWarranty': companyWarranty,
       'isWaterproof': isWaterproof ? 1 : 0,
       'isFireResistant': isFireResistant ? 1 : 0,
+      'channelBrand': channelBrand,
+      'channelWidth': channelWidth,
+      'channelLength': channelLength,
+      'channelThickness': channelThickness,
+      'isChannelRustProof': isChannelRustProof ? 1 : 0,
+      'channelAntiRustStatus': channelAntiRustStatus,
+      'channelBrandQuality': channelBrandQuality,
     };
   }
 
@@ -237,6 +260,13 @@ class Quotation {
     String? companyWarranty,
     bool? isWaterproof,
     bool? isFireResistant,
+    String? channelBrand,
+    String? channelWidth,
+    String? channelLength,
+    String? channelThickness,
+    bool? isChannelRustProof,
+    String? channelAntiRustStatus,
+    String? channelBrandQuality,
   }) {
     return Quotation(
       id: id ?? this.id,
@@ -284,6 +314,13 @@ class Quotation {
       companyWarranty: companyWarranty ?? this.companyWarranty,
       isWaterproof: isWaterproof ?? this.isWaterproof,
       isFireResistant: isFireResistant ?? this.isFireResistant,
+      channelBrand: channelBrand ?? this.channelBrand,
+      channelWidth: channelWidth ?? this.channelWidth,
+      channelLength: channelLength ?? this.channelLength,
+      channelThickness: channelThickness ?? this.channelThickness,
+      isChannelRustProof: isChannelRustProof ?? this.isChannelRustProof,
+      channelAntiRustStatus: channelAntiRustStatus ?? this.channelAntiRustStatus,
+      channelBrandQuality: channelBrandQuality ?? this.channelBrandQuality,
     );
   }
 
@@ -342,6 +379,13 @@ class Quotation {
       companyWarranty: map['companyWarranty'] ?? map['company_warranty'] ?? '10 Years Manufacturer Warranty (Indoor Conditions)',
       isWaterproof: map['isWaterproof'] == 1 || map['isWaterproof'] == true,
       isFireResistant: map['isFireResistant'] != 0 && map['isFireResistant'] != false,
+      channelBrand: map['channelBrand'] ?? map['channel_brand'] ?? 'Gyproc Ultra',
+      channelWidth: map['channelWidth'] ?? map['channel_width'] ?? '80 mm',
+      channelLength: map['channelLength'] ?? map['channel_length'] ?? '12 Ft (3600 mm)',
+      channelThickness: map['channelThickness'] ?? map['channel_thickness'] ?? '0.50 mm (26 Gauge)',
+      isChannelRustProof: map['isChannelRustProof'] != 0 && map['isChannelRustProof'] != false,
+      channelAntiRustStatus: map['channelAntiRustStatus'] ?? map['channel_anti_rust_status'] ?? 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      channelBrandQuality: map['channelBrandQuality'] ?? map['channel_brand_quality'] ?? 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.',
       items: items,
       materials: materials,
       rentals: rentals,
