@@ -13,6 +13,7 @@ class SiteWageEntry {
   final int workerCount;
   final double daysWorked;
   final double wagePerWorker;
+  final double advanceAmount;
   final String date;
   final String note;
 
@@ -22,11 +23,13 @@ class SiteWageEntry {
     required this.workerCount,
     this.daysWorked = 1.0,
     required this.wagePerWorker,
+    this.advanceAmount = 0.0,
     required this.date,
     this.note = '',
   });
 
-  double get totalWage => workerCount * daysWorked * wagePerWorker;
+  double get grossWage => workerCount * daysWorked * wagePerWorker;
+  double get netPayable => (grossWage - advanceAmount) > 0 ? (grossWage - advanceAmount) : 0.0;
 
   Map<String, dynamic> toMap() => {
         'id': id,
@@ -34,6 +37,7 @@ class SiteWageEntry {
         'workerCount': workerCount,
         'daysWorked': daysWorked,
         'wagePerWorker': wagePerWorker,
+        'advanceAmount': advanceAmount,
         'date': date,
         'note': note,
       };
@@ -44,6 +48,7 @@ class SiteWageEntry {
         workerCount: (map['workerCount'] as num?)?.toInt() ?? 1,
         daysWorked: (map['daysWorked'] as num?)?.toDouble() ?? 1.0,
         wagePerWorker: (map['wagePerWorker'] as num?)?.toDouble() ?? 0.0,
+        advanceAmount: (map['advanceAmount'] as num?)?.toDouble() ?? 0.0,
         date: map['date'] ?? '',
         note: map['note'] ?? '',
       );
@@ -106,6 +111,7 @@ class SiteWagesDialogHelper {
     final workerCtrl = TextEditingController(text: '1');
     final daysCtrl = TextEditingController(text: '1');
     final wageCtrl = TextEditingController();
+    final advanceCtrl = TextEditingController();
     final noteCtrl = TextEditingController();
 
     int selectedTab = 0; // 0: Daily Log, 1: Saturday Weekly Bill
@@ -119,7 +125,9 @@ class SiteWagesDialogHelper {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
-          final double totalWages = items.fold(0.0, (sum, i) => sum + i.totalWage);
+          final double totalGrossWages = items.fold(0.0, (sum, i) => sum + i.grossWage);
+          final double totalAdvances = items.fold(0.0, (sum, i) => sum + i.advanceAmount);
+          final double totalNetPayable = items.fold(0.0, (sum, i) => sum + i.netPayable);
 
           // Group entries by Saturday Week Ending
           final Map<String, List<SiteWageEntry>> saturdayGroups = {};
@@ -129,7 +137,7 @@ class SiteWagesDialogHelper {
           }
 
           return Container(
-            height: MediaQuery.of(ctx).size.height * 0.85,
+            height: MediaQuery.of(ctx).size.height * 0.88,
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -162,7 +170,7 @@ class SiteWagesDialogHelper {
                     ),
                   ],
                 ),
-                const Text('Internal contractor wages tracker (Excluded from PDF)', style: TextStyle(fontSize: 10, color: Colors.black54)),
+                const Text('Internal contractor wages & advance tracker (Excluded from PDF)', style: TextStyle(fontSize: 10, color: Colors.black54)),
                 const SizedBox(height: 10),
 
                 // View Toggle: Daily Log vs Saturday Weekly Bill
@@ -238,9 +246,25 @@ class SiteWagesDialogHelper {
                   ],
                 ),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: noteCtrl,
-                  decoration: AppStyles.inputDecoration('Work Note (പണി വിവരണം)'),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 1,
+                      child: TextField(
+                        controller: advanceCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: AppStyles.inputDecoration('Advance ₹ (അഡ്വാൻസ്)'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 1,
+                      child: TextField(
+                        controller: noteCtrl,
+                        decoration: AppStyles.inputDecoration('Note (പണി വിവരണം)'),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
@@ -254,6 +278,7 @@ class SiteWagesDialogHelper {
                       final count = int.tryParse(workerCtrl.text.trim()) ?? 1;
                       final days = double.tryParse(daysCtrl.text.trim()) ?? 1.0;
                       final wage = double.tryParse(wageCtrl.text.trim()) ?? 0.0;
+                      final adv = double.tryParse(advanceCtrl.text.trim()) ?? 0.0;
                       final note = noteCtrl.text.trim();
                       if (count > 0 && wage > 0) {
                         final newItem = SiteWageEntry(
@@ -262,12 +287,14 @@ class SiteWagesDialogHelper {
                           workerCount: count,
                           daysWorked: days,
                           wagePerWorker: wage,
+                          advanceAmount: adv,
                           date: DateFormat('dd-MM-yyyy').format(DateTime.now()),
                           note: note,
                         );
                         items.insert(0, newItem);
                         await saveWages(client.unitNumber, items);
                         wageCtrl.clear();
+                        advanceCtrl.clear();
                         noteCtrl.clear();
                         setSheetState(() {});
                         onUpdated();
@@ -294,11 +321,18 @@ class SiteWagesDialogHelper {
                                   dense: true,
                                   contentPadding: EdgeInsets.zero,
                                   title: Text('${item.workerName} • ${item.workerCount} Workers × ${item.daysWorked} Days @ ₹${CalculatorUtils.formatIndianCurrency(item.wagePerWorker)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
-                                  subtitle: Text('${item.date} ${item.note.isNotEmpty ? "• ${item.note}" : ""}', style: const TextStyle(fontSize: 9.5, color: Colors.grey)),
+                                  subtitle: Text('${item.date} ${item.advanceAmount > 0 ? "• Adv: ₹${CalculatorUtils.formatIndianCurrency(item.advanceAmount)}" : ""} ${item.note.isNotEmpty ? "• ${item.note}" : ""}', style: const TextStyle(fontSize: 9.5, color: Colors.black54)),
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text('₹${CalculatorUtils.formatIndianCurrency(item.totalWage)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 13)),
+                                      Column(
+                                        mainAxisAlignment: MainAlignment.center,
+                                        crossAxisAlignment: CrossAxisAlignment.end,
+                                        children: [
+                                          Text('Net: ₹${CalculatorUtils.formatIndianCurrency(item.netPayable)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 12.5)),
+                                          if (item.advanceAmount > 0) Text('Gross: ₹${CalculatorUtils.formatIndianCurrency(item.grossWage)}', style: const TextStyle(fontSize: 9, color: Colors.grey)),
+                                        ],
+                                      ),
                                       IconButton(
                                         padding: EdgeInsets.zero,
                                         constraints: const BoxConstraints(),
@@ -324,7 +358,9 @@ class SiteWagesDialogHelper {
                               itemBuilder: (context, sIdx) {
                                 final satKey = saturdayGroups.keys.elementAt(sIdx);
                                 final groupItems = saturdayGroups[satKey]!;
-                                final double weekTotal = groupItems.fold(0.0, (sum, g) => sum + g.totalWage);
+                                final double weekGross = groupItems.fold(0.0, (sum, g) => sum + g.grossWage);
+                                final double weekAdv = groupItems.fold(0.0, (sum, g) => sum + g.advanceAmount);
+                                final double weekNet = groupItems.fold(0.0, (sum, g) => sum + g.netPayable);
 
                                 return Container(
                                   padding: const EdgeInsets.all(12),
@@ -351,25 +387,41 @@ class SiteWagesDialogHelper {
                                             ),
                                           ),
                                           Text(
-                                            '₹${CalculatorUtils.formatIndianCurrency(weekTotal)}',
-                                            style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB45309), fontSize: 14),
+                                            'Net: ₹${CalculatorUtils.formatIndianCurrency(weekNet)}',
+                                            style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF15803D), fontSize: 14),
                                           ),
                                         ],
                                       ),
                                       const SizedBox(height: 8),
                                       ...groupItems.map((g) {
                                         return Padding(
-                                          padding: const EdgeInsets.symmetric(vertical: 2),
-                                          child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          padding: const EdgeInsets.symmetric(vertical: 3),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
-                                              Expanded(
-                                                child: Text(
-                                                  '• ${g.workerName}: ${g.workerCount} Workers × ${g.daysWorked} Days @ ₹${CalculatorUtils.formatIndianCurrency(g.wagePerWorker)}',
-                                                  style: const TextStyle(fontSize: 10, color: Colors.black87),
-                                                ),
+                                              Row(
+                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      '• ${g.workerName} (${g.workerCount} Wk, ${g.daysWorked} Dys)',
+                                                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black87),
+                                                    ),
+                                                  ),
+                                                  Text('Gross: ₹${CalculatorUtils.formatIndianCurrency(g.grossWage)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black87)),
+                                                ],
                                               ),
-                                              Text('₹${CalculatorUtils.formatIndianCurrency(g.totalWage)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black87)),
+                                              if (g.advanceAmount > 0)
+                                                Padding(
+                                                  padding: const EdgeInsets.only(left: 10),
+                                                  child: Row(
+                                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                    children: [
+                                                      Text('   Adv: -₹${CalculatorUtils.formatIndianCurrency(g.advanceAmount)}', style: const TextStyle(fontSize: 9.5, color: Colors.red)),
+                                                      Text('   Net: ₹${CalculatorUtils.formatIndianCurrency(g.netPayable)}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                                                    ],
+                                                  ),
+                                                ),
                                             ],
                                           ),
                                         );
@@ -378,8 +430,14 @@ class SiteWagesDialogHelper {
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: [
-                                          const Text('WEEKLY TOTAL (മൊത്തത്തിൽ എത്ര രൂപ ആയി):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10.5, color: Color(0xFFB45309))),
-                                          Text('₹${CalculatorUtils.formatIndianCurrency(weekTotal)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF15803D))),
+                                          Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              const Text('WEEKLY NET PAYABLE (ബാക്കി തുക):', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10.5, color: Color(0xFFB45309))),
+                                              if (weekAdv > 0) Text('Gross: ₹${CalculatorUtils.formatIndianCurrency(weekGross)} | Adv: -₹${CalculatorUtils.formatIndianCurrency(weekAdv)}', style: const TextStyle(fontSize: 9, color: Colors.black54)),
+                                            ],
+                                          ),
+                                          Text('₹${CalculatorUtils.formatIndianCurrency(weekNet)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF15803D))),
                                         ],
                                       ),
                                     ],
@@ -399,8 +457,14 @@ class SiteWagesDialogHelper {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('TOTAL ALL WAGES (ആകെ കൂലി):', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1E40AF), fontSize: 11.5)),
-                      Text('₹${CalculatorUtils.formatIndianCurrency(totalWages)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 15)),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('TOTAL WAGES (ആകെ കൂലി):', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1E40AF), fontSize: 11)),
+                          if (totalAdvances > 0) Text('Gross: ₹${CalculatorUtils.formatIndianCurrency(totalGrossWages)} | Adv: -₹${CalculatorUtils.formatIndianCurrency(totalAdvances)}', style: const TextStyle(fontSize: 9, color: Colors.black54)),
+                        ],
+                      ),
+                      Text('₹${CalculatorUtils.formatIndianCurrency(totalNetPayable)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2563EB), fontSize: 15)),
                     ],
                   ),
                 ),
