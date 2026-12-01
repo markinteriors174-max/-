@@ -53,11 +53,34 @@ class QuotationVersionHelper {
     return clientMap;
   }
 
-  static Future<List<Quotation>> getVersionsForClient(String phone, String name) async {
+  static Future<List<Quotation>> getVersionsForClient(String phone, String name, {String? unitNumber}) async {
     final allQuotes = await DatabaseService.instance.getQuotations();
-    final grouped = groupByClient(allQuotes);
     final cleanPhone = CalculatorUtils.normalizePhone(phone);
-    final key = cleanPhone.isNotEmpty ? cleanPhone : (name.trim().isNotEmpty ? name.trim().toUpperCase() : 'SITE DRAFT');
-    return grouped[key] ?? [];
+    final cleanName = name.trim().toUpperCase();
+    final cleanBaseUnit = unitNumber != null ? extractBaseUnitNumber(unitNumber).toUpperCase() : '';
+
+    final List<Quotation> matches = [];
+    for (var q in allQuotes) {
+      final qPhone = CalculatorUtils.normalizePhone(q.clientPhone);
+      final qName = q.clientName.trim().toUpperCase();
+      final qBaseUnit = extractBaseUnitNumber(q.unitNumber).toUpperCase();
+
+      final matchesPhone = cleanPhone.isNotEmpty && qPhone.isNotEmpty && (cleanPhone == qPhone || cleanPhone.contains(qPhone) || qPhone.contains(cleanPhone));
+      final matchesName = cleanName.isNotEmpty && cleanName != 'PCM SITE' && cleanName != 'SITE DRAFT' && qName == cleanName;
+      final matchesUnit = cleanBaseUnit.isNotEmpty && qBaseUnit.isNotEmpty && (cleanBaseUnit == qBaseUnit || q.unitNumber.toUpperCase().contains(cleanBaseUnit));
+
+      if (matchesPhone || matchesName || matchesUnit) {
+        matches.add(q);
+      }
+    }
+
+    matches.sort((a, b) {
+      final vA = extractVersionNumber(a.unitNumber);
+      final vB = extractVersionNumber(b.unitNumber);
+      if (vA != vB) return vB.compareTo(vA); // Newest version first
+      return b.date.compareTo(a.date);
+    });
+
+    return matches;
   }
 }
