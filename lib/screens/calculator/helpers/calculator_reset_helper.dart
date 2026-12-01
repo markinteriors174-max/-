@@ -178,4 +178,26 @@ class CalculatorResetHelper {
     ctrl.updateLivePreview();
     ctrl.notifyUI();
   }
+
+  static void loadQuotationQualityIntoControllers(CalculatorController ctrl, Quotation q) {
+    ctrl.activeSheetName = q.sheetName ?? 'Gypsum Board';
+    ctrl.activeCompanyBrand = q.companyBrand ?? 'PCM WAYANAD';
+    ctrl.activeSheetWidth = q.sheetWidth ?? '4 Ft';
+    ctrl.activeSheetLength = q.sheetLength ?? '6 Ft';
+    ctrl.activeSheetThickness = q.sheetThickness ?? '12 mm';
+    ctrl.activeFireResistance = q.fireResistance ?? 'Class A / Non-combustible core (30–60 min fire rating)';
+    ctrl.activeMoistureResistance = q.moistureResistance ?? '15–20% Standard (MR Green Board variant up to 85%)';
+    ctrl.activeCompanyWarranty = q.companyWarranty ?? '10 Years Manufacturer Warranty (Indoor Conditions)';
+    ctrl.activeQualitySummary = q.qualitySummary ?? 'Smooth seamless joint finish, thermal & acoustic insulation, crack-free ceiling finish.';
+    ctrl.activeIsWaterproof = q.isWaterproof;
+    ctrl.activeIsFireResistant = q.isFireResistant;
+
+    ctrl.activeChannelBrand = q.channelBrand ?? 'Gyproc Ultra';
+    ctrl.activeChannelWidth = q.channelWidth ?? '80 mm';
+    ctrl.activeChannelLength = q.channelLength ?? '12 Ft (3600 mm)';
+    ctrl.activeChannelThickness = q.channelThickness ?? '0.50 mm (26 Gauge)';
+    ctrl.activeIsChannelRustProof = q.isChannelRustProof;
+    ctrl.activeChannelAntiRustStatus = q.channelAntiRustStatus ?? 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)';
+    ctrl.activeChannelBrandQuality = q.channelBrandQuality ?? 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.';
+  }
 }

@@ -160,6 +160,10 @@ class SheetQualityDialogHelper {
     bool isFireResistant = quotation.isFireResistant;
     bool isChannelRustProof = quotation.isChannelRustProof;
 
+    final Set<String> roomNames = quotation.items.map((i) => i.roomName.trim().isEmpty ? 'Room 1' : i.roomName.trim().toUpperCase()).toSet();
+    final List<String> roomCategories = ['ALL ROOMS', ...roomNames];
+    final Set<String> selectedRooms = {'ALL ROOMS'};
+
     final sheetNameCtrl = TextEditingController(text: quotation.sheetName ?? spec.sheetName);
     final companyBrandCtrl = TextEditingController(text: quotation.companyBrand ?? 'PCM WAYANAD');
     final widthCtrl = TextEditingController(text: quotation.sheetWidth ?? spec.width);
@@ -251,6 +255,44 @@ class SheetQualityDialogHelper {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (roomNames.isNotEmpty) ...[
+                    const Text('SELECT ROOM(S) TO APPLY (റൂം തിരഞ്ഞെടുക്കുക):', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: roomCategories.map((room) {
+                        final isSelected = selectedRooms.contains(room);
+                        return InkWell(
+                          onTap: () {
+                            setState(() {
+                              if (room == 'ALL ROOMS') {
+                                selectedRooms.clear();
+                                selectedRooms.add('ALL ROOMS');
+                              } else {
+                                selectedRooms.remove('ALL ROOMS');
+                                if (isSelected) {
+                                  selectedRooms.remove(room);
+                                  if (selectedRooms.isEmpty) selectedRooms.add('ALL ROOMS');
+                                } else {
+                                  selectedRooms.add(room);
+                                }
+                              }
+                            });
+                          },
+                          child: Chip(
+                            avatar: Icon(isSelected ? Icons.check_circle : Icons.meeting_room, size: 14, color: isSelected ? Colors.white : Colors.indigo),
+                            label: Text(room, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : Colors.black87)),
+                            backgroundColor: isSelected ? const Color(0xFF4F46E5) : const Color(0xFFEEF2FF),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 12),
+                    const Divider(thickness: 1),
+                    const SizedBox(height: 8),
+                  ],
+
                   const Text('1. SHEET QUALITY SETUP', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF7E22CE))),
                   const SizedBox(height: 6),
                   const Text('Sheet / Board Name (ബോർഡ് തരം)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
@@ -579,6 +621,26 @@ class SheetQualityDialogHelper {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFC084FC)),
                 onPressed: () async {
+                  final applyToAll = selectedRooms.contains('ALL ROOMS');
+                  final updatedItems = quotation.items.map((item) {
+                    final itemRoom = item.roomName.trim().isEmpty ? 'Room 1' : item.roomName.trim().toUpperCase();
+                    if (applyToAll || selectedRooms.contains(itemRoom)) {
+                      return item.copyWith(
+                        sheetName: sheetNameCtrl.text.trim(),
+                        companyBrand: companyBrandCtrl.text.trim(),
+                        sheetWidth: widthCtrl.text.trim(),
+                        sheetLength: lengthCtrl.text.trim(),
+                        sheetThickness: thicknessCtrl.text.trim(),
+                        companyWarranty: warrantyCtrl.text.trim(),
+                        channelBrand: channelBrandCtrl.text.trim(),
+                        channelThickness: channelThicknessCtrl.text.trim(),
+                        ceilingType: sheetNameCtrl.text.trim(),
+                        brandName: companyBrandCtrl.text.trim(),
+                      );
+                    }
+                    return item;
+                  }).toList();
+
                   final updated = quotation.copyWith(
                     sheetName: sheetNameCtrl.text.trim(),
                     companyBrand: companyBrandCtrl.text.trim(),
@@ -598,6 +660,7 @@ class SheetQualityDialogHelper {
                     isChannelRustProof: isChannelRustProof,
                     channelAntiRustStatus: channelAntiRustCtrl.text.trim(),
                     channelBrandQuality: channelBrandQualityCtrl.text.trim(),
+                    items: updatedItems,
                   );
                   await CustomerSyncService.instance.saveQuotationToCloud(updated);
                   if (!kIsWeb) {

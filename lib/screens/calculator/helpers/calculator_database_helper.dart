@@ -13,6 +13,7 @@ import '../../../models/client_model.dart';
 import '../../../utils/calculator_utils.dart';
 import '../calculator_controller.dart';
 import 'quotation_version_helper.dart';
+import 'calculator_reset_helper.dart';
 import 'location_picker_helper.dart';
 
 class CalculatorDatabaseHelper {
@@ -125,6 +126,7 @@ class CalculatorDatabaseHelper {
       if (quotation == null) return;
       
       ctrl.loadQuotationState(quotation, force: true);
+      CalculatorResetHelper.loadQuotationQualityIntoControllers(ctrl, quotation);
 
       // Double-check: ensure currentItems is populated if quotation had empty items
       if (ctrl.currentItems.isEmpty) {

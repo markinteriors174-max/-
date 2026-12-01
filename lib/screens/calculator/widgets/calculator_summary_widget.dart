@@ -12,6 +12,7 @@ import '../../../services/pdf_service.dart';
 import '../../../services/material_engine.dart';
 import '../../../utils/calculator_utils.dart';
 import '../../../services/customer_sync_service.dart';
+import '../../clients/widgets/sheet_quality_dialog_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'calculator_sqft_breakdown_widget.dart';
 
@@ -358,6 +359,13 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
       TextField(controller: ctrl.manualWeightController, keyboardType: TextInputType.number, decoration: AppStyles.inputDecoration('Manual Weight (Kg)'), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.border), onChanged: (_) => ctrl.triggerAutoSave()),
       if (!isBlocked) ...[
         const SizedBox(height: 25),
+        _buildActionBtn(
+          text: 'SHEET & CHANNEL QUALITY SETUP',
+          color: const Color(0xFFC084FC),
+          icon: Icons.layers_outlined,
+          onTap: () => _openSheetQualitySetup(context),
+        ),
+        const SizedBox(height: 15),
         Row(
           children: [
             Expanded(
@@ -761,23 +769,17 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
     }
   }
 
-  Future<void> _generatePdf(BuildContext context) async {
-    try {
-      await ctrl.saveToDatabase();
-    } catch (e) {
-      debugPrint('Database Save Error: $e');
-    }
-    
-    final currentQuota = Quotation(
-      id: ctrl.activeProjectId, 
-      unitNumber: ctrl.unitNumberController.text,
-      clientName: ctrl.clientNameController.text.isEmpty ? 'SITE DRAFT' : ctrl.clientNameController.text,
-      clientPhone: ctrl.clientPhoneController.text, 
-      clientLocation: ctrl.clientLocationController.text,
-      locationFolder: ctrl.folderController.text.isNotEmpty ? ctrl.folderController.text : ctrl.clientLocationController.text,
-      date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
-      totalAmount: ctrl.projectTotalAmount, 
-      paidAmount: ctrl.currentPayments.fold(0.0, (s, p) => s + p.amount), 
+  Quotation _buildCurrentQuotation() {
+    return Quotation(
+      id: ctrl.activeProjectId,
+      unitNumber: ctrl.unitNumberController.text.trim().isNotEmpty ? ctrl.unitNumberController.text.trim() : 'PCM-SITE-DRAFT',
+      clientName: ctrl.clientNameController.text.trim().isEmpty ? 'SITE DRAFT' : ctrl.clientNameController.text.trim(),
+      clientPhone: ctrl.clientPhoneController.text.trim(),
+      clientLocation: ctrl.clientLocationController.text.trim(),
+      locationFolder: ctrl.folderController.text.trim().isNotEmpty ? ctrl.folderController.text.trim() : ctrl.clientLocationController.text.trim(),
+      date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
+      totalAmount: ctrl.projectTotalAmount,
+      paidAmount: ctrl.currentPayments.fold(0.0, (s, p) => s + p.amount),
       balanceAmount: ctrl.balanceAmount,
       items: List.from(ctrl.currentItems),
       materials: MaterialEngine.calculateBOM(ctrl.currentItems),
@@ -794,7 +796,70 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
       partnerName: ctrl.headerNameController.text.trim(),
       partnerPhone: ctrl.headerPhoneController.text.trim(),
       partnerLocation: ctrl.headerLocationController.text.trim(),
+      sheetName: ctrl.activeSheetName,
+      companyBrand: ctrl.activeCompanyBrand,
+      sheetWidth: ctrl.activeSheetWidth,
+      sheetLength: ctrl.activeSheetLength,
+      sheetThickness: ctrl.activeSheetThickness,
+      fireResistance: ctrl.activeFireResistance,
+      moistureResistance: ctrl.activeMoistureResistance,
+      companyWarranty: ctrl.activeCompanyWarranty,
+      qualitySummary: ctrl.activeQualitySummary,
+      isWaterproof: ctrl.activeIsWaterproof,
+      isFireResistant: ctrl.activeIsFireResistant,
+      channelBrand: ctrl.activeChannelBrand,
+      channelWidth: ctrl.activeChannelWidth,
+      channelLength: ctrl.activeChannelLength,
+      channelThickness: ctrl.activeChannelThickness,
+      isChannelRustProof: ctrl.activeIsChannelRustProof,
+      channelAntiRustStatus: ctrl.activeChannelAntiRustStatus,
+      channelBrandQuality: ctrl.activeChannelBrandQuality,
     );
+  }
+
+  void _openSheetQualitySetup(BuildContext context) {
+    final currentQuota = _buildCurrentQuotation();
+
+    SheetQualityDialogHelper.showSheetQualityDialog(
+      context,
+      currentQuota,
+      (updated) {
+        ctrl.activeSheetName = updated.sheetName ?? ctrl.activeSheetName;
+        ctrl.activeCompanyBrand = updated.companyBrand ?? ctrl.activeCompanyBrand;
+        ctrl.activeSheetWidth = updated.sheetWidth ?? ctrl.activeSheetWidth;
+        ctrl.activeSheetLength = updated.sheetLength ?? ctrl.activeSheetLength;
+        ctrl.activeSheetThickness = updated.sheetThickness ?? ctrl.activeSheetThickness;
+        ctrl.activeFireResistance = updated.fireResistance ?? ctrl.activeFireResistance;
+        ctrl.activeMoistureResistance = updated.moistureResistance ?? ctrl.activeMoistureResistance;
+        ctrl.activeCompanyWarranty = updated.companyWarranty ?? ctrl.activeCompanyWarranty;
+        ctrl.activeQualitySummary = updated.qualitySummary ?? ctrl.activeQualitySummary;
+        ctrl.activeIsWaterproof = updated.isWaterproof;
+        ctrl.activeIsFireResistant = updated.isFireResistant;
+
+        ctrl.activeChannelBrand = updated.channelBrand ?? ctrl.activeChannelBrand;
+        ctrl.activeChannelWidth = updated.channelWidth ?? ctrl.activeChannelWidth;
+        ctrl.activeChannelLength = updated.channelLength ?? ctrl.activeChannelLength;
+        ctrl.activeChannelThickness = updated.channelThickness ?? ctrl.activeChannelThickness;
+        ctrl.activeIsChannelRustProof = updated.isChannelRustProof;
+        ctrl.activeChannelAntiRustStatus = updated.channelAntiRustStatus ?? ctrl.activeChannelAntiRustStatus;
+        ctrl.activeChannelBrandQuality = updated.channelBrandQuality ?? ctrl.activeChannelBrandQuality;
+
+        ctrl.updateProjectTotals();
+        ctrl.triggerAutoSave();
+        ctrl.notifyUI();
+        setState(() {});
+      },
+    );
+  }
+
+  Future<void> _generatePdf(BuildContext context) async {
+    try {
+      await ctrl.saveToDatabase();
+    } catch (e) {
+      debugPrint('Database Save Error: $e');
+    }
+    
+    final currentQuota = _buildCurrentQuotation();
 
     // Auto-save/sync all calculations to Firebase Firestore when generating PDF
     CustomerSyncService.instance.saveQuotationToCloud(currentQuota).catchError((e) {
@@ -866,33 +931,7 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
       debugPrint('Database Save Error: $e');
     }
     
-    final currentQuota = Quotation(
-      id: ctrl.activeProjectId, 
-      unitNumber: ctrl.unitNumberController.text,
-      clientName: ctrl.clientNameController.text.isEmpty ? 'SITE DRAFT' : ctrl.clientNameController.text,
-      clientPhone: ctrl.clientPhoneController.text, 
-      clientLocation: ctrl.clientLocationController.text,
-      locationFolder: ctrl.folderController.text.isNotEmpty ? ctrl.folderController.text : ctrl.clientLocationController.text,
-      date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
-      totalAmount: ctrl.projectTotalAmount, 
-      paidAmount: ctrl.currentPayments.fold(0.0, (s, p) => s + p.amount), 
-      balanceAmount: ctrl.balanceAmount,
-      items: List.from(ctrl.currentItems),
-      materials: MaterialEngine.calculateBOM(ctrl.currentItems),
-      payments: ctrl.currentPayments,
-      manualAmount: double.tryParse(ctrl.manualAmountController.text) ?? 0,
-      manualWeight: double.tryParse(ctrl.manualWeightController.text) ?? 0,
-      originalAmount: double.tryParse(ctrl.originalAmountController.text),
-      revisionNote: ctrl.revisionNoteController.text.trim().isNotEmpty ? ctrl.revisionNoteController.text.trim() : null,
-      discount: ctrl.discountPercent,
-      projectStatus: ctrl.projectStatus,
-      approvalSignature: ctrl.approvalSignature,
-      includeWastage: ctrl.includeWastage,
-      includeDigitalSignature: ctrl.includeDigitalSignature,
-      partnerName: ctrl.headerNameController.text.trim(),
-      partnerPhone: ctrl.headerPhoneController.text.trim(),
-      partnerLocation: ctrl.headerLocationController.text.trim(),
-    );
+    final currentQuota = _buildCurrentQuotation();
 
     // Auto-save/sync all calculations to Firebase Firestore when viewing PDF
     CustomerSyncService.instance.saveQuotationToCloud(currentQuota).catchError((e) {

@@ -108,6 +108,27 @@ class CalculatorController extends ChangeNotifier {
   final List<PaymentRecord> currentPayments = [];
   final List<QuotationItem> currentItems = [];
 
+  // Active Sheet & Channel Quality Specs
+  String activeSheetName = 'Gypsum Board';
+  String activeCompanyBrand = 'PCM WAYANAD';
+  String activeSheetWidth = '4 Ft';
+  String activeSheetLength = '6 Ft';
+  String activeSheetThickness = '12 mm';
+  String activeFireResistance = 'Class A / Non-combustible core (30–60 min fire rating)';
+  String activeMoistureResistance = '15–20% Standard (MR Green Board variant up to 85%)';
+  String activeCompanyWarranty = '10 Years Manufacturer Warranty (Indoor Conditions)';
+  String activeQualitySummary = 'Smooth seamless joint finish, thermal & acoustic insulation, crack-free ceiling finish.';
+  bool activeIsWaterproof = false;
+  bool activeIsFireResistant = true;
+
+  String activeChannelBrand = 'Gyproc Ultra';
+  String activeChannelWidth = '80 mm';
+  String activeChannelLength = '12 Ft (3600 mm)';
+  String activeChannelThickness = '0.50 mm (26 Gauge)';
+  bool activeIsChannelRustProof = true;
+  String activeChannelAntiRustStatus = 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)';
+  String activeChannelBrandQuality = 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.';
+
   // Project Progress & Signature State
   String projectStatus = 'Planning';
   String? approvalSignature;
