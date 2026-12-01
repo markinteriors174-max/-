@@ -13,6 +13,7 @@ import '../../../models/client_model.dart';
 import '../../../utils/calculator_utils.dart';
 import '../calculator_controller.dart';
 import 'quotation_version_helper.dart';
+import 'quotation_comparison_helper.dart';
 import 'calculator_reset_helper.dart';
 import 'location_picker_helper.dart';
 
@@ -417,73 +418,18 @@ class CalculatorDatabaseHelper {
         (QuotationVersionHelper.extractBaseUnitNumber(q.unitNumber) == cleanBase)
       ).toList();
 
-      String normalizedUnit;
-      if (clientVersions.isEmpty) {
-        normalizedUnit = '$cleanBase-V1';
-      } else {
-        final latest = clientVersions.first;
-        final bool isSameAmount = (latest.totalAmount - ctrl.projectTotalAmount).abs() < 0.01;
-        final bool isSameItems = latest.items.length == ctrl.currentItems.length;
-        final bool isSameQuality = latest.sheetName == ctrl.activeSheetName &&
-            latest.companyBrand == ctrl.activeCompanyBrand &&
-            latest.channelBrand == ctrl.activeChannelBrand &&
-            latest.includeQualityInPdf == ctrl.includeQualityInPdf;
-
-        if (isSameAmount && isSameItems && isSameQuality && ctrl.activeProjectId != null) {
-          normalizedUnit = latest.unitNumber.isNotEmpty ? latest.unitNumber : '$cleanBase-V1';
-        } else {
-          normalizedUnit = QuotationVersionHelper.generateNextVersionId(cleanBase, clientVersions);
-          ctrl.activeProjectId = null; // Create new version snapshot ID
-        }
-      }
-
-      ctrl.unitNumberController.text = normalizedUnit;
-
-      if (cleanPhone.isNotEmpty && ctrl.clientPhoneController.text != cleanPhone) {
-        ctrl.clientPhoneController.text = cleanPhone;
-      }
-      if (finalName != 'SITE DRAFT' && rawName.isEmpty) {
-        ctrl.clientNameController.text = finalName;
-      }
-
-      final quota = Quotation(
+      final candidateQuota = Quotation(
         id: ctrl.activeProjectId,
-        unitNumber: normalizedUnit,
+        unitNumber: cleanBase,
         clientName: finalName,
         clientPhone: cleanPhone,
         clientLocation: ctrl.clientLocationController.text.trim(),
         locationFolder: ctrl.folderController.text.trim().isNotEmpty ? ctrl.folderController.text.trim() : null,
         date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
-        totalAmount: ctrl.projectTotalAmount, paidAmount: ctrl.currentPayments.fold(0.0, (sum, item) => sum + item.amount), balanceAmount: ctrl.balanceAmount,
+        totalAmount: ctrl.projectTotalAmount,
+        paidAmount: ctrl.currentPayments.fold(0.0, (sum, item) => sum + item.amount),
+        balanceAmount: ctrl.balanceAmount,
         items: ctrl.currentItems,
-        materials: kIsWeb
-            ? <MaterialAssignment>[]
-            : await DatabaseService.instance.database.then((db) async {
-                if (ctrl.activeProjectId == null) return <MaterialAssignment>[];
-                final res = await db.query('quotation_materials', where: 'quotationId = ?', whereArgs: [ctrl.activeProjectId]);
-                return res.map((m) => MaterialAssignment.fromMap(m)).toList();
-              }),
-        rentals: kIsWeb
-            ? <RentalRecord>[]
-            : await DatabaseService.instance.database.then((db) async {
-                if (ctrl.activeProjectId == null) return <RentalRecord>[];
-                try {
-                  final res = await db.query('quotation_rentals', where: 'quotationId = ?', whereArgs: [ctrl.activeProjectId]);
-                  return res.map((r) => RentalRecord(
-                    id: r['id'].toString(),
-                    itemName: r['itemName'] as String,
-                    siteName: r['siteName'] as String,
-                    siteId: r['quotationId']?.toString(),
-                    startDate: DateTime.tryParse(r['startDate'] as String? ?? '') ?? DateTime.now(),
-                    dailyRate: (r['dailyRate'] as num?)?.toDouble() ?? 0.0,
-                    quantity: (r['quantity'] as num?)?.toDouble() ?? 1.0,
-                    status: r['status'] as String? ?? 'Out'
-                  )).toList();
-                } catch (e) {
-                  debugPrint('Error loading rentals: $e');
-                  return <RentalRecord>[];
-                }
-              }),
         payments: ctrl.currentPayments,
         manualAmount: double.tryParse(ctrl.manualAmountController.text) ?? 0,
         manualWeight: double.tryParse(ctrl.manualWeightController.text) ?? 0,
@@ -515,6 +461,62 @@ class CalculatorDatabaseHelper {
         channelAntiRustStatus: ctrl.activeChannelAntiRustStatus,
         channelBrandQuality: ctrl.activeChannelBrandQuality,
         includeQualityInPdf: ctrl.includeQualityInPdf,
+      );
+
+      String normalizedUnit;
+      if (clientVersions.isEmpty) {
+        normalizedUnit = '$cleanBase-V1';
+      } else {
+        final latest = clientVersions.first;
+        final bool hasDiff = QuotationComparisonHelper.hasDifference(candidateQuota, latest);
+        if (!hasDiff && ctrl.activeProjectId != null) {
+          normalizedUnit = latest.unitNumber.isNotEmpty ? latest.unitNumber : '$cleanBase-V1';
+        } else {
+          normalizedUnit = QuotationVersionHelper.generateNextVersionId(cleanBase, clientVersions);
+          ctrl.activeProjectId = null; // Create new version snapshot ID
+        }
+      }
+
+      ctrl.unitNumberController.text = normalizedUnit;
+
+      if (cleanPhone.isNotEmpty && ctrl.clientPhoneController.text != cleanPhone) {
+        ctrl.clientPhoneController.text = cleanPhone;
+      }
+      if (finalName != 'SITE DRAFT' && rawName.isEmpty) {
+        ctrl.clientNameController.text = finalName;
+      }
+
+      final quota = candidateQuota.copyWith(
+        id: ctrl.activeProjectId,
+        unitNumber: normalizedUnit,
+        materials: kIsWeb
+            ? <MaterialAssignment>[]
+            : await DatabaseService.instance.database.then((db) async {
+                if (ctrl.activeProjectId == null) return <MaterialAssignment>[];
+                final res = await db.query('quotation_materials', where: 'quotationId = ?', whereArgs: [ctrl.activeProjectId]);
+                return res.map((m) => MaterialAssignment.fromMap(m)).toList();
+              }),
+        rentals: kIsWeb
+            ? <RentalRecord>[]
+            : await DatabaseService.instance.database.then((db) async {
+                if (ctrl.activeProjectId == null) return <RentalRecord>[];
+                try {
+                  final res = await db.query('quotation_rentals', where: 'quotationId = ?', whereArgs: [ctrl.activeProjectId]);
+                  return res.map((r) => RentalRecord(
+                    id: r['id'].toString(),
+                    itemName: r['itemName'] as String,
+                    siteName: r['siteName'] as String,
+                    siteId: r['quotationId']?.toString(),
+                    startDate: DateTime.tryParse(r['startDate'] as String? ?? '') ?? DateTime.now(),
+                    dailyRate: (r['dailyRate'] as num?)?.toDouble() ?? 0.0,
+                    quantity: (r['quantity'] as num?)?.toDouble() ?? 1.0,
+                    status: r['status'] as String? ?? 'Out'
+                  )).toList();
+                } catch (e) {
+                  debugPrint('Error loading rentals: $e');
+                  return <RentalRecord>[];
+                }
+              }),
       );
       
       final prefs = await SharedPreferences.getInstance();
