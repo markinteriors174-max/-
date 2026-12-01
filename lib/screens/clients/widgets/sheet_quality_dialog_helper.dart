@@ -9,6 +9,7 @@ import '../../calculator/brands/channel_brands.dart';
 import '../../calculator/quotation_preview_screen.dart';
 import '../helpers/sheet_quality_database_helper.dart';
 import '../helpers/channel_quality_database_helper.dart';
+import '../helpers/sheet_quality_storage_helper.dart';
 
 class SheetQualityDialogHelper {
   static final List<String> _customSheetNames = [];
@@ -663,6 +664,7 @@ class SheetQualityDialogHelper {
                     channelBrandQuality: channelBrandQualityCtrl.text.trim(),
                     items: updatedItems,
                   );
+                  await SheetQualityStorageHelper.saveQualitySpec(updated);
                   await CustomerSyncService.instance.saveQuotationToCloud(updated);
                   if (!kIsWeb) {
                     await DatabaseService.instance.saveFullQuotation(updated);
