@@ -199,7 +199,7 @@ class QuotationHeaderBuilder {
                 pw.SizedBox(height: 1),
                 pw.Text('Phone: $safeClientPhone | Location: $safeClientLocation', style: pw.TextStyle(font: font, fontSize: 8.5)),
                 pw.SizedBox(height: 1),
-                pw.Text(includeWastage ? 'TOTAL AREA (+Wastage): ${safeTotalArea.toStringAsFixed(2)} SqFt' : 'TOTAL AREA: ${safeTotalArea.toStringAsFixed(2)} SqFt', style: pw.TextStyle(font: boldFont, fontSize: 8.5, color: PdfColors.black)),
+                pw.Text(includeWastage ? 'TOTAL AREA (+Wastage): ${safeTotalArea.toStringAsFixed(2)} m²' : 'TOTAL AREA: ${safeTotalArea.toStringAsFixed(2)} m²', style: pw.TextStyle(font: boldFont, fontSize: 8.5, color: PdfColors.black)),
               ],
             ),
           ),

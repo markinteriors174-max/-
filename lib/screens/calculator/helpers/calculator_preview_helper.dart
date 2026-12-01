@@ -176,7 +176,15 @@ class CalculatorPreviewHelper {
     ctrl.livePreviewMainAreaSqFt = (isInputsEmptyOrZero && extraPlainSum == 0 && !ctrl.hasCentralDesign && !ctrl.hasCove && !ctrl.isCenterCeilingOn) ? 0.0 : totalPlainArea;
     ctrl.livePreviewAreaSqFt = totalArea;
     double effectiveRate = userRate > 0 ? userRate : 105.0;
-    ctrl.livePreviewAmount = PcmMathEngine.calculateAmount(areaSqFt: ctrl.livePreviewAreaSqFt, rate: effectiveRate);
+    double coveRate = CoveCalculationHelper.getCustomRate(ctrl);
+    double coveAmt = ctrl.hasCove ? PcmMathEngine.calculateAmount(areaSqFt: cove1 * conversionFactor, rate: coveRate > 0 ? coveRate : effectiveRate) : 0.0;
+    double plainAmt = (totalPlainArea > 0) ? PcmMathEngine.calculateAmount(areaSqFt: totalPlainArea, rate: effectiveRate) : 0.0;
+    double centralAmt = (ctrl.hasCentralDesign && cove2 > 0) ? PcmMathEngine.calculateAmount(areaSqFt: cove2 * centralAreaFactor * (q > 0 ? q : 1.0), rate: effectiveRate) : 0.0;
+    double customCenterAmt = (customCenterArea > 0) ? PcmMathEngine.calculateAmount(areaSqFt: customCenterArea, rate: effectiveRate) : 0.0;
+
+    ctrl.livePreviewMainAreaSqFt = (isInputsEmptyOrZero && extraPlainSum == 0 && !ctrl.hasCentralDesign && !ctrl.hasCove && !ctrl.isCenterCeilingOn) ? 0.0 : totalPlainArea;
+    ctrl.livePreviewAreaSqFt = totalArea;
+    ctrl.livePreviewAmount = plainAmt + coveAmt + centralAmt + customCenterAmt;
 
     if (ctrl.lengthController.text.trim().isEmpty &&
         ctrl.widthController.text.trim().isEmpty &&

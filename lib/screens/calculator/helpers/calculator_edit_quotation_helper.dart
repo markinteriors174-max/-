@@ -9,6 +9,8 @@ class CalculatorEditQuotationHelper {
   static bool updateQuotationItem(CalculatorController ctrl, int index, Function(String) onError) {
     if (index < 0 || index >= ctrl.currentItems.length) return false;
     
+    final existingItem = ctrl.currentItems[index];
+
     double l = double.tryParse(ctrl.lengthController.text) ?? 0;
     double w = double.tryParse(ctrl.widthController.text) ?? 0;
     double h = double.tryParse(ctrl.heightController.text) ?? 0;
@@ -48,7 +50,7 @@ class CalculatorEditQuotationHelper {
       double itemSqFt = nativeArea * factor;
       double itemAmount = itemSqFt * userRate;
       newItems.add(QuotationItem(
-        roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, length: l, width: w, height: h, quantity: q, area: itemSqFt,
+        roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, length: l, width: w, height: h, quantity: q, area: nativeArea,
         rate: userRate, amount: itemAmount, thickness: t, brandName: brandName, designName: baseDesignName, isCeilingDesign: ctrl.isCeilingDesign,
         floor: ctrl.selectedFloor,
         roomNumber: ctrl.roomNumberController.text.trim(),
@@ -67,7 +69,7 @@ class CalculatorEditQuotationHelper {
         double itemSqFt = nativeArea * factor;
         double itemAmount = itemSqFt * userRate;
         newItems.add(QuotationItem(
-          roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, length: len, width: wid, height: 0, quantity: q, area: itemSqFt,
+          roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, length: len, width: wid, height: 0, quantity: q, area: nativeArea,
           rate: userRate, amount: itemAmount, thickness: t, brandName: brandName, designName: baseDesignName, isCeilingDesign: ctrl.isCeilingDesign,
           floor: ctrl.selectedFloor,
           roomNumber: ctrl.roomNumberController.text.trim(),
@@ -91,7 +93,7 @@ class CalculatorEditQuotationHelper {
       double primaryCoveArea = (cL * cH * qL) + (cW * cH2 * qW);
       double nativeCoveArea = primaryCoveArea > 0
           ? primaryCoveArea
-          : (recordedCoveSqft > 0 ? (recordedCoveSqft / (factor > 0 ? factor : 1.0) / (q > 0 ? q : 1.0)) : 0.0);
+          : (recordedCoveSqft > 0 ? recordedCoveSqft : 0.0);
 
       double coveRate = double.tryParse(ctrl.coveRateController.text) ?? 0.0;
       if (coveRate <= 0) coveRate = userRate > 0 ? userRate : 105.0;
@@ -108,13 +110,13 @@ class CalculatorEditQuotationHelper {
           width: cH > 0 ? cH : cH2,
           height: 0,
           quantity: q,
-          area: itemSqFt,
+          area: nativeTotal,
           rate: coveRate,
           amount: itemAmount,
           brandName: brandName,
           designName: 'Cove Light',
           hasCove: true,
-          coveRft: nativeTotal * factor,
+          coveRft: nativeTotal,
           coveRate: coveRate,
           coveLength: cL,
           coveWidth: cH,
@@ -138,9 +140,9 @@ class CalculatorEditQuotationHelper {
           newItems.add(QuotationItem(
             roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, 
             length: len, width: wid, height: 0,
-            quantity: q, area: itemSqFt, rate: coveRate, amount: itemAmount,
+            quantity: q, area: nativeTotal, rate: coveRate, amount: itemAmount,
             brandName: brandName, designName: 'Cove Light',
-            hasCove: true, coveRft: itemSqFt,
+            hasCove: true, coveRft: nativeTotal,
             coveLength: len, coveWidth: wid, coveQuantity: qty,
             coveUnit: ctrl.coveUnit,
           ));
@@ -175,6 +177,13 @@ class CalculatorEditQuotationHelper {
       }
     }
 
+    // Preserve original Plain Design item if only design addons were added via edit
+    if (existingItem.designName.toLowerCase().contains('plain') && newItems.every((it) => !it.designName.toLowerCase().contains('plain'))) {
+      if (existingItem.area > 0) {
+        newItems.insert(0, existingItem);
+      }
+    }
+
     if (newItems.isEmpty && h == 0) { 
       onError('Enter Dimensions, Area or Design elements!'); 
       return false;
@@ -185,6 +194,7 @@ class CalculatorEditQuotationHelper {
       ctrl.currentItems.insertAll(index, newItems);
     }
 
+    ctrl.manualAmountController.clear();
     ctrl.updateProjectTotals(); 
     ctrl.resetInputs();
     ctrl.triggerAutoSave(); 

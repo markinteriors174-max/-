@@ -52,12 +52,18 @@ class CalculatorUnitHelper {
     final isMetric = normalized.contains('meter') || normalized.contains('sqm') || normalized.contains('rmt') || normalized == 'cm' || normalized == 'mm';
     if (wasMetric != isMetric) {
       if (isMetric) {
-        ctrl.centralUnit = 'RMT';
-        ctrl.coveUnit = 'RMT';
+        ctrl.centralUnit = 'Meter';
+        ctrl.customCenterUnit = 'Meter';
+        ctrl.coveUnit = 'Meter';
       } else {
-        ctrl.centralUnit = 'RFT';
-        ctrl.coveUnit = 'RFT';
+        ctrl.centralUnit = 'Feet';
+        ctrl.customCenterUnit = 'Feet';
+        ctrl.coveUnit = 'Feet';
       }
+    } else {
+      ctrl.centralUnit = newUnit;
+      ctrl.customCenterUnit = newUnit;
+      ctrl.coveUnit = newUnit;
     }
 
     double scale = convertValue(1.0, oldUnit, newUnit);

@@ -10,6 +10,8 @@ class QuickAddEstimatePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String areaUnitLabel = (ctrl.unit.toLowerCase().contains('meter') || ctrl.unit.toLowerCase() == 'm' || ctrl.unit.toLowerCase() == 'sqm') ? 'm²' : 'SQFT';
+
     return Column(
       children: [
         Container(
@@ -36,7 +38,7 @@ class QuickAddEstimatePreview extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'ENTRY AREA: ${CalculatorUtils.formatNumber(ctrl.livePreviewAreaSqFt)} SQFT  •  (ഈ ഡിസൈൻ എൻട്രി തുക)',
+                'ENTRY AREA: ${CalculatorUtils.formatNumber(ctrl.livePreviewAreaSqFt)} $areaUnitLabel  •  (ഈ ഡിസൈൻ എൻട്രി തുക)',
                 style: TextStyle(color: AppColors.resultGreen.withValues(alpha: 0.85), fontWeight: FontWeight.bold, fontSize: 12),
               ),
             ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pcm_wayanad/screens/calculator/calculator_controller.dart';
 import 'package:pcm_wayanad/utils/calculator_utils.dart';
+import 'package:pcm_wayanad/utils/pcm_math_engine.dart';
 import '../../../helpers/round_center_quotation_helper.dart';
 
 class CustomCenterSummaryWidget extends StatelessWidget {
@@ -19,6 +20,8 @@ class CustomCenterSummaryWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String unitLabel = (ctrl.unit.toLowerCase().contains('meter') || ctrl.unit.toLowerCase() == 'm' || ctrl.unit.toLowerCase() == 'sqm') ? 'm²' : 'SQFT';
+
     return Column(
       children: [
         SizedBox(
@@ -39,7 +42,7 @@ class CustomCenterSummaryWidget extends StatelessWidget {
                 final roomName = ctrl.selectedRoom == 'Other' ? (ctrl.roomController.text.isEmpty ? 'Custom Room' : ctrl.roomController.text) : (ctrl.selectedRoom ?? 'General');
                 final ceilingType = ctrl.selectedCeilingType ?? 'Gypsum Board';
                 final brandName = ctrl.selectedBrand ?? 'Gypsum Board';
-                double factor = 1.0;
+                double factor = PcmMathEngine.getUnitConversionFactor(ctrl.customCenterUnit.isNotEmpty ? ctrl.customCenterUnit : ctrl.unit);
                 double userRate = double.tryParse(ctrl.customCenterRateController.text.replaceAll(',', '.')) ?? 105.0;
                 double q = double.tryParse(ctrl.customCenterQuantityController.text.replaceAll(',', '.')) ?? 1.0;
 
@@ -112,7 +115,7 @@ class CustomCenterSummaryWidget extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                'CENTER AREA: ${CalculatorUtils.formatNumber(totalSqFt)} SQFT',
+                'CENTER AREA: ${CalculatorUtils.formatNumber(totalSqFt)} $unitLabel',
                 style: const TextStyle(
                   color: Color(0xFF14532D),
                   fontWeight: FontWeight.bold,

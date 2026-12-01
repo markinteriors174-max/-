@@ -18,6 +18,8 @@ class StandardCenterSummaryWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String unitLabel = (ctrl.unit.toLowerCase().contains('meter') || ctrl.unit.toLowerCase() == 'm' || ctrl.unit.toLowerCase() == 'sqm') ? 'm²' : 'SQFT';
+
     return Column(
       children: [
         SizedBox(
@@ -85,7 +87,7 @@ class StandardCenterSummaryWidget extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                'CENTER AREA: ${CalculatorUtils.formatNumber(totalSqFt)} SQFT',
+                'CENTER AREA: ${CalculatorUtils.formatNumber(totalSqFt)} $unitLabel',
                 style: const TextStyle(
                   color: Color(0xFF14532D),
                   fontWeight: FontWeight.bold,

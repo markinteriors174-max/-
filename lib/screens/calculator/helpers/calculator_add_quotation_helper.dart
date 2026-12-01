@@ -176,6 +176,7 @@ class CalculatorAddQuotationHelper {
       return false;
     }
 
+    ctrl.manualAmountController.clear();
     ctrl.updateProjectTotals(); 
     ctrl.resetInputs();
     ctrl.triggerAutoSave(); 

@@ -80,19 +80,19 @@ class QuotationSummaryBuilder {
         decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.brown, width: 1.5), color: PdfColors.white),
         child: pw.Column(children: [
           if (includeWastage) ...[
-            PdfWidgets.summaryRow('NET AREA:', '${netArea.toStringAsFixed(2)} SqFt', font: font),
-            PdfWidgets.summaryRow('WASTAGE (5%):', '${wastageBuffer.toStringAsFixed(2)} SqFt', font: font),
+            PdfWidgets.summaryRow('NET AREA:', '${netArea.toStringAsFixed(2)} m²', font: font),
+            PdfWidgets.summaryRow('WASTAGE (5%):', '${wastageBuffer.toStringAsFixed(2)} m²', font: font),
             pw.Divider(color: PdfColors.brown100, thickness: 0.5),
             pw.Container(
               padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 6),
               decoration: const pw.BoxDecoration(color: PdfColors.yellow100, borderRadius: pw.BorderRadius.all(pw.Radius.circular(3))),
-              child: PdfWidgets.summaryRow('TOTAL AREA:', '${grandTotalArea.toStringAsFixed(2)} SqFt', font: boldFont, color: PdfColors.blue900, isLarge: false),
+              child: PdfWidgets.summaryRow('TOTAL AREA:', '${grandTotalArea.toStringAsFixed(2)} m²', font: boldFont, color: PdfColors.blue900, isLarge: false),
             ),
           ] else ...[
             pw.Container(
               padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 6),
               decoration: const pw.BoxDecoration(color: PdfColors.yellow100, borderRadius: pw.BorderRadius.all(pw.Radius.circular(3))),
-              child: PdfWidgets.summaryRow('TOTAL AREA:', '${netArea.toStringAsFixed(2)} SqFt', font: boldFont, color: PdfColors.blue900, isLarge: false),
+              child: PdfWidgets.summaryRow('TOTAL AREA:', '${netArea.toStringAsFixed(2)} m²', font: boldFont, color: PdfColors.blue900, isLarge: false),
             ),
           ],
           pw.Divider(color: PdfColors.brown100, thickness: 0.5),

@@ -95,26 +95,45 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
   double get _customRate => CoveCalculationHelper.getCustomRate(widget.ctrl);
   double get _grandTotal => _totalCoveSqft * _customRate;
 
-  void _syncDeduction() {
-    final border1 = CoveCalculationHelper.parseNum(widget.ctrl.coveWidthController.text);
-    final border2 = CoveCalculationHelper.parseNum(widget.ctrl.coveWidth2Controller.text);
-    final deductionSum = border1 + border2;
-    final effW = (_userEnteredWidth - deductionSum) > 0 ? (_userEnteredWidth - deductionSum) : 0.0;
-
-    if (_userEnteredWidth > 0) {
-      _isUpdatingProgrammatically = true;
-      final textVal = effW > 0 ? (effW == effW.roundToDouble() ? effW.toInt().toString() : effW.toString()) : '';
-      if (widget.ctrl.coveLength2Controller.text.isEmpty) {
-        widget.ctrl.coveLength2Controller.text = textVal;
-      }
-      _isUpdatingProgrammatically = false;
+  String get _areaUnitLabel {
+    final u = widget.ctrl.unit.trim().toLowerCase();
+    if (u.contains('meter') || u == 'sqm' || u == 'm') {
+      return 'm²';
     }
+    return 'SQFT';
+  }
 
+  double get _normalizedTotalCoveArea {
+    final u = widget.ctrl.unit.trim().toLowerCase();
+    final raw = _totalCoveSqft;
+    if (u.contains('meter') || u == 'sqm' || u == 'm') {
+      if (raw > 50.0) {
+        return raw / 10.7639104;
+      }
+    }
+    return raw;
+  }
+
+  double _toDisplayArea(double raw) {
+    final u = widget.ctrl.unit.trim().toLowerCase();
+    if (u.contains('meter') || u == 'sqm' || u == 'm') {
+      if (raw > 50.0) {
+        return raw / 10.7639104;
+      }
+    }
+    return raw;
+  }
+
+  void _syncDeduction() {
+    final wText = widget.ctrl.coveLength2Controller.text.trim();
+    if (wText.isNotEmpty) {
+      _userEnteredWidth = double.tryParse(wText.replaceAll(',', '.')) ?? 0.0;
+    }
     _syncValuesToController();
   }
 
   void _syncValuesToController() {
-    widget.ctrl.coveRftController.text = _totalCoveSqft.toStringAsFixed(2);
+    widget.ctrl.coveRftController.text = _normalizedTotalCoveArea.toStringAsFixed(2);
     widget.ctrl.updateLivePreview();
     widget.ctrl.triggerAutoSave();
   }
@@ -448,8 +467,8 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                   onChanged: (_) => _syncDeduction(),
                 ),
                 box4: _buildDisplayBox(
-                  label: 'SQFT',
-                  value: _lengthRowSqft > 0 ? _lengthRowSqft.toStringAsFixed(2) : '0.00',
+                  label: _areaUnitLabel,
+                  value: _toDisplayArea(_lengthRowSqft) > 0 ? _toDisplayArea(_lengthRowSqft).toStringAsFixed(2) : '0.00',
                   borderColor: amberTheme,
                 ),
                 onDelete: () {
@@ -483,9 +502,7 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                       label: 'WIDTH',
                       borderColor: amberTheme,
                       onChanged: (val) {
-                        if (!_isUpdatingProgrammatically) {
-                          _userEnteredWidth = double.tryParse(val.replaceAll(',', '.')) ?? 0.0;
-                        }
+                        _userEnteredWidth = double.tryParse(val.replaceAll(',', '.')) ?? 0.0;
                         _syncDeduction();
                       },
                     ),
@@ -503,8 +520,8 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                       onChanged: (_) => _syncDeduction(),
                     ),
                     box4: _buildDisplayBox(
-                      label: 'SQFT',
-                      value: _widthRowSqft > 0 ? _widthRowSqft.toStringAsFixed(2) : '0.00',
+                      label: _areaUnitLabel,
+                      value: _toDisplayArea(_widthRowSqft) > 0 ? _toDisplayArea(_widthRowSqft).toStringAsFixed(2) : '0.00',
                       borderColor: amberTheme,
                     ),
                     onDelete: () {
@@ -566,9 +583,9 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                     onChanged: (_) => _syncDeduction(),
                   ),
                   box4: _buildDisplayBox(
-                    label: 'SQFT',
-                    value: _extraRowSqft(widget.ctrl.extraCoveRows[i]) > 0
-                        ? _extraRowSqft(widget.ctrl.extraCoveRows[i]).toStringAsFixed(2)
+                    label: _areaUnitLabel,
+                    value: _toDisplayArea(_extraRowSqft(widget.ctrl.extraCoveRows[i])) > 0
+                        ? _toDisplayArea(_extraRowSqft(widget.ctrl.extraCoveRows[i])).toStringAsFixed(2)
                         : '0.00',
                     borderColor: amberTheme,
                   ),
@@ -684,8 +701,8 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                   Expanded(
                     flex: 8,
                     child: _buildDisplayBox(
-                      label: 'SQFT (AUTO)',
-                      value: _totalCoveSqft.toStringAsFixed(2),
+                      label: _areaUnitLabel == 'm²' ? 'm² (AUTO)' : 'SQFT (AUTO)',
+                      value: _normalizedTotalCoveArea.toStringAsFixed(2),
                       borderColor: amberTheme,
                     ),
                   ),
@@ -736,7 +753,7 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
               // Specific Cove Design Total Banner
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFEF3C7),
                   borderRadius: BorderRadius.circular(10),
@@ -747,28 +764,29 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.lightbulb_outline, size: 17, color: Color(0xFFB45309)),
+                        const Icon(Icons.lightbulb_outline, size: 16, color: Color(0xFFB45309)),
                         const SizedBox(width: 6),
                         Text(
                           'COVE DESIGN TOTAL: ₹${CalculatorUtils.formatIndianCurrency(_grandTotal)}',
                           style: const TextStyle(
                             color: Color(0xFFB45309),
                             fontWeight: FontWeight.w900,
-                            fontSize: 16.5,
-                            letterSpacing: 0.4,
+                            fontSize: 15.5,
+                            letterSpacing: 0.3,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
-                      'COVE AREA: ${CalculatorUtils.formatNumber(_totalCoveSqft)} SQFT  •  (ഈ കോവ് ഡിസൈൻ മാത്രമുള്ള തുക)',
+                      'COVE AREA: ${CalculatorUtils.formatNumber(_normalizedTotalCoveArea)} $_areaUnitLabel  •  (ഈ കോവ് ഡിസൈൻ മാത്രമുള്ള തുക)',
                       style: const TextStyle(
                         color: Color(0xFF92400E),
                         fontWeight: FontWeight.bold,
-                        fontSize: 11.5,
-                        letterSpacing: 0.3,
+                        fontSize: 11,
+                        letterSpacing: 0.2,
                       ),
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
@@ -857,7 +875,7 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
         ),
         decoration: InputDecoration(
           isDense: true,
-          contentPadding: EdgeInsets.zero,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           border: InputBorder.none,
           hintText: hintText,
           hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 11, fontWeight: FontWeight.normal),

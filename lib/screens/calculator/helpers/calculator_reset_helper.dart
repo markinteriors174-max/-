@@ -93,14 +93,16 @@ class CalculatorResetHelper {
     ctrl.isCoveCeilingOn = false;
     ctrl.isCenterCeilingOn = false;
 
-    if (item.hasCove || item.designName.toLowerCase().contains('cove')) {
+    final dName = item.designName.toLowerCase();
+    final isCenterDesign = item.hasCentralDesign || dName.contains('center') || dName.contains('square') || dName.contains('round') || dName.contains('circle');
+
+    if (item.hasCove || dName.contains('cove')) {
       ctrl.hasCove = true;
       ctrl.isCoveCeilingOn = true;
-    } else if (item.hasCentralDesign) {
+    } else if (isCenterDesign) {
       ctrl.hasCentralDesign = true;
       ctrl.isCenterCeilingOn = true;
-      final name = item.designName.toLowerCase();
-      if (name.contains('round') || name.contains('curve') || name.contains('custom') || name.contains('circle') || name.contains('radius')) {
+      if (dName.contains('round') || dName.contains('curve') || dName.contains('custom') || dName.contains('circle') || dName.contains('radius')) {
         ctrl.activeCenterType = 'Custom Center';
       } else {
         ctrl.activeCenterType = 'Standard (Center)';
@@ -110,44 +112,56 @@ class CalculatorResetHelper {
       ctrl.isCeilingDesign = item.isCeilingDesign;
     }
     
-    double centralL = item.centralLength > 0 ? item.centralLength : (item.hasCentralDesign ? item.length : 0.0);
-    double centralW = item.centralWidth > 0 ? item.centralWidth : (item.hasCentralDesign ? item.width : 0.0);
+    double centralL = item.centralLength > 0 ? item.centralLength : item.length;
+    double centralW = item.centralWidth > 0 ? item.centralWidth : item.width;
+    double centralQ = item.centralQuantity > 0 ? item.centralQuantity : (item.quantity > 0 ? item.quantity : 1.0);
+
+    String sanitizeUnit(String rawUnit, String fallback) {
+      if (rawUnit.trim().isEmpty) return fallback;
+      final u = rawUnit.trim().toLowerCase();
+      if (u.contains('meter') || u == 'sqm' || u == 'm' || u == 'rmt') return 'Meter';
+      if (u.contains('feet') || u == 'sqft' || u == 'ft' || u == 'rft') return 'Feet';
+      if (u == 'cm') return 'CM';
+      if (u == 'mm') return 'MM';
+      if (u.contains('inch') || u == 'in') return 'Inches';
+      return fallback;
+    }
+
+    final sanitizedUnit = sanitizeUnit(item.unit, 'Meter');
+    final sanitizedCentralUnit = sanitizeUnit(item.centralUnit, sanitizedUnit);
+    final sanitizedCoveUnit = sanitizeUnit(item.coveUnit, sanitizedUnit);
+
     if (ctrl.activeCenterType == 'Custom Center') {
-      ctrl.customCenterLengthController.text = centralL > 0 ? centralL.toString() : '';
-      ctrl.customCenterWidthController.text = centralW > 0 ? centralW.toString() : '';
+      ctrl.customCenterLengthController.text = centralL > 0 ? (centralL == centralL.roundToDouble() ? centralL.toInt().toString() : centralL.toString()) : '';
+      ctrl.customCenterWidthController.text = centralW > 0 ? (centralW == centralW.roundToDouble() ? centralW.toInt().toString() : centralW.toString()) : '';
       ctrl.customCenterAreaController.text = item.centralArea > 0 ? item.centralArea.toString() : '';
       ctrl.customCenterRateController.text = item.rate > 0 ? item.rate.toString() : '';
-      ctrl.customCenterQuantityController.text = item.centralQuantity > 0 ? item.centralQuantity.toString() : '1';
-      ctrl.customCenterUnit = item.centralUnit.isNotEmpty ? item.centralUnit : 'Meter';
+      ctrl.customCenterQuantityController.text = centralQ > 0 ? (centralQ == centralQ.roundToDouble() ? centralQ.toInt().toString() : centralQ.toString()) : '1';
+      ctrl.customCenterUnit = sanitizedCentralUnit;
     } else {
-      ctrl.centralLengthController.text = centralL > 0 ? centralL.toString() : '';
-      ctrl.centralWidthController.text = centralW > 0 ? centralW.toString() : '';
+      ctrl.centralLengthController.text = centralL > 0 ? (centralL == centralL.roundToDouble() ? centralL.toInt().toString() : centralL.toString()) : '';
+      ctrl.centralWidthController.text = centralW > 0 ? (centralW == centralW.roundToDouble() ? centralW.toInt().toString() : centralW.toString()) : '';
       ctrl.centralAreaController.text = item.centralArea > 0 ? item.centralArea.toString() : '';
       ctrl.centralRateController.text = item.rate > 0 ? item.rate.toString() : '';
-      ctrl.centralQuantityController.text = item.centralQuantity > 0 ? item.centralQuantity.toString() : '1';
-      ctrl.centralUnit = item.centralUnit.isNotEmpty ? item.centralUnit : 'Meter';
+      ctrl.centralQuantityController.text = centralQ > 0 ? (centralQ == centralQ.roundToDouble() ? centralQ.toInt().toString() : centralQ.toString()) : '1';
+      ctrl.centralUnit = sanitizedCentralUnit;
     }
-    ctrl.customCenterUnit = item.centralUnit.isNotEmpty ? item.centralUnit : 'Meter';
+    ctrl.customCenterUnit = sanitizedCentralUnit;
     
     ctrl.hasCove = item.hasCove;
-    double coveL = item.coveLength > 0 ? item.coveLength : (item.hasCove ? item.length : (double.tryParse(ctrl.lengthController.text) ?? 0.0));
-    double coveW = item.coveWidth > 0 ? item.coveWidth : (item.hasCove ? item.width : (double.tryParse(ctrl.widthController.text) ?? 0.0));
+    double coveL = item.coveLength > 0 ? item.coveLength : item.length;
+    double coveW = item.coveLength2 > 0 ? item.coveLength2 : item.width;
     
-    if (ctrl.coveLengthController.text.isEmpty) {
-      ctrl.coveLengthController.text = coveL > 0 ? coveL.toString() : (ctrl.lengthController.text.isNotEmpty ? ctrl.lengthController.text : '');
-    }
-    if (ctrl.coveLength2Controller.text.isEmpty) {
-      ctrl.coveLength2Controller.text = coveW > 0 ? coveW.toString() : (ctrl.widthController.text.isNotEmpty ? ctrl.widthController.text : '');
-    }
-    
-    ctrl.coveWidthController.text = item.coveWidth > 0 ? item.coveWidth.toString() : '';
+    ctrl.coveLengthController.text = coveL > 0 ? (coveL == coveL.roundToDouble() ? coveL.toInt().toString() : coveL.toString()) : '';
+    ctrl.coveLength2Controller.text = coveW > 0 ? (coveW == coveW.roundToDouble() ? coveW.toInt().toString() : coveW.toString()) : '';
+    ctrl.coveWidthController.text = item.coveWidth > 0 ? (item.coveWidth == item.coveWidth.roundToDouble() ? item.coveWidth.toInt().toString() : item.coveWidth.toString()) : '';
     ctrl.coveRftController.text = item.coveRft > 0 ? item.coveRft.toString() : '';
     ctrl.coveRateController.text = item.coveRate > 0 ? item.coveRate.toString() : '';
     ctrl.isCoveRateCustomized = item.coveRate > 0 && item.rate > 0 && item.coveRate != item.rate;
     ctrl.coveQuantityController.text = item.coveQuantity > 0 ? item.coveQuantity.toString() : '1';
     ctrl.coveWidth2Controller.text = item.coveWidth2 > 0 ? item.coveWidth2.toString() : '';
     ctrl.coveQuantity2Controller.text = item.coveQuantity2 > 0 ? item.coveQuantity2.toString() : '1';
-    ctrl.coveUnit = item.coveUnit.isNotEmpty ? item.coveUnit : 'Meter';
+    ctrl.coveUnit = sanitizedCoveUnit;
     
     bool isAreaUnit = item.unit == 'SqFt' || item.unit == 'SqM' || item.unit == 'Meters' || item.unit == 'Meter' || item.unit == 'Inches' || item.unit == 'mm' || item.unit == 'Feet' || item.unit == 'CM' || item.unit == 'cm';
     double expectedCeilingArea = item.isCeilingDesign ? (isAreaUnit ? (item.length * item.width) : item.length) : 0.0;

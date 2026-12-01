@@ -1703,7 +1703,8 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
         for (int i = 0; i < widget.ctrl.currentItems.length; i++) {
           final item = widget.ctrl.currentItems[i];
           final rName = item.roomName.trim().isEmpty ? 'Room 1' : item.roomName.trim();
-          roomMap.putIfAbsent(rName, () => []).add(i);
+          final normalizedKey = rName.toUpperCase();
+          roomMap.putIfAbsent(normalizedKey, () => []).add(i);
         }
 
         final checkedRooms = _roomCheckboxes.entries.where((e) => e.value).map((e) => e.key).toList();
