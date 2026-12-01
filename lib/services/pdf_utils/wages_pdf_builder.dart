@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets' as pw;
+import 'package:pdf/widgets.dart' as pw;
 import '../../../models/client_model.dart';
 import '../../../utils/calculator_utils.dart';
 import '../../screens/clients/helpers/site_wages_dialog_helper.dart';
@@ -10,12 +10,14 @@ class WagesPdfBuilder {
     required Client client,
     required String saturdayDate,
     required List<SiteWageEntry> items,
+    double availableCash = 0.0,
   }) async {
     final pdf = pw.Document();
 
     final double totalGross = items.fold(0.0, (s, i) => s + i.grossWage);
     final double totalAdv = items.fold(0.0, (s, i) => s + i.advanceAmount);
     final double totalNet = items.fold(0.0, (s, i) => s + i.netPayable);
+    final double remainingCash = availableCash > 0 ? (availableCash - totalNet) : 0.0;
 
     pdf.addPage(
       pw.Page(
@@ -128,6 +130,32 @@ class WagesPdfBuilder {
                 ),
                 child: pw.Column(
                   children: [
+                    if (availableCash > 0) ...[
+                      pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                        children: [
+                          pw.Text('Available Wage Cash / Budget (കയ്യിലുള്ള തുക):', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900)),
+                          pw.Text('Rs.${CalculatorUtils.formatIndianCurrency(availableCash)}', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900)),
+                        ],
+                      ),
+                      pw.SizedBox(height: 3),
+                      pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                        children: [
+                          pw.Text('Amount Paid to Workers (കൊടുത്ത തുക):', style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.green900)),
+                          pw.Text('Rs.${CalculatorUtils.formatIndianCurrency(totalNet)}', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
+                        ],
+                      ),
+                      pw.SizedBox(height: 3),
+                      pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                        children: [
+                          pw.Text('Remaining Cash Balance (ബാക്കി തുക):', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: remainingCash >= 0 ? PdfColors.teal900 : PdfColors.red900)),
+                          pw.Text('Rs.${CalculatorUtils.formatIndianCurrency(remainingCash)}', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: remainingCash >= 0 ? PdfColors.teal900 : PdfColors.red900)),
+                        ],
+                      ),
+                      pw.Divider(height: 8),
+                    ],
                     pw.Row(
                       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                       children: [

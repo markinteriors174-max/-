@@ -95,6 +95,27 @@ class SiteWagesDialogHelper {
     return 'Current Week';
   }
 
+  static Future<double> loadAvailableCash(String unitNumber, String satKey) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
+      final val = prefs.getDouble('pcm_avail_cash_${clean}_$satKey');
+      if (val != null) return val;
+      final cloudVal = await CustomerSyncService.instance.getCustomFieldFromCloud(unitNumber, 'availCash_$satKey');
+      if (cloudVal != null && cloudVal is num) return cloudVal.toDouble();
+    } catch (_) {}
+    return 0.0;
+  }
+
+  static Future<void> saveAvailableCash(String unitNumber, String satKey, double amount) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
+      await prefs.setDouble('pcm_avail_cash_${clean}_$satKey', amount);
+      CustomerSyncService.instance.syncCustomFieldToCloud(unitNumber, 'availCash_$satKey', amount).catchError((_) {});
+    } catch (_) {}
+  }
+
   static Future<List<SiteWageEntry>> loadWages(String unitNumber) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -146,6 +167,9 @@ class SiteWagesDialogHelper {
     int selectedTab = 0; // 0: Daily Log, 1: Saturday Weekly Bill
     List<SiteWageEntry> items = await loadWages(client.unitNumber);
 
+    // Map to hold controllers for Saturday week available cash inputs
+    final Map<String, TextEditingController> availCashCtrls = {};
+
     if (!context.mounted) return;
 
     showModalBottomSheet(
@@ -162,6 +186,15 @@ class SiteWagesDialogHelper {
           for (var item in items) {
             final satKey = getSaturdayWeekKey(item.date);
             saturdayGroups.putIfAbsent(satKey, () => []).add(item);
+            if (!availCashCtrls.containsKey(satKey)) {
+              availCashCtrls[satKey] = TextEditingController();
+              loadAvailableCash(client.unitNumber, satKey).then((val) {
+                if (val > 0) {
+                  availCashCtrls[satKey]?.text = val.toString();
+                  setSheetState(() {});
+                }
+              });
+            }
           }
 
           return Container(
@@ -485,6 +518,10 @@ class SiteWagesDialogHelper {
                                 final double weekAdv = groupItems.fold(0.0, (sum, g) => sum + g.advanceAmount);
                                 final double weekNet = groupItems.fold(0.0, (sum, g) => sum + g.netPayable);
 
+                                final availCtrl = availCashCtrls[satKey] ?? TextEditingController();
+                                final double availCash = double.tryParse(availCtrl.text.trim()) ?? 0.0;
+                                final double remainingCash = availCash > 0 ? (availCash - weekNet) : 0.0;
+
                                 return Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
@@ -510,11 +547,60 @@ class SiteWagesDialogHelper {
                                             ),
                                           ),
                                           Text(
-                                            'Net: ₹${CalculatorUtils.formatIndianCurrency(weekNet)}',
+                                            'Paid: ₹${CalculatorUtils.formatIndianCurrency(weekNet)}',
                                             style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF15803D), fontSize: 13.5),
                                           ),
                                         ],
                                       ),
+                                      const SizedBox(height: 6),
+                                      TextField(
+                                        controller: availCtrl,
+                                        keyboardType: TextInputType.number,
+                                        decoration: AppStyles.inputDecoration('Available Wage Cash / Budget ₹ (കയ്യിലുള്ള തുക)'),
+                                        onChanged: (val) {
+                                          final amt = double.tryParse(val.trim()) ?? 0.0;
+                                          saveAvailableCash(client.unitNumber, satKey, amt);
+                                          setSheetState(() {});
+                                        },
+                                      ),
+                                      if (availCash > 0) ...[
+                                        const SizedBox(height: 6),
+                                        Container(
+                                          padding: const EdgeInsets.all(8),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFECFDF5),
+                                            borderRadius: BorderRadius.circular(6),
+                                            border: Border.all(color: const Color(0xFF6EE7B7)),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  const Text('• Available Cash (കയ്യിലുള്ള തുക):', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF047857))),
+                                                  Text('₹${CalculatorUtils.formatIndianCurrency(availCash)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF047857))),
+                                                ],
+                                              ),
+                                              Row(
+                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  const Text('• Amount Paid (കൊടുത്ത തുക):', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                                                  Text('₹${CalculatorUtils.formatIndianCurrency(weekNet)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF15803D))),
+                                                ],
+                                              ),
+                                              const Divider(height: 8),
+                                              Row(
+                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  const Text('• Remaining Cash (ബാക്കി കൈയിലുള്ള തുക):', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFFB45309))),
+                                                  Text('₹${CalculatorUtils.formatIndianCurrency(remainingCash)}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: remainingCash >= 0 ? const Color(0xFF059669) : Colors.red)),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                       const SizedBox(height: 6),
                                       ...groupItems.map((g) {
                                         return Padding(
@@ -578,6 +664,7 @@ class SiteWagesDialogHelper {
                                               client: client,
                                               saturdayDate: satKey,
                                               items: groupItems,
+                                              availableCash: availCash,
                                             );
                                             await Printing.layoutPdf(
                                               onLayout: (format) async => pdfBytes,
