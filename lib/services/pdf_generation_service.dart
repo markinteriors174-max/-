@@ -72,6 +72,7 @@ class PdfGenerationService {
     List<String>? selectedTierIds,
     double? totalSqFt,
     double manualAmount = 0,
+    bool includeQualityInPdf = true,
   }) async {
     final bytes = await QuotationBuilder.generate(
       clientName: clientName,
@@ -104,6 +105,7 @@ class PdfGenerationService {
       selectedTierIds: selectedTierIds,
       totalSqFt: totalSqFt,
       manualAmount: manualAmount,
+      includeQualityInPdf: includeQualityInPdf,
     );
     if (bytes.isNotEmpty) {
       return bytes;
