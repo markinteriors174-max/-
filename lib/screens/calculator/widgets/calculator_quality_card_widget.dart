@@ -113,38 +113,16 @@ class CalculatorQualityCardWidget extends StatelessWidget {
                   ],
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  InkWell(
-                    onTap: () => _openSetup(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFC084FC),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text('CONFIGURE', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
-                    ),
+              InkWell(
+                onTap: () => _openSetup(context),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC084FC),
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                  const SizedBox(width: 6),
-                  SizedBox(
-                    height: 28,
-                    child: FittedBox(
-                      fit: BoxFit.fill,
-                      child: Switch(
-                        value: ctrl.includeQualityInPdf,
-                        activeThumbColor: AppColors.resultGreen,
-                        onChanged: (val) {
-                          ctrl.includeQualityInPdf = val;
-                          ctrl.triggerAutoSave();
-                          ctrl.notifyUI();
-                          onStateChanged();
-                        },
-                      ),
-                    ),
-                  ),
-                ],
+                  child: const Text('CONFIGURE', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                ),
               ),
             ],
           ),
@@ -158,9 +136,12 @@ class CalculatorQualityCardWidget extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                ctrl.includeQualityInPdf ? '✓ Quality Section Included in PDF' : '✕ Quality Section Excluded from PDF',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: ctrl.includeQualityInPdf ? const Color(0xFF15803D) : const Color(0xFFDC2626)),
+              Expanded(
+                child: Text(
+                  ctrl.includeQualityInPdf ? '✓ Quality Section Included in PDF' : '✕ Quality Section Excluded from PDF',
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: ctrl.includeQualityInPdf ? const Color(0xFF15803D) : const Color(0xFFDC2626)),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               Switch(
                 value: ctrl.includeQualityInPdf,
