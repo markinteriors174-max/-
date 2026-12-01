@@ -9,6 +9,25 @@ import '../../../utils/calculator_utils.dart';
 import '../../../services/customer_sync_service.dart';
 import '../../../services/pdf_utils/wages_pdf_builder.dart';
 
+class RosterWorker {
+  final String id;
+  final String name;
+  final double dailyRate;
+
+  RosterWorker({
+    required this.id,
+    required this.name,
+    required this.dailyRate,
+  });
+
+  Map<String, dynamic> toMap() => {'id': id, 'name': name, 'dailyRate': dailyRate};
+  factory RosterWorker.fromMap(Map<String, dynamic> map) => RosterWorker(
+        id: map['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        name: map['name'] ?? '',
+        dailyRate: (map['dailyRate'] as num?)?.toDouble() ?? 0.0,
+      );
+}
+
 class SiteWageEntry {
   final String id;
   final String workerName;
@@ -83,6 +102,11 @@ class SiteWagesDialogHelper {
     return 'pcm_site_wages_$clean';
   }
 
+  static String _getRosterKey(String unitNumber) {
+    final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
+    return 'pcm_site_roster_$clean';
+  }
+
   static String getWeekdayMalayalam(DateTime d) {
     const daysEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const daysMl = ['തിങ്കൾ', 'ചൊവ്വ', 'ബുധൻ', 'വ്യാഴം', 'വെള്ളി', 'ശനി', 'ഞായർ'];
@@ -101,6 +125,38 @@ class SiteWagesDialogHelper {
       }
     } catch (_) {}
     return 'Current Week';
+  }
+
+  static Future<List<RosterWorker>> loadRoster(String unitNumber) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_getRosterKey(unitNumber));
+      if (raw != null && raw.isNotEmpty) {
+        final List<dynamic> list = jsonDecode(raw);
+        return list.map((e) => RosterWorker.fromMap(Map<String, dynamic>.from(e))).toList();
+      }
+      final cloudData = await CustomerSyncService.instance.getCustomFieldFromCloud(unitNumber, 'siteWorkerRoster');
+      if (cloudData != null && cloudData is List) {
+        return cloudData.map((e) => RosterWorker.fromMap(Map<String, dynamic>.from(e))).toList();
+      }
+    } catch (_) {}
+    return [
+      RosterWorker(id: '1', name: 'Anil', dailyRate: 1000.0),
+      RosterWorker(id: '2', name: 'Raju', dailyRate: 1000.0),
+    ];
+  }
+
+  static Future<void> saveRoster(String unitNumber, List<RosterWorker> roster) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = jsonEncode(roster.map((r) => r.toMap()).toList());
+      await prefs.setString(_getRosterKey(unitNumber), raw);
+      CustomerSyncService.instance.syncCustomFieldToCloud(
+        unitNumber,
+        'siteWorkerRoster',
+        roster.map((r) => r.toMap()).toList(),
+      ).catchError((_) {});
+    } catch (_) {}
   }
 
   static Future<double> loadAvailableCash(String unitNumber, String satKey) async {
@@ -163,19 +219,21 @@ class SiteWagesDialogHelper {
     Client client,
     VoidCallback onUpdated,
   ) async {
-    final nameCtrl = TextEditingController(text: 'Anil / Worker');
-    final wageCtrl = TextEditingController();
-    final advanceCtrl = TextEditingController();
-    final extraCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
+    final multiNamesCtrl = TextEditingController();
+    final defaultRateCtrl = TextEditingController(text: '1000');
 
     DateTime selectedDate = DateTime.now();
-    String attendanceType = 'Full'; // 'Full' (1.0), 'Half' (0.5), 'Absent' (0.0)
-
     int selectedTab = 0; // 0: Daily Log, 1: Saturday Weekly Bill
+
+    List<RosterWorker> roster = await loadRoster(client.unitNumber);
     List<SiteWageEntry> items = await loadWages(client.unitNumber);
 
     final Map<String, TextEditingController> availCashCtrls = {};
+    final Map<String, TextEditingController> workerRateCtrls = {};
+
+    for (var w in roster) {
+      workerRateCtrls[w.id] = TextEditingController(text: w.dailyRate > 0 ? w.dailyRate.toString() : '1000');
+    }
 
     if (!context.mounted) return;
 
@@ -206,12 +264,8 @@ class SiteWagesDialogHelper {
             }
           }
 
-          void quickAddEntry(String status) async {
-            final wName = nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'Worker / Team';
-            final wage = double.tryParse(wageCtrl.text.trim()) ?? 0.0;
-            final adv = status == 'Absent' ? 0.0 : (double.tryParse(advanceCtrl.text.trim()) ?? 0.0);
-            final extra = status == 'Absent' ? 0.0 : (double.tryParse(extraCtrl.text.trim()) ?? 0.0);
-            final note = noteCtrl.text.trim();
+          void recordWorkerAttendance(RosterWorker w, String status) async {
+            final rate = double.tryParse(workerRateCtrls[w.id]?.text.trim() ?? '') ?? w.dailyRate;
 
             double days = 0.0;
             if (status == 'Full') {
@@ -222,29 +276,25 @@ class SiteWagesDialogHelper {
               days = 0.0;
             }
 
-            if (wage > 0 || status == 'Absent') {
-              final newItem = SiteWageEntry(
-                id: DateTime.now().millisecondsSinceEpoch.toString(),
-                workerName: wName,
-                workerCount: 1,
-                attendanceType: status == 'Half' && isAfter5Pm ? 'Overtime' : status,
-                daysWorked: days,
-                wagePerWorker: wage,
-                advanceAmount: adv,
-                overtimeExtra: extra,
-                date: DateFormat('dd-MM-yyyy').format(selectedDate),
-                dayName: getWeekdayMalayalam(selectedDate),
-                note: note,
-              );
-              // Append downward onto list
-              items.add(newItem);
-              await saveWages(client.unitNumber, items);
-              advanceCtrl.clear();
-              extraCtrl.clear();
-              noteCtrl.clear();
-              setSheetState(() {});
-              onUpdated();
-            }
+            final newItem = SiteWageEntry(
+              id: DateTime.now().millisecondsSinceEpoch.toString(),
+              workerName: w.name,
+              workerCount: 1,
+              attendanceType: status == 'Half' && isAfter5Pm ? 'Overtime' : status,
+              daysWorked: days,
+              wagePerWorker: rate,
+              advanceAmount: 0.0,
+              overtimeExtra: 0.0,
+              date: DateFormat('dd-MM-yyyy').format(selectedDate),
+              dayName: getWeekdayMalayalam(selectedDate),
+              note: '',
+            );
+
+            // Append entry downward into growing list below
+            items.add(newItem);
+            await saveWages(client.unitNumber, items);
+            setSheetState(() {});
+            onUpdated();
           }
 
           return SafeArea(
@@ -282,7 +332,7 @@ class SiteWagesDialogHelper {
                         ),
                       ],
                     ),
-                    const Text('Internal contractor wages & status tracking (Excluded from PDF)', style: TextStyle(fontSize: 10, color: Colors.black54)),
+                    const Text('Internal contractor wages & roster tracking (Excluded from PDF)', style: TextStyle(fontSize: 10, color: Colors.black54)),
                     const SizedBox(height: 8),
 
                     // View Toggle: Daily Log vs Saturday Weekly Bill
@@ -327,28 +377,66 @@ class SiteWagesDialogHelper {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Input Form
-                            Row(
+                            // Multi-Worker Add Form
+                            ExpansionTile(
+                              tilePadding: EdgeInsets.zero,
+                              initiallyExpanded: roster.isEmpty,
+                              title: const Text('+ ADD WORKERS TO SITE ROSTER (വർക്കർമാരെ ചേർക്കുക)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF2563EB))),
+                              subtitle: const Text('Add comma-separated names e.g. Anil, Raju, Suresh, Binu', style: TextStyle(fontSize: 9.5, color: Colors.black54)),
                               children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: TextField(
-                                    controller: nameCtrl,
-                                    decoration: AppStyles.inputDecoration('Worker Name (വർക്കറുടെ പേര്)'),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 2,
+                                      child: TextField(
+                                        controller: multiNamesCtrl,
+                                        decoration: AppStyles.inputDecoration('Worker Names (Raju, Anil...)'),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      flex: 1,
+                                      child: TextField(
+                                        controller: defaultRateCtrl,
+                                        keyboardType: TextInputType.number,
+                                        decoration: AppStyles.inputDecoration('Daily Rate ₹'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB)),
+                                    icon: const Icon(Icons.group_add, color: Colors.white, size: 16),
+                                    label: const Text('ADD ALL WORKERS TO ROSTER', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                                    onPressed: () async {
+                                      final rawNames = multiNamesCtrl.text.trim();
+                                      final defRate = double.tryParse(defaultRateCtrl.text.trim()) ?? 1000.0;
+                                      if (rawNames.isNotEmpty) {
+                                        final names = rawNames.split(RegExp(r'[\n,]')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+                                        for (var n in names) {
+                                          if (!roster.any((w) => w.name.toUpperCase() == n.toUpperCase())) {
+                                            final w = RosterWorker(
+                                              id: DateTime.now().millisecondsSinceEpoch.toString() + n,
+                                              name: n,
+                                              dailyRate: defRate,
+                                            );
+                                            roster.add(w);
+                                            workerRateCtrls[w.id] = TextEditingController(text: defRate.toString());
+                                          }
+                                        }
+                                        await saveRoster(client.unitNumber, roster);
+                                        multiNamesCtrl.clear();
+                                        setSheetState(() {});
+                                      }
+                                    },
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  flex: 1,
-                                  child: TextField(
-                                    controller: wageCtrl,
-                                    keyboardType: TextInputType.number,
-                                    decoration: AppStyles.inputDecoration('Daily Rate ₹'),
-                                  ),
-                                ),
+                                const SizedBox(height: 8),
                               ],
                             ),
-                            const SizedBox(height: 6),
 
                             // Date Picker + Weekday Name
                             Row(
@@ -356,7 +444,7 @@ class SiteWagesDialogHelper {
                                 Expanded(
                                   child: OutlinedButton.icon(
                                     icon: const Icon(Icons.calendar_today, size: 14, color: Colors.blue),
-                                    label: Text('${DateFormat('dd-MM-yyyy').format(selectedDate)} • ${getWeekdayMalayalam(selectedDate)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black87)),
+                                    label: Text('DATE: ${DateFormat('dd-MM-yyyy').format(selectedDate)} • ${getWeekdayMalayalam(selectedDate)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black87)),
                                     onPressed: () async {
                                       final picked = await showDatePicker(
                                         context: ctx,
@@ -372,131 +460,108 @@ class SiteWagesDialogHelper {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 8),
 
-                            // 3 Circular Color Action Buttons (🟢 Full Day, 🟡 Half/OT Day, 🔴 Absent/Leave)
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: InkWell(
-                                    onTap: () {
-                                      setSheetState(() => attendanceType = 'Full');
-                                      quickAddEntry('Full');
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF16A34A),
-                                        borderRadius: BorderRadius.circular(20),
-                                        boxShadow: [
-                                          BoxShadow(color: Colors.green.withValues(alpha: 0.3), blurRadius: 4, offset: const Offset(0, 2)),
-                                        ],
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: const [
-                                          Icon(Icons.add_circle, color: Colors.white, size: 16),
-                                          SizedBox(width: 4),
-                                          Text('🟢 FULL (1.0 പണി)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
-                                        ],
-                                      ),
-                                    ),
+                            // Worker Roster Cards with 🟢 🟡 🔴 Circles per Worker
+                            const Text('WORKER ROSTER (വർക്കർമാർ — 🟢 🟡 🔴 തടവുക):', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppColors.labelColor)),
+                            const SizedBox(height: 6),
+                            ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: roster.length,
+                              separatorBuilder: (_, __) => const SizedBox(height: 6),
+                              itemBuilder: (context, wIdx) {
+                                final w = roster[wIdx];
+                                final rateCtrl = workerRateCtrls[w.id] ?? TextEditingController(text: w.dailyRate.toString());
+
+                                return Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: Colors.blue.shade200, width: 1.0),
                                   ),
-                                ),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: InkWell(
-                                    onTap: () {
-                                      setSheetState(() => attendanceType = 'Half');
-                                      quickAddEntry('Half');
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFD97706),
-                                        borderRadius: BorderRadius.circular(20),
-                                        boxShadow: [
-                                          BoxShadow(color: Colors.amber.withValues(alpha: 0.3), blurRadius: 4, offset: const Offset(0, 2)),
-                                        ],
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 2,
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(w.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: Colors.black87)),
+                                            Row(
+                                              children: [
+                                                const Text('Rate ₹: ', style: TextStyle(fontSize: 9.5, color: Colors.grey)),
+                                                SizedBox(
+                                                  width: 50,
+                                                  height: 22,
+                                                  child: TextField(
+                                                    controller: rateCtrl,
+                                                    keyboardType: TextInputType.number,
+                                                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                                                    decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 2), border: OutlineInputBorder()),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      alignment: Alignment.center,
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(Icons.add_circle, color: Colors.white, size: 16),
+                                          InkWell(
+                                            onTap: () => recordWorkerAttendance(w, 'Full'),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFF16A34A),
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                              child: const Text('🟢 FULL', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
+                                            ),
+                                          ),
                                           const SizedBox(width: 4),
-                                          Text(isAfter5Pm ? '🟡 OT (1.5 പണി)' : '🟡 HALF (0.5 പണി)', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                                          InkWell(
+                                            onTap: () => recordWorkerAttendance(w, 'Half'),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFD97706),
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                              child: Text(isAfter5Pm ? '🟡 OT' : '🟡 HALF', style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          InkWell(
+                                            onTap: () => recordWorkerAttendance(w, 'Absent'),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFDC2626),
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                              child: const Text('🔴 LEAVE', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
+                                            ),
+                                          ),
                                         ],
                                       ),
-                                    ),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: InkWell(
-                                    onTap: () {
-                                      setSheetState(() => attendanceType = 'Absent');
-                                      quickAddEntry('Absent');
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFDC2626),
-                                        borderRadius: BorderRadius.circular(20),
-                                        boxShadow: [
-                                          BoxShadow(color: Colors.red.withValues(alpha: 0.3), blurRadius: 4, offset: const Offset(0, 2)),
-                                        ],
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: const [
-                                          Icon(Icons.remove_circle, color: Colors.white, size: 16),
-                                          SizedBox(width: 4),
-                                          Text('🔴 LEAVE (0.0 പണി)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                                );
+                              },
                             ),
-                            const SizedBox(height: 6),
 
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextField(
-                                    controller: advanceCtrl,
-                                    keyboardType: TextInputType.number,
-                                    decoration: AppStyles.inputDecoration('Advance ₹ (അഡ്വാൻസ്)'),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: TextField(
-                                    controller: extraCtrl,
-                                    keyboardType: TextInputType.number,
-                                    decoration: AppStyles.inputDecoration('Extra / OT ₹ (എക്സ്ട്രാ)'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            TextField(
-                              controller: noteCtrl,
-                              decoration: AppStyles.inputDecoration('Work / Leave Note (കുറിപ്പ് / വിവരണം)'),
-                            ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 10),
                             const Divider(height: 1),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 6),
 
                             // List Area (Entries Append Downward)
                             selectedTab == 0
-                                // 0. Daily Log List
+                                // 0. Daily Log List (Entries Append Downward)
                                 ? (items.isEmpty
-                                    ? const Center(child: Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Text('No wage entries recorded for this site yet.', style: TextStyle(fontSize: 11, color: Colors.grey))))
+                                    ? const Center(child: Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Text('No wage entries recorded for this site yet. Tap 🟢 🟡 🔴 above.', style: TextStyle(fontSize: 11, color: Colors.grey))))
                                     : ListView.separated(
                                         shrinkWrap: true,
                                         physics: const NeverScrollableScrollPhysics(),
@@ -514,8 +579,8 @@ class SiteWagesDialogHelper {
                                             title: Row(
                                               children: [
                                                 Container(
-                                                  width: 12,
-                                                  height: 12,
+                                                  width: 10,
+                                                  height: 10,
                                                   decoration: BoxDecoration(
                                                     shape: BoxShape.circle,
                                                     color: isGreen ? Colors.green : (isYellow ? Colors.amber.shade800 : Colors.red),
