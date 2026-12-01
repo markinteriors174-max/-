@@ -377,7 +377,10 @@ class ProjectEditController extends ChangeNotifier {
                   materials: const [],
                   rentals: const [],
                   payments: const [],
-              }
+                  projectStatus: 'Draft',
+                );
+                targetLocalId = await DatabaseService.instance.saveFullQuotation(draftQuotation);
+                resolvedQuote = draftQuotation.copyWith(id: targetLocalId);
             }
           }
         }
