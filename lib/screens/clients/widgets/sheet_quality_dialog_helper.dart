@@ -150,13 +150,16 @@ class SheetQualityDialogHelper {
   ) {
     final spec = SheetQualityDatabaseHelper.getSpecForSheet(quotation.sheetName ?? 'Gypsum Board');
 
+    bool isWaterproof = quotation.isWaterproof;
+    bool isFireResistant = quotation.isFireResistant;
+
     final sheetNameCtrl = TextEditingController(text: quotation.sheetName ?? spec.sheetName);
     final companyBrandCtrl = TextEditingController(text: quotation.companyBrand ?? 'PCM WAYANAD');
     final widthCtrl = TextEditingController(text: quotation.sheetWidth ?? spec.width);
     final lengthCtrl = TextEditingController(text: quotation.sheetLength ?? spec.length);
     final thicknessCtrl = TextEditingController(text: quotation.sheetThickness ?? spec.thickness);
-    final fireResistanceCtrl = TextEditingController(text: quotation.fireResistance ?? spec.fireResistance);
-    final moistureResistanceCtrl = TextEditingController(text: quotation.moistureResistance ?? spec.moistureResistance);
+    final fireResistanceCtrl = TextEditingController(text: quotation.fireResistance ?? (isFireResistant ? spec.fireResistance : 'Non-fire rated standard core'));
+    final moistureResistanceCtrl = TextEditingController(text: quotation.moistureResistance ?? (isWaterproof ? spec.moistureResistance : 'No Waterproof (Dry Interior Use Only)'));
     final qualitySummaryCtrl = TextEditingController(text: quotation.qualitySummary ?? SheetQualityDatabaseHelper.enrichBrandQuality(companyBrandCtrl.text, spec.qualitySummary));
 
     void autoFillSheetSpecs(String sheetName, StateSetter setState) {
@@ -166,8 +169,10 @@ class SheetQualityDialogHelper {
         widthCtrl.text = s.width;
         lengthCtrl.text = s.length;
         thicknessCtrl.text = s.thickness;
-        fireResistanceCtrl.text = s.fireResistance;
-        moistureResistanceCtrl.text = s.moistureResistance;
+        isWaterproof = s.isWaterproof;
+        isFireResistant = s.isFireResistant;
+        fireResistanceCtrl.text = isFireResistant ? s.fireResistance : 'Non-fire rated standard core';
+        moistureResistanceCtrl.text = isWaterproof ? s.moistureResistance : 'No Waterproof (Dry Interior Use Only)';
         qualitySummaryCtrl.text = SheetQualityDatabaseHelper.enrichBrandQuality(companyBrandCtrl.text, s.qualitySummary);
       });
     }
@@ -338,6 +343,43 @@ class SheetQualityDialogHelper {
                     ),
                   ),
                   const SizedBox(height: 12),
+
+                  // Checkbox Toggles for Waterproof and Fire Resistance
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    activeColor: Colors.purple,
+                    title: const Text('Waterproof / Moisture Protection', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    subtitle: Text(isWaterproof ? 'Waterproof / Moisture resistant active' : 'No Waterproof (Dry Interior Use Only)', style: TextStyle(fontSize: 10, color: isWaterproof ? Colors.green.shade800 : Colors.red.shade800, fontWeight: FontWeight.bold)),
+                    value: isWaterproof,
+                    onChanged: (val) {
+                      final newVal = val ?? false;
+                      final s = SheetQualityDatabaseHelper.getSpecForSheet(sheetNameCtrl.text);
+                      setState(() {
+                        isWaterproof = newVal;
+                        moistureResistanceCtrl.text = newVal ? s.moistureResistance : 'No Waterproof (Dry Interior Use Only)';
+                      });
+                    },
+                  ),
+
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    activeColor: Colors.purple,
+                    title: const Text('Fire Resistant Core', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    subtitle: Text(isFireResistant ? 'Fire-retardant / Non-combustible core' : 'Non-fire rated standard core', style: TextStyle(fontSize: 10, color: isFireResistant ? Colors.green.shade800 : Colors.grey.shade700, fontWeight: FontWeight.bold)),
+                    value: isFireResistant,
+                    onChanged: (val) {
+                      final newFire = val ?? false;
+                      final s = SheetQualityDatabaseHelper.getSpecForSheet(sheetNameCtrl.text);
+                      setState(() {
+                        isFireResistant = newFire;
+                        fireResistanceCtrl.text = newFire ? s.fireResistance : 'Non-fire rated standard core';
+                      });
+                    },
+                  ),
+
+                  const SizedBox(height: 8),
                   TextField(
                     controller: fireResistanceCtrl,
                     decoration: AppStyles.inputDecoration('Fire Resistance (അഗ്നി പ്രതിരോധം)'),
@@ -373,6 +415,8 @@ class SheetQualityDialogHelper {
                     fireResistance: fireResistanceCtrl.text.trim(),
                     moistureResistance: moistureResistanceCtrl.text.trim(),
                     qualitySummary: qualitySummaryCtrl.text.trim(),
+                    isWaterproof: isWaterproof,
+                    isFireResistant: isFireResistant,
                   );
                   await CustomerSyncService.instance.saveQuotationToCloud(updated);
                   onSaved(updated);

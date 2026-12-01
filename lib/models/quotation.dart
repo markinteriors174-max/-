@@ -55,6 +55,8 @@ class Quotation {
   final String? fireResistance;
   final String? moistureResistance;
   final String? qualitySummary;
+  final bool isWaterproof;
+  final bool isFireResistant;
 
   Quotation({
     this.id,
@@ -99,6 +101,8 @@ class Quotation {
     this.fireResistance = 'Class A / Non-combustible core (30–60 min fire rating)',
     this.moistureResistance = '15–20% Standard (MR Green Board variant up to 85%)',
     this.qualitySummary = 'Smooth seamless joint finish, thermal & acoustic insulation, crack-free ceiling finish.',
+    this.isWaterproof = false,
+    this.isFireResistant = true,
   });
 
   static String sanitizeUnitNumber(String? raw) {
@@ -153,6 +157,8 @@ class Quotation {
       'fireResistance': fireResistance,
       'moistureResistance': moistureResistance,
       'qualitySummary': qualitySummary,
+      'isWaterproof': isWaterproof ? 1 : 0,
+      'isFireResistant': isFireResistant ? 1 : 0,
     };
   }
 
@@ -225,6 +231,8 @@ class Quotation {
     String? fireResistance,
     String? moistureResistance,
     String? qualitySummary,
+    bool? isWaterproof,
+    bool? isFireResistant,
   }) {
     return Quotation(
       id: id ?? this.id,
@@ -269,6 +277,8 @@ class Quotation {
       fireResistance: fireResistance ?? this.fireResistance,
       moistureResistance: moistureResistance ?? this.moistureResistance,
       qualitySummary: qualitySummary ?? this.qualitySummary,
+      isWaterproof: isWaterproof ?? this.isWaterproof,
+      isFireResistant: isFireResistant ?? this.isFireResistant,
     );
   }
 
@@ -324,6 +334,8 @@ class Quotation {
       fireResistance: map['fireResistance'] ?? map['fire_resistance'],
       moistureResistance: map['moistureResistance'] ?? map['moisture_resistance'],
       qualitySummary: map['qualitySummary'] ?? map['quality_summary'],
+      isWaterproof: map['isWaterproof'] == 1 || map['isWaterproof'] == true,
+      isFireResistant: map['isFireResistant'] != 0 && map['isFireResistant'] != false,
       items: items,
       materials: materials,
       rentals: rentals,

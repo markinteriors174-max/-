@@ -6,6 +6,8 @@ class SheetQualitySpec {
   final String fireResistance;
   final String moistureResistance;
   final String qualitySummary;
+  final bool isWaterproof;
+  final bool isFireResistant;
 
   const SheetQualitySpec({
     required this.sheetName,
@@ -15,6 +17,8 @@ class SheetQualitySpec {
     required this.fireResistance,
     required this.moistureResistance,
     required this.qualitySummary,
+    this.isWaterproof = false,
+    this.isFireResistant = true,
   });
 }
 
@@ -26,8 +30,10 @@ class SheetQualityDatabaseHelper {
       length: '6 Ft (1800 mm)',
       thickness: '12.5 mm',
       fireResistance: 'Class A / Non-combustible core (30–60 min fire rating)',
-      moistureResistance: '15–20% Standard (MR Green Board variant up to 85%)',
+      moistureResistance: '15–20% Standard Humidity Resistance',
       qualitySummary: 'Smooth seamless joint finish, thermal & acoustic insulation, crack-free ceiling finish.',
+      isWaterproof: false,
+      isFireResistant: true,
     ),
     'PVC Board': SheetQualitySpec(
       sheetName: 'PVC Board',
@@ -37,6 +43,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Self-extinguishing / Fire-retardant Grade B1',
       moistureResistance: '100% Waterproof & 100% Termite-proof',
       qualitySummary: 'Zero painting required, washable surface, ideal for bathrooms, sit-outs, and damp areas.',
+      isWaterproof: true,
+      isFireResistant: true,
     ),
     'Grid Ceiling': SheetQualitySpec(
       sheetName: 'Grid Ceiling',
@@ -46,6 +54,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Fire-retardant / Non-combustible core',
       moistureResistance: '80–95% Humidity & Sag Resistance',
       qualitySummary: 'Modular demountable panels, easy AC/electrical maintenance access, clean commercial look.',
+      isWaterproof: false,
+      isFireResistant: true,
     ),
     'Classic Arch': SheetQualitySpec(
       sheetName: 'Classic Arch',
@@ -55,6 +65,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Non-combustible gypsum core',
       moistureResistance: '20% Indoor humidity resistance (interior dry areas)',
       qualitySummary: 'High-precision molded decorative arch & cove profile, seamless finish.',
+      isWaterproof: false,
+      isFireResistant: true,
     ),
     'Insu Board (Insulation Board)': SheetQualitySpec(
       sheetName: 'Insu Board (Insulation Board)',
@@ -64,6 +76,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Fire-retardant / Self-extinguishing closed-cell core',
       moistureResistance: '98–100% Waterproof (Closed-cell zero water absorption)',
       qualitySummary: 'High thermal heat-reduction insulation (reduces indoor heat by 4–6°C), lightweight & durable.',
+      isWaterproof: true,
+      isFireResistant: true,
     ),
     'Fiber Cement Board': SheetQualitySpec(
       sheetName: 'Fiber Cement Board',
@@ -73,6 +87,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: '100% Non-Combustible (Class A1, up to 2–4 hrs fire rating)',
       moistureResistance: '95–100% Weather & Water Resistant (exterior/interior)',
       qualitySummary: 'High impact strength, termite-proof, zero warping in extreme heat or rain.',
+      isWaterproof: true,
+      isFireResistant: true,
     ),
     'Mineral Fiber Board': SheetQualitySpec(
       sheetName: 'Mineral Fiber Board',
@@ -82,6 +98,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Class A / Fire-rated (up to 60–120 min)',
       moistureResistance: '85–95% Relative Humidity (RH) sag resistance',
       qualitySummary: 'High acoustic sound absorption (NRC 0.55–0.70), thermal insulation, ideal for offices & halls.',
+      isWaterproof: false,
+      isFireResistant: true,
     ),
     'Wooden Ceiling Panels': SheetQualitySpec(
       sheetName: 'Wooden Ceiling Panels',
@@ -91,6 +109,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Treated fire-retardant timber/MDF veneer coating',
       moistureResistance: '65–75% Moisture-resistant BWR/HDF core',
       qualitySummary: 'Natural warm wood grain aesthetics, acoustic warmth, premium finish.',
+      isWaterproof: false,
+      isFireResistant: true,
     ),
     'Metal Ceiling Panels': SheetQualitySpec(
       sheetName: 'Metal Ceiling Panels',
@@ -100,6 +120,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: '100% Non-Combustible (Class A1)',
       moistureResistance: '100% Waterproof & anti-corrosive powder-coated finish',
       qualitySummary: 'Rust-free, zero sagging, long-life commercial & exterior durability.',
+      isWaterproof: true,
+      isFireResistant: true,
     ),
     'Louvers (Decorative Panels)': SheetQualitySpec(
       sheetName: 'Louvers (Decorative Panels)',
@@ -109,6 +131,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Fire-retardant B1 polymer/wood composite',
       moistureResistance: '100% Waterproof & Termite-proof',
       qualitySummary: 'Rich 3D fluted wood/matte texture, zero maintenance, scratch-resistant decorative finish.',
+      isWaterproof: true,
+      isFireResistant: true,
     ),
     'Plywood': SheetQualitySpec(
       sheetName: 'Plywood',
@@ -118,6 +142,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Standard / Fire-retardant treated option',
       moistureResistance: '85–95% BWR / 100% Marine Grade (termite & borer treated)',
       qualitySummary: 'High screw-holding strength, zero bending, strong structural ceiling base.',
+      isWaterproof: true,
+      isFireResistant: true,
     ),
     'WPC (Wood Plastic Composite)': SheetQualitySpec(
       sheetName: 'WPC (Wood Plastic Composite)',
@@ -127,6 +153,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Self-extinguishing / Fire-retardant Grade B1',
       moistureResistance: '100% Waterproof & 100% Termite/Borer-proof',
       qualitySummary: 'Eco-friendly wood-polymer blend, zero swelling or cracking in high humidity, weather-resistant.',
+      isWaterproof: true,
+      isFireResistant: true,
     ),
   };
 
@@ -145,6 +173,8 @@ class SheetQualityDatabaseHelper {
       fireResistance: 'Class A Fire-rated core',
       moistureResistance: 'High moisture resistance',
       qualitySummary: 'Premium quality ceiling board, smooth finish & thermal insulation.',
+      isWaterproof: false,
+      isFireResistant: true,
     );
   }
 
