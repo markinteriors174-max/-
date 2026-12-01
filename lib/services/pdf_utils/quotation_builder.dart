@@ -503,7 +503,7 @@ class QuotationBuilder {
                     pw.Text('SHEET & CHANNEL BRAND QUALITY SPECIFICATION', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF7E22CE), font: fonts.bold)),
                     pw.SizedBox(height: 2),
                     pw.Text('• Board / Sheet: ${items.isNotEmpty && items.first.ceilingType.isNotEmpty ? items.first.ceilingType : "Gypsum Board"} (PCM WAYANAD) | Size: 4 Ft x 6 Ft | Thickness: 12.5 mm', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                    pw.Text('• Channel Framing: Gyproc Ultra (Heavy GI Section) | Size: 80 mm x 12 Ft (3600 mm) | Thickness: 0.50 mm (26 Gauge)', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
+                    pw.Text('• Channel Framing: Gyproc Ultra | Size: 80 mm x 12 Ft (3600 mm) | Thickness: 0.50 mm (26 Gauge)', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
                     pw.Text('• Anti-Rust Protection: Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)', style: pw.TextStyle(fontSize: 7, color: PdfColors.teal900, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
                     pw.Text('• Fire & Moisture Protection: Class A Fire Rated Core | Standard Humidity Resistance', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
                     pw.Text('• Company Warranty: 10 Years Manufacturer Warranty (Indoor Conditions)', style: pw.TextStyle(fontSize: 7, color: const PdfColor.fromInt(0xFF7E22CE), fontWeight: pw.FontWeight.bold, font: fonts.bold)),
