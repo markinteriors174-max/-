@@ -71,7 +71,7 @@ class CalculatorDatabaseHelper {
               totalAmount: client.totalContractAmount,
               paidAmount: client.advanceReceived,
               balanceAmount: client.balanceDue,
-              manualAmount: 0.0,
+              manualAmount: client.totalContractAmount,
               items: savedItems,
             );
           }
@@ -106,7 +106,7 @@ class CalculatorDatabaseHelper {
             totalAmount: client.totalContractAmount,
             paidAmount: client.advanceReceived,
             balanceAmount: client.balanceDue,
-            manualAmount: 0.0,
+            manualAmount: client.totalContractAmount,
             items: const [],
           );
         }

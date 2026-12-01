@@ -731,7 +731,8 @@ class CalculatorController extends ChangeNotifier {
       currentItems.add(item);
     }
     
-    manualAmountController.text = quotation.manualAmount > 0 ? quotation.manualAmount.toString() : '';
+    double fillManual = quotation.manualAmount > 0 ? quotation.manualAmount : (quotation.totalAmount > 0 ? quotation.totalAmount : 0.0);
+    manualAmountController.text = fillManual > 0 ? fillManual.toStringAsFixed(2) : '';
     manualWeightController.text = quotation.manualWeight > 0 ? quotation.manualWeight.toString() : '';
     globalMaterialCostController.text = quotation.globalMaterialCost > 0 ? quotation.globalMaterialCost.toString() : '';
     globalMarginController.text = quotation.globalMargin > 0 ? quotation.globalMargin.toString() : '';
