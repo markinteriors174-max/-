@@ -496,13 +496,13 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
                       onPressed: () async {
                         final newPhone = phoneCtrl.text.trim();
                         if (newPhone.isNotEmpty) {
-                          widget.client.phoneNumber = newPhone;
+                          final updatedClient = widget.client.copyWith(phoneNumber: newPhone);
                           if (_activeQuotation != null) {
                             _activeQuotation = _activeQuotation!.copyWith(clientPhone: newPhone);
                             await CustomerSyncService.instance.saveQuotationToCloud(_activeQuotation!);
                             await DatabaseService.instance.updateQuotation(_activeQuotation!);
                           }
-                          await ClientService.instance.updateClient(widget.client);
+                          await ClientService.instance.updateClient(updatedClient);
                           setSheetState(() {});
                           widget.onRefresh();
                         }
