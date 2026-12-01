@@ -1973,8 +1973,11 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
       if (it.isHidden) continue;
 
       double factor = PcmMathEngine.getUnitConversionFactor(it.unit);
-      roomTotalArea += it.area;
-      roomTotalAmount += it.amount > 0 ? it.amount : (it.area * factor * it.rate);
+      double normalizedArea = CalculatorUtils.getNormalizedAreaSqFt(it);
+      final double itemAmt = it.amount > 0 ? it.amount : (normalizedArea * factor * it.rate);
+      final double roundedItemAmt = double.parse(itemAmt.toStringAsFixed(2));
+      roomTotalArea += normalizedArea;
+      roomTotalAmount += roundedItemAmt;
     }
 
     final firstItem = indices.isNotEmpty ? widget.ctrl.currentItems[indices.first] : null;
@@ -2207,44 +2210,53 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
           const SizedBox(height: 12),
 
           // Room Total Footer Row
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFCBD5E1), width: 1.0),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    '* ${roomName.toUpperCase()} TOTAL (${CalculatorUtils.formatNumber(roomTotalArea, decimalDigits: 1)} SQFT):',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      color: Color(0xFF1E293B),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+          Builder(
+            builder: (_) {
+              final firstItem = indices.isNotEmpty ? widget.ctrl.currentItems[indices.first] : null;
+              final String roomUnit = firstItem?.unit ?? widget.ctrl.unit;
+              final bool isRoomMetric = roomUnit.toLowerCase().contains('meter') || roomUnit.toLowerCase() == 'm' || roomUnit.toLowerCase() == 'sqm';
+              final String roomAreaUnitLabel = isRoomMetric ? 'm²' : 'SQFT';
+
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFCBD5E1), width: 1.0),
                 ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '₹${CalculatorUtils.formatIndianCurrency(roomTotalAmount)}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14.5,
-                        color: Color(0xFF15803D),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '* ${roomName.toUpperCase()} TOTAL (${CalculatorUtils.formatNumber(roomTotalArea, decimalDigits: 2)} $roomAreaUnitLabel):',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11.5,
+                          color: Color(0xFF1E293B),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '₹${CalculatorUtils.formatIndianCurrency(roomTotalAmount)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 14.5,
+                            color: Color(0xFF15803D),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ],
       ),
@@ -2472,7 +2484,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
               children: [
                 Expanded(
                   child: Text(
-                    '${item.length > 0 ? "${item.length} × ${item.width} ${item.unit} • " : ""}${CalculatorUtils.formatNumber(CalculatorUtils.getNormalizedAreaSqFt(item))} SQFT',
+                    '${item.length > 0 ? "${item.length} × ${item.width} ${item.unit} • " : ""}${CalculatorUtils.formatNumber(CalculatorUtils.getNormalizedAreaSqFt(item))} ${(item.unit.toLowerCase().contains("meter") || item.unit.toLowerCase() == "m" || item.unit.toLowerCase() == "sqm") ? "m²" : "SQFT"}',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 11.5,
@@ -2544,7 +2556,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                     children: [
                       Flexible(
                         child: Text(
-                          '${item.length} × ${item.width} ${item.unit} • ${CalculatorUtils.formatNumber(CalculatorUtils.getNormalizedAreaSqFt(item))} SQFT',
+                          '${item.length} × ${item.width} ${item.unit} • ${CalculatorUtils.formatNumber(CalculatorUtils.getNormalizedAreaSqFt(item))} ${(item.unit.toLowerCase().contains("meter") || item.unit.toLowerCase() == "m" || item.unit.toLowerCase() == "sqm") ? "m²" : "SQFT"}',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 10.5,

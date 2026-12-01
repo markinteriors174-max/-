@@ -157,19 +157,31 @@ class CalculatorSummaryWidget extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(5),
-          ),
-          child: const Text(
-            'TOTAL ALL ROOMS SQFT',
-            style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, letterSpacing: 1.2, fontSize: 10),
-          ),
+        Builder(
+          builder: (_) {
+            final bool isMetricMode = ctrl.unit.toLowerCase().contains('meter') || ctrl.unit.toLowerCase() == 'm' || ctrl.unit.toLowerCase() == 'sqm';
+            final String totalAreaLabel = isMetricMode ? 'TOTAL ALL ROOMS (m²)' : 'TOTAL ALL ROOMS SQFT';
+            final String totalAreaUnit = isMetricMode ? 'm²' : 'SQFT';
+
+            return Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    totalAreaLabel,
+                    style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, letterSpacing: 1.2, fontSize: 10),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text('${CalculatorUtils.formatNumber(ctrl.projectTotalAreaSqFt)} $totalAreaUnit', style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900)),
+              ],
+            );
+          },
         ),
-        const SizedBox(height: 5),
-        Text('${CalculatorUtils.formatNumber(ctrl.projectTotalAreaSqFt)} SQFT', style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900)),
         const SizedBox(height: 6),
         CalculatorSqftBreakdownWidget(ctrl: ctrl, onUpdated: onStateChanged),
         const SizedBox(height: 14),

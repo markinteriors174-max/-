@@ -10,7 +10,9 @@ import '../../../services/database_service.dart';
 import '../../../services/customer_sync_service.dart';
 import '../../../services/client_service.dart';
 import '../../../models/client_model.dart';
+import '../../../utils/calculator_utils.dart';
 import '../calculator_controller.dart';
+import 'quotation_version_helper.dart';
 import 'location_picker_helper.dart';
 
 class CalculatorDatabaseHelper {
@@ -401,31 +403,32 @@ class CalculatorDatabaseHelper {
         }
       }
 
-      // Check if an active project or quotation already exists for the phone or name before generating a new timestamp ID
-      if (rawUnit.isEmpty || ClientService.isGeneratedTimestampId(rawUnit)) {
-        final existing = await DatabaseService.instance.findActiveProjectForClient(
-          phone: cleanPhone.isNotEmpty ? cleanPhone : rawPhone,
-          name: finalName != 'SITE DRAFT' ? finalName : null,
-        );
-        if (existing != null) {
-          if (existing.unitNumber.isNotEmpty) {
-            rawUnit = existing.unitNumber;
-            ctrl.unitNumberController.text = rawUnit;
-          }
-          if (ctrl.activeProjectId == null && existing.id != null) {
-            ctrl.activeProjectId = existing.id;
-          }
+      String baseUnit = ClientService.normalizeUnitNumber(rawUnit);
+      if (baseUnit.isEmpty) {
+        baseUnit = 'PCM-${DateFormat('yyyyMMdd-HHmm').format(DateTime.now())}';
+      }
+      final cleanBase = QuotationVersionHelper.extractBaseUnitNumber(baseUnit);
+      
+      final existingQuotes = kIsWeb ? <Quotation>[] : await DatabaseService.instance.getQuotations();
+      final clientVersions = existingQuotes.where((q) => 
+        (cleanPhone.isNotEmpty && CalculatorUtils.normalizePhone(q.clientPhone) == cleanPhone) ||
+        (QuotationVersionHelper.extractBaseUnitNumber(q.unitNumber) == cleanBase)
+      ).toList();
+
+      String normalizedUnit;
+      if (clientVersions.isEmpty) {
+        normalizedUnit = '$cleanBase-V1';
+      } else {
+        final latest = clientVersions.first;
+        if (latest.totalAmount == ctrl.projectTotalAmount && latest.items.length == ctrl.currentItems.length && ctrl.activeProjectId != null) {
+          normalizedUnit = latest.unitNumber.isNotEmpty ? latest.unitNumber : '$cleanBase-V1';
+        } else {
+          normalizedUnit = QuotationVersionHelper.generateNextVersionId(cleanBase, clientVersions);
+          ctrl.activeProjectId = null; // Create new version snapshot ID
         }
       }
 
-      // Only generate a new timestamp ID if no active project exists for this client and ID is still empty
-      if (rawUnit.isEmpty) {
-        rawUnit = '# PCM-${DateFormat('yyyyMMdd-HHmm').format(DateTime.now())}';
-        ctrl.unitNumberController.text = rawUnit;
-      }
-      final normalizedUnit = ClientService.normalizeUnitNumber(rawUnit).isNotEmpty
-          ? ClientService.normalizeUnitNumber(rawUnit)
-          : rawUnit;
+      ctrl.unitNumberController.text = normalizedUnit;
 
       if (cleanPhone.isNotEmpty && ctrl.clientPhoneController.text != cleanPhone) {
         ctrl.clientPhoneController.text = cleanPhone;

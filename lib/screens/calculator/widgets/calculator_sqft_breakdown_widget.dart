@@ -27,6 +27,10 @@ class CalculatorSqftBreakdownWidget extends StatelessWidget {
     final items = ctrl.currentItems;
     if (items.isEmpty) return const SizedBox.shrink();
 
+    final bool isMetricMode = ctrl.unit.toLowerCase().contains('meter') || ctrl.unit.toLowerCase() == 'm' || ctrl.unit.toLowerCase() == 'sqm';
+    final String unitLabel = isMetricMode ? 'm²' : 'SQFT';
+    final String titleText = isMetricMode ? 'ROOM & DESIGN m² BREAKDOWN' : 'ROOM & DESIGN SQFT BREAKDOWN';
+
     final totalSqFt = ctrl.projectTotalAreaSqFt > 0 ? ctrl.projectTotalAreaSqFt : items.fold(0.0, (s, i) => s + CalculatorUtils.getNormalizedAreaSqFt(i));
 
     return Container(
@@ -43,7 +47,7 @@ class CalculatorSqftBreakdownWidget extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('ROOM & DESIGN SQFT BREAKDOWN', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.8)),
+              Text(titleText, style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.8)),
               Text('${items.length} Entries', style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold)),
             ],
           ),
@@ -91,7 +95,7 @@ class CalculatorSqftBreakdownWidget extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('${area.toStringAsFixed(2)} SQFT (${pct.toStringAsFixed(1)}%)', style: const TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.w900, fontSize: 11)),
+                        Text('${area.toStringAsFixed(2)} $unitLabel (${pct.toStringAsFixed(1)}%)', style: const TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.w900, fontSize: 11)),
                         Text('₹${CalculatorUtils.formatIndianCurrency(i.amount)}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 10)),
                       ],
                     ),
