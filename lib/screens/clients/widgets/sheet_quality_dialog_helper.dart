@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../../models/quotation.dart';
 import '../../../theme/app_theme.dart';
 import '../../../services/customer_sync_service.dart';
+import '../../../services/database_service.dart';
 import '../../calculator/brands/ceiling_board_brands.dart';
 import '../helpers/sheet_quality_database_helper.dart';
 
@@ -427,8 +429,20 @@ class SheetQualityDialogHelper {
                     isFireResistant: isFireResistant,
                   );
                   await CustomerSyncService.instance.saveQuotationToCloud(updated);
+                  if (!kIsWeb) {
+                    await DatabaseService.instance.saveFullQuotation(updated);
+                  }
                   onSaved(updated);
-                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (ctx.mounted) {
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('✓ Sheet Quality applied to ${updated.clientName} (${updated.unitNumber}) PDF!'),
+                        backgroundColor: const Color(0xFF15803D),
+                        duration: const Duration(seconds: 3),
+                      ),
+                    );
+                  }
                 },
                 child: const Text('SAVE & APPLY TO PDF', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
