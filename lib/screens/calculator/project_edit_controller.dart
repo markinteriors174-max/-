@@ -385,7 +385,6 @@ class ProjectEditController extends ChangeNotifier {
             }
           }
         }
-      }
 
         // If resolvedQuote items are empty, fetch room items from DB or Cloud
         if (resolvedQuote != null && resolvedQuote.items.isEmpty) {
