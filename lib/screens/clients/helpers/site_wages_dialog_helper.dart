@@ -691,11 +691,11 @@ class SiteWagesDialogHelper {
                                                 onPressed: () {
                                                   showPdfPreviewDialog(
                                                     ctx,
-                                                    'WORKER STATEMENT - ${w.name}',
-                                                    () => WagesPdfBuilder.generatePerWorkerPdf(
+                                                    'PCM WAGE BILL - ${w.name}',
+                                                    () => WagesPdfBuilder.generateWeeklyWagePdf(
                                                       client: client,
-                                                      workerName: w.name,
-                                                      workerEntries: workerEntries,
+                                                      saturdayDate: DateFormat('dd-MM-yyyy').format(DateTime.now()),
+                                                      items: workerEntries.isNotEmpty ? workerEntries : items,
                                                     ),
                                                   );
                                                 },
