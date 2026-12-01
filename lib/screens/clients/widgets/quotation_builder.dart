@@ -136,6 +136,23 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
       debugPrint('Quotation lookup notice: $e');
     }
 
+    // Query Cloud Firestore if matchedQuota is null or has 0 items
+    if (matchedQuota == null || matchedQuota.items.isEmpty) {
+      try {
+        final cloudQ = await CustomerSyncService.instance.getQuotationFromCloud(cleanUnit) ??
+            await CustomerSyncService.instance.getQuotationFromCloud(widget.client.unitNumber) ??
+            await CustomerSyncService.instance.getQuotationFromCloud(widget.client.id);
+        if (cloudQ != null && cloudQ.items.isNotEmpty) {
+          matchedQuota = cloudQ;
+          try {
+            await DatabaseService.instance.saveFullQuotation(cloudQ);
+          } catch (_) {}
+        }
+      } catch (e) {
+        debugPrint('Cloud quotation lookup notice in _openCalculator: $e');
+      }
+    }
+
     // Ensure room items array is fetched from database if matchedQuota has 0 items
     if (matchedQuota == null || matchedQuota.items.isEmpty) {
       try {
