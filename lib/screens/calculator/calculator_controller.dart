@@ -764,6 +764,26 @@ class CalculatorController extends ChangeNotifier {
       }
     }
 
+    activeSheetName = quotation.sheetName ?? 'Gypsum Board';
+    activeCompanyBrand = quotation.companyBrand ?? 'PCM WAYANAD';
+    activeSheetWidth = quotation.sheetWidth ?? '4 Ft';
+    activeSheetLength = quotation.sheetLength ?? '6 Ft';
+    activeSheetThickness = quotation.sheetThickness ?? '12 mm';
+    activeFireResistance = quotation.fireResistance ?? 'Class A / Non-combustible core (30–60 min fire rating)';
+    activeMoistureResistance = quotation.moistureResistance ?? '15–20% Standard (MR Green Board variant up to 85%)';
+    activeCompanyWarranty = quotation.companyWarranty ?? '10 Years Manufacturer Warranty (Indoor Conditions)';
+    activeQualitySummary = quotation.qualitySummary ?? 'Smooth seamless joint finish, thermal & acoustic insulation, crack-free ceiling finish.';
+    activeIsWaterproof = quotation.isWaterproof;
+    activeIsFireResistant = quotation.isFireResistant;
+
+    activeChannelBrand = quotation.channelBrand ?? 'Gyproc Ultra';
+    activeChannelWidth = quotation.channelWidth ?? '80 mm';
+    activeChannelLength = quotation.channelLength ?? '12 Ft (3600 mm)';
+    activeChannelThickness = quotation.channelThickness ?? '0.50 mm (26 Gauge)';
+    activeIsChannelRustProof = quotation.isChannelRustProof;
+    activeChannelAntiRustStatus = quotation.channelAntiRustStatus ?? 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)';
+    activeChannelBrandQuality = quotation.channelBrandQuality ?? 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.';
+
     updateProjectTotals();
     notifyUI();
     triggerAutoSave();
