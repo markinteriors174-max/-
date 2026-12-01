@@ -901,6 +901,7 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
         selectedTierIds: ctrl.rateTiers.where((t) => t.isSelected).map((t) => t.name).toList(),
         selectedTiersList: ctrl.rateTiers.where((t) => t.isSelected).map((t) => t.toMap()).toList(),
         manualAmount: currentQuota.manualAmount,
+        includeQualityInPdf: currentQuota.includeQualityInPdf,
       );
 
       if (context.mounted) Navigator.pop(context);

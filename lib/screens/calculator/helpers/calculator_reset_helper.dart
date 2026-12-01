@@ -199,5 +199,6 @@ class CalculatorResetHelper {
     ctrl.activeIsChannelRustProof = q.isChannelRustProof;
     ctrl.activeChannelAntiRustStatus = q.channelAntiRustStatus ?? 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)';
     ctrl.activeChannelBrandQuality = q.channelBrandQuality ?? 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.';
+    ctrl.includeQualityInPdf = q.includeQualityInPdf;
   }
 }

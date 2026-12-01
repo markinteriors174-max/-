@@ -57,7 +57,7 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
 
     return Column(
       children: [
-        QuotationHeaderWidget(unitId: _ctrl.currentQuotation!.unitNumber),
+        QuotationHeaderWidget(phoneNumber: _ctrl.currentQuotation!.clientPhone.isNotEmpty ? _ctrl.currentQuotation!.clientPhone : '9383406185'),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(25),

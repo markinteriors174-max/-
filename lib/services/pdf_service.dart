@@ -51,6 +51,7 @@ class PdfService {
     List<String>? selectedTierIds,
     double? totalSqFt,
     double manualAmount = 0,
+    bool includeQualityInPdf = true,
   }) {
     return PdfGenerationService.generateQuotation(
       clientName: clientName,
@@ -78,6 +79,7 @@ class PdfService {
       authorizedName: authorizedName,
       authorizedPhone: authorizedPhone,
       authorizedLocation: authorizedLocation,
+      includeQualityInPdf: includeQualityInPdf,
       selectedTiersList: selectedTiersList,
       rateTiers: rateTiers,
       selectedTierIds: selectedTierIds,

@@ -128,6 +128,7 @@ class CalculatorController extends ChangeNotifier {
   bool activeIsChannelRustProof = true;
   String activeChannelAntiRustStatus = 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)';
   String activeChannelBrandQuality = 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.';
+  bool includeQualityInPdf = true;
 
   // Project Progress & Signature State
   String projectStatus = 'Planning';

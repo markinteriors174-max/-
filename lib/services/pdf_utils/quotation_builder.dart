@@ -39,6 +39,7 @@ class QuotationBuilder {
     List<String>? selectedTierIds,
     double? totalSqFt,
     double manualAmount = 0,
+    bool includeQualityInPdf = true,
   }) async {
     final pdf = pw.Document();
 
