@@ -51,6 +51,39 @@ class CustomerSyncService {
 
   CustomerSyncService._init();
 
+  Future<void> syncCustomFieldToCloud(String unitNumber, String fieldName, dynamic data) async {
+    final cleanUnit = ClientService.normalizeUnitNumber(unitNumber);
+    final rawUnit = unitNumber.replaceAll('#', '').trim();
+    try {
+      final docRef = _firestore.collection('quotations').doc(cleanUnit);
+      await docRef.set({fieldName: data}, SetOptions(merge: true));
+      if (rawUnit != cleanUnit && rawUnit.isNotEmpty) {
+        final docRef2 = _firestore.collection('quotations').doc(rawUnit);
+        await docRef2.set({fieldName: data}, SetOptions(merge: true));
+      }
+    } catch (e) {
+      debugPrint('Error syncing $fieldName to Firebase: $e');
+    }
+  }
+
+  Future<dynamic> getCustomFieldFromCloud(String unitNumber, String fieldName) async {
+    final cleanUnit = ClientService.normalizeUnitNumber(unitNumber);
+    final rawUnit = unitNumber.replaceAll('#', '').trim();
+    try {
+      var doc = await _firestore.collection('quotations').doc(cleanUnit).get();
+      if (doc.exists && doc.data() != null && doc.data()!.containsKey(fieldName)) {
+        return doc.data()![fieldName];
+      }
+      doc = await _firestore.collection('quotations').doc(rawUnit).get();
+      if (doc.exists && doc.data() != null && doc.data()!.containsKey(fieldName)) {
+        return doc.data()![fieldName];
+      }
+    } catch (e) {
+      debugPrint('Error fetching $fieldName from Firebase: $e');
+    }
+    return null;
+  }
+
   // Upload photo to Firebase Firestore project_photos collection
   Future<String?> uploadProjectPhoto(Uint8List bytes, String fileName, {String? folder}) async {
     try {

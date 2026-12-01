@@ -12,6 +12,8 @@ class ActionButtonsBar extends StatelessWidget {
   final VoidCallback onOpenAttendance;
   final VoidCallback onOpenSheetQuality;
   final VoidCallback onOpenQrHistory;
+  final VoidCallback onOpenExpenses;
+  final VoidCallback onOpenRentalDays;
   final VoidCallback onDelete;
 
   const ActionButtonsBar({
@@ -26,6 +28,8 @@ class ActionButtonsBar extends StatelessWidget {
     required this.onOpenAttendance,
     required this.onOpenSheetQuality,
     required this.onOpenQrHistory,
+    required this.onOpenExpenses,
+    required this.onOpenRentalDays,
     required this.onDelete,
   });
 
@@ -102,6 +106,22 @@ class ActionButtonsBar extends StatelessWidget {
                 label: 'QR HISTORY',
                 onTap: onOpenQrHistory,
                 bgColor: const Color(0xFFD97706),
+                textColor: Colors.white,
+              ),
+              // 9. EXPENSES (Red-Circled Spot)
+              _buildActionButton(
+                icon: Icons.receipt_long,
+                label: 'EXPENSES',
+                onTap: onOpenExpenses,
+                bgColor: const Color(0xFFDC2626),
+                textColor: Colors.white,
+              ),
+              // 10. RENTAL DAYS (Green-Circled Spot)
+              _buildActionButton(
+                icon: Icons.date_range,
+                label: 'RENTAL DAYS',
+                onTap: onOpenRentalDays,
+                bgColor: const Color(0xFF16A34A),
                 textColor: Colors.white,
               ),
             ],

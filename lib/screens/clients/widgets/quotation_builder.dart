@@ -9,6 +9,8 @@ import 'financial_summary_card.dart';
 import 'action_buttons_bar.dart';
 import 'sheet_quality_dialog_helper.dart';
 import '../helpers/qr_history_dialog_helper.dart';
+import '../helpers/site_expense_dialog_helper.dart';
+import '../helpers/rental_days_dialog_helper.dart';
 import 'progress_carousel.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -606,6 +608,28 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
     );
   }
 
+  void _showExpensesDialog() {
+    SiteExpenseDialogHelper.showExpenseDialog(
+      context,
+      widget.client,
+      () {
+        setState(() {});
+        widget.onRefresh();
+      },
+    );
+  }
+
+  void _showRentalDaysDialog() {
+    RentalDaysDialogHelper.showRentalDialog(
+      context,
+      widget.client,
+      () {
+        setState(() {});
+        widget.onRefresh();
+      },
+    );
+  }
+
   void _handleLiveUpdate() async {
     showDialog(
       context: context,
@@ -768,6 +792,8 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
                 onOpenAttendance: _showAttendanceDialog,
                 onOpenSheetQuality: _showSheetQualityDialog,
                 onOpenQrHistory: _showQrHistoryDialog,
+                onOpenExpenses: _showExpensesDialog,
+                onOpenRentalDays: _showRentalDaysDialog,
                 onDelete: _deleteProfile,
               ),
             ],
