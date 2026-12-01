@@ -33,7 +33,7 @@ class SiteWageEntry {
   final String id;
   final String workerName;
   final int workerCount;
-  final String attendanceType; // 'Full' (1.0), 'Half' (0.5), 'Absent' (0.0), 'Overtime' (1.5)
+  final String attendanceType; // 'Full' (1.0), 'Half' (0.5), 'Absent' (0.0), 'Advance'
   final double daysWorked;
   final double wagePerWorker;
   final double advanceAmount;
@@ -61,9 +61,9 @@ class SiteWageEntry {
   double get netPayable => (grossWage - advanceAmount) > 0 ? (grossWage - advanceAmount) : 0.0;
 
   String get attendanceDisplayLabel {
+    if (attendanceType == 'Advance') return 'Advance Paid';
     if (attendanceType == 'Full' || daysWorked == 1.0) return '1.0 Full Day';
     if (attendanceType == 'Half' || daysWorked == 0.5) return '0.5 Half Day';
-    if (attendanceType == 'Overtime' || daysWorked == 1.5) return '1.5 OT Day';
     if (daysWorked > 0) return '${daysWorked.toStringAsFixed(1)} Days (${daysWorked} പണി)';
     return '0.0 Leave / Absent';
   }
@@ -105,6 +105,8 @@ class SiteWagesDialogHelper {
     'ജിത്തു',
     'ശിവാനന്ദ്',
   ];
+
+  static final Map<String, DateTime> _workerLastGreenTimestamp = {};
 
   static String _getKey(String unitNumber) {
     final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
@@ -316,8 +318,6 @@ class SiteWagesDialogHelper {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
-          final bool isAfter5Pm = DateTime.now().hour >= 17;
-
           final double totalGrossWages = items.fold(0.0, (sum, i) => sum + i.grossWage);
           final double totalAdvances = items.fold(0.0, (sum, i) => sum + i.advanceAmount);
           final double totalNetPayable = items.fold(0.0, (sum, i) => sum + i.netPayable);
@@ -407,14 +407,120 @@ class SiteWagesDialogHelper {
             }
           }
 
+          void unlockWorkerAdvance(RosterWorker w) async {
+            final pinCtrl = TextEditingController();
+            final workerEntries = items.where((e) => e.workerName == w.name).toList();
+            final double currentAdv = workerEntries.fold(0.0, (s, e) => s + e.advanceAmount);
+            final advCtrl = TextEditingController(text: currentAdv > 0 ? (currentAdv % 1 == 0 ? currentAdv.toInt().toString() : currentAdv.toString()) : '');
+
+            final bool? isUnlocked = await showDialog<bool>(
+              context: ctx,
+              builder: (pCtx) => AlertDialog(
+                title: Text('RECORD ADVANCE FOR ${w.name}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Recorded Advance: ₹${CalculatorUtils.formatIndianCurrency(currentAdv)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: advCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: AppStyles.inputDecoration('New Advance Amount ₹ (അഡ്വാൻസ്)'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: pinCtrl,
+                      keyboardType: TextInputType.number,
+                      obscureText: true,
+                      maxLength: 4,
+                      decoration: AppStyles.inputDecoration('Security PIN (1234)'),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(pCtx, false),
+                    child: const Text('CANCEL'),
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD97706)),
+                    icon: const Icon(Icons.check_circle, size: 16, color: Colors.white),
+                    label: const Text('SAVE ADVANCE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    onPressed: () {
+                      if (pinCtrl.text.trim() == '1234') {
+                        Navigator.pop(pCtx, true);
+                      } else {
+                        ScaffoldMessenger.of(pCtx).showSnackBar(
+                          const SnackBar(content: Text('❌ Incorrect PIN 1234. Advance edit locked!'), backgroundColor: Colors.red),
+                        );
+                        Navigator.pop(pCtx, false);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            );
+
+            if (isUnlocked == true) {
+              final newAdv = double.tryParse(advCtrl.text.trim()) ?? 0.0;
+              final rate = double.tryParse(workerRateCtrls[w.id]?.text.trim() ?? '') ?? w.dailyRate;
+
+              if (newAdv > 0) {
+                final advEntry = SiteWageEntry(
+                  id: DateTime.now().millisecondsSinceEpoch.toString(),
+                  workerName: w.name,
+                  workerCount: 1,
+                  attendanceType: 'Advance',
+                  daysWorked: 0.0,
+                  wagePerWorker: rate,
+                  advanceAmount: newAdv,
+                  overtimeExtra: 0.0,
+                  date: DateFormat('dd-MM-yyyy').format(selectedDate),
+                  dayName: getWeekdayMalayalam(selectedDate),
+                  note: 'Advance Paid',
+                );
+
+                items.add(advEntry);
+                await saveWages(client.unitNumber, items);
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  SnackBar(content: Text('✓ Advance of ₹${CalculatorUtils.formatIndianCurrency(newAdv)} recorded for ${w.name}!'), backgroundColor: const Color(0xFF15803D)),
+                );
+                setSheetState(() {});
+                onUpdated();
+              }
+            }
+          }
+
           void recordWorkerAttendance(RosterWorker w, String status) async {
             final rate = double.tryParse(workerRateCtrls[w.id]?.text.trim() ?? '') ?? w.dailyRate;
+
+            if (status == 'Full') {
+              final lastGreen = _workerLastGreenTimestamp[w.id];
+              if (lastGreen != null) {
+                final diff = DateTime.now().difference(lastGreen);
+                if (diff < const Duration(hours: 5)) {
+                  final remaining = const Duration(hours: 5) - diff;
+                  final hours = remaining.inHours;
+                  final mins = remaining.inMinutes % 60;
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    SnackBar(
+                      content: Text('⏳ 5-Hour Cooldown Active for ${w.name}! Please wait ${hours}h ${mins}m before adding Green (+1.0 പണി) again.'),
+                      backgroundColor: const Color(0xFFD97706),
+                      duration: const Duration(seconds: 3),
+                    ),
+                  );
+                  return;
+                }
+              }
+              _workerLastGreenTimestamp[w.id] = DateTime.now();
+            }
 
             double days = 0.0;
             if (status == 'Full') {
               days = 1.0;
             } else if (status == 'Half') {
-              days = isAfter5Pm ? 1.5 : 0.5;
+              days = 0.5; // Strictly Half Day (0.5 പണി)
             } else {
               days = 0.0;
             }
@@ -423,7 +529,7 @@ class SiteWagesDialogHelper {
               id: DateTime.now().millisecondsSinceEpoch.toString(),
               workerName: w.name,
               workerCount: 1,
-              attendanceType: status == 'Half' && isAfter5Pm ? 'Overtime' : status,
+              attendanceType: status,
               daysWorked: days,
               wagePerWorker: rate,
               advanceAmount: 0.0,
@@ -744,21 +850,33 @@ class SiteWagesDialogHelper {
                                           ),
                                           const SizedBox(width: 4),
 
-                                          // 2. Yellow Column: Advance ₹ Protected
+                                          // 2. Yellow Column: Advance ₹ Protected by PIN 1234
                                           Expanded(
-                                            child: Container(
-                                              padding: const EdgeInsets.all(6),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFFFFBEB),
-                                                borderRadius: BorderRadius.circular(6),
-                                                border: Border.all(color: const Color(0xFFFCD34D)),
-                                              ),
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  const Text('🟡 Adv ₹', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
-                                                  Text('₹${CalculatorUtils.formatIndianCurrency(wAdv)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
-                                                ],
+                                            child: InkWell(
+                                              onTap: () => unlockWorkerAdvance(w),
+                                              child: Container(
+                                                padding: const EdgeInsets.all(6),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFFFFFBEB),
+                                                  borderRadius: BorderRadius.circular(6),
+                                                  border: Border.all(color: const Color(0xFFFCD34D)),
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(Icons.lock, size: 12, color: Color(0xFFB45309)),
+                                                    const SizedBox(width: 4),
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                        children: [
+                                                          const Text('🟡 Adv ₹', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                                                          Text('₹${CalculatorUtils.formatIndianCurrency(wAdv)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    const Icon(Icons.edit, size: 12, color: Color(0xFFB45309)),
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -810,7 +928,7 @@ class SiteWagesDialogHelper {
                                                 color: const Color(0xFFD97706),
                                                 borderRadius: BorderRadius.circular(14),
                                               ),
-                                              child: Text(isAfter5Pm ? '🟡 OT' : '🟡 HALF', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                                              child: const Text('🟡 HALF', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
                                             ),
                                           ),
                                           const SizedBox(width: 4),
