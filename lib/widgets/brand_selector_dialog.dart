@@ -133,7 +133,7 @@ void showAddBrandDialog(
                 rates: rates,
               );
               onBrandAdded();
-              Navigator.pop(ctx);
+              if (ctx.mounted) Navigator.pop(ctx);
             }
           },
           child: const Text('SAVE BRAND'),
@@ -196,7 +196,7 @@ void showEditBrandDialog(
                 await BrandService.instance
                     .deleteBrand(currentBrandName, isChannel);
                 onBrandUpdated();
-                Navigator.pop(ctx);
+                if (ctx.mounted) Navigator.pop(ctx);
               },
             ),
         ],
@@ -309,7 +309,7 @@ void showEditBrandDialog(
               await BrandService.instance.saveBrands();
 
               onBrandUpdated();
-              Navigator.pop(ctx);
+              if (ctx.mounted) Navigator.pop(ctx);
             }
           },
           child: const Text('SAVE CHANGES'),

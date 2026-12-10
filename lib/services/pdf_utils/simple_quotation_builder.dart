@@ -76,6 +76,6 @@ class SimpleQuotationBuilder {
       balanceAmount: totalWages - advancePaid,
     );
 
-    return bytes ?? Uint8List(0);
+    return bytes;
   }
 }

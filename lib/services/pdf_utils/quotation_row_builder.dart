@@ -4,13 +4,8 @@ import 'package:intl/intl.dart';
 import '../../../models/quotation.dart';
 import 'pdf_widgets.dart';
 import '../../../utils/calculator_utils.dart';
-import '../../../utils/pcm_math_engine.dart';
 
 class QuotationRowBuilder {
-  static double _getFactor(String unit) {
-    return PcmMathEngine.getUnitConversionFactor(unit);
-  }
-
   static pw.TableRow buildRoomHeaderRow(
       String roomName,
       double roomTotal,

@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pcm_wayanad/services/pdf_utils/pdf_image_helper.dart';
+import 'package:pcm_wayanad/services/pdf_utils/pdf_rooms_summary_helper.dart';
+import 'package:pcm_wayanad/services/pdf_utils/pdf_text_helper.dart';
 import 'package:pcm_wayanad/services/pdf_utils/quotation_builder.dart';
 import 'package:pcm_wayanad/models/quotation.dart';
 
@@ -279,5 +283,147 @@ void main() {
     final pageMatches = RegExp(r'/Type\s*/Page\b').allMatches(pdfStr).length;
     debugPrint('PDF with Selected Tiers Page count: $pageMatches');
     expect(pageMatches, equals(2));
+  });
+
+  test('PDF renders Malayalam Location without missing-glyph warnings and strips Malayalam from Anti-Rust spec', () async {
+    final fonts = await PdfImageHelper.loadFonts();
+    expect(fonts.hasMalayalam, isTrue);
+
+    final cleanedAntiRust = PdfTextHelper.cleanEnglishSpec(
+      'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      fallback: 'Rust-Proof — Heavy Galvanized Zinc Coating',
+      fonts: fonts,
+    );
+    expect(cleanedAntiRust, equals('Rust-Proof — Heavy Galvanized Zinc Coating'));
+
+    final List<String> missingGlyphLogs = [];
+    final items = [
+      QuotationItem(
+        roomName: 'Living Room',
+        ceilingType: 'Gypsum Board',
+        unit: 'Meter',
+        length: 3.0,
+        width: 3.0,
+        height: 3.0,
+        quantity: 1,
+        area: 96.88,
+        rate: 105.0,
+        amount: 10172.40,
+      ),
+    ];
+
+    final bytes = await runZoned(
+      () => QuotationBuilder.generate(
+        clientName: 'Akhil T, V',
+        clientLocation: 'കൽപ്പറ്റ, വയനാട്',
+        clientPhone: '+91 93834 06185',
+        unitNumber: '20261207-0001',
+        items: items,
+        materials: [],
+        payments: [],
+        totalAmount: 10172.40,
+        paidAmount: 0.0,
+        balanceAmount: 10172.40,
+        channelAntiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      ),
+      zoneSpecification: ZoneSpecification(
+        print: (self, parent, zone, line) {
+          if (line.contains('Unable to find a font to draw')) {
+            missingGlyphLogs.add(line);
+          }
+          parent.print(zone, line);
+        },
+      ),
+    );
+
+    expect(missingGlyphLogs, isEmpty);
+    expect(bytes.length, greaterThan(0));
+    final pdfStr = String.fromCharCodes(bytes);
+    expect(pdfStr.contains('NotoSansMalayalam'), isTrue);
+    expect(RegExp(r'/Type\s*/Page\b').allMatches(pdfStr).length, equals(2));
+  });
+
+  test('PdfRoomsSummaryHelper counts Plain, Cove, Center designs and totals accurately', () async {
+    final items = [
+      QuotationItem(
+        roomName: 'Living Room',
+        ceilingType: 'Gypsum Board',
+        designName: 'Plain Ceiling',
+        unit: 'Meter',
+        length: 4,
+        width: 3,
+        height: 0,
+        quantity: 1,
+        area: 12.0,
+        rate: 105.0,
+        amount: 13562.64,
+      ),
+      QuotationItem(
+        roomName: 'Living Room',
+        ceilingType: 'Gypsum Board',
+        designName: 'Cove Light',
+        hasCove: true,
+        unit: 'Meter',
+        length: 10,
+        width: 0.5,
+        height: 0,
+        quantity: 1,
+        area: 5.0,
+        rate: 105.0,
+        amount: 5651.10,
+      ),
+      QuotationItem(
+        roomName: 'Bedroom',
+        ceilingType: 'Gypsum Board',
+        designName: 'Square Design',
+        hasCentralDesign: true,
+        unit: 'Meter',
+        length: 2,
+        width: 2,
+        height: 0,
+        quantity: 1,
+        area: 4.0,
+        rate: 105.0,
+        amount: 4520.88,
+      ),
+      QuotationItem(
+        roomName: 'Hall',
+        ceilingType: 'Gypsum Board',
+        designName: 'Round Design',
+        hasCentralDesign: true,
+        unit: 'Meter',
+        length: 1.5,
+        width: 1.5,
+        height: 0,
+        quantity: 1,
+        area: 2.25,
+        rate: 105.0,
+        amount: 2543.00,
+      ),
+    ];
+
+    final summary = PdfRoomsSummaryHelper.summarize(items);
+    expect(summary.totalRooms, equals(4));
+    expect(summary.plainCount, equals(1));
+    expect(summary.coveCount, equals(1));
+    expect(summary.centerCount, equals(2));
+    expect(summary.totalAmount, closeTo(26277.62, 0.01));
+
+    final bytes = await QuotationBuilder.generate(
+      clientName: 'Akhil T, V',
+      clientLocation: 'Kalpetta, Wayanad',
+      clientPhone: '+91 93834 06185',
+      unitNumber: '20261210-0002',
+      items: items,
+      materials: [],
+      payments: [],
+      totalAmount: summary.totalAmount,
+      paidAmount: 0.0,
+      balanceAmount: summary.totalAmount,
+    );
+
+    expect(bytes.length, greaterThan(0));
+    final pdfStr = String.fromCharCodes(bytes);
+    expect(RegExp(r'/Type\s*/Page\b').allMatches(pdfStr).length, equals(2));
   });
 }

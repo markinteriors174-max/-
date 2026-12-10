@@ -388,7 +388,7 @@ class ProjectEditController extends ChangeNotifier {
         }
 
         // If resolvedQuote items are empty, fetch room items from DB or Cloud
-        if (resolvedQuote != null && resolvedQuote.items.isEmpty) {
+        if (resolvedQuote.items.isEmpty) {
           final savedItems = await DatabaseService.instance.getQuotationItems(
             cleanScannedUnit,
             altUnit: scannedId,
@@ -408,7 +408,7 @@ class ProjectEditController extends ChangeNotifier {
         }
 
         // Show clear notification if no record is found
-        if (resolvedQuote == null || (resolvedQuote.items.isEmpty && matchedClient == null)) {
+        if (resolvedQuote.items.isEmpty && matchedClient == null) {
           if (context.mounted) {
             Navigator.pop(context); // Close loading dialog
             ScaffoldMessenger.of(context).showSnackBar(
@@ -422,11 +422,9 @@ class ProjectEditController extends ChangeNotifier {
           return;
         }
 
-        if (resolvedQuote != null) {
-          try {
-            await SheetQualityStorageHelper.saveQualitySpec(resolvedQuote);
-          } catch (_) {}
-        }
+        try {
+          await SheetQualityStorageHelper.saveQualitySpec(resolvedQuote);
+        } catch (_) {}
 
         if (context.mounted) {
           Navigator.pop(context); // Close loading dialog

@@ -37,20 +37,18 @@ class QrHistoryDialogHelper {
           await DatabaseService.instance.getQuotationByProjectIdOrUnit(client.unitNumber) ??
           await CustomerSyncService.instance.getQuotationFromCloud(client.unitNumber);
 
-      if (fallback == null) {
-        fallback = Quotation(
-          unitNumber: client.unitNumber.isNotEmpty ? client.unitNumber : '# PCM-DRAFT',
-          clientName: client.clientName,
-          clientPhone: client.phoneNumber,
-          clientLocation: client.siteLocation,
-          date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
-          totalAmount: client.totalContractAmount,
-          paidAmount: client.advanceReceived,
-          balanceAmount: client.balanceDue,
-          manualAmount: client.totalContractAmount,
-          items: const [],
-        );
-      }
+      fallback ??= Quotation(
+        unitNumber: client.unitNumber.isNotEmpty ? client.unitNumber : '# PCM-DRAFT',
+        clientName: client.clientName,
+        clientPhone: client.phoneNumber,
+        clientLocation: client.siteLocation,
+        date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
+        totalAmount: client.totalContractAmount,
+        paidAmount: client.advanceReceived,
+        balanceAmount: client.balanceDue,
+        manualAmount: client.totalContractAmount,
+        items: const [],
+      );
 
       try {
         final id = await DatabaseService.instance.saveFullQuotation(fallback);

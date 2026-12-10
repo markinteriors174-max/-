@@ -7,14 +7,21 @@ class LoadedFonts {
   final pw.Font regular;
   final pw.Font bold;
   final pw.Font malayalam;
+  final pw.Font malayalamBold;
   final pw.Font emoji;
+  final bool hasMalayalam;
 
   LoadedFonts({
     required this.regular,
     required this.bold,
     required this.malayalam,
+    required this.malayalamBold,
     required this.emoji,
+    required this.hasMalayalam,
   });
+
+  List<pw.Font> get regularFallback => [malayalam, malayalamBold, emoji];
+  List<pw.Font> get boldFallback => [malayalamBold, malayalam, emoji];
 }
 
 class RoomColorSpec {
@@ -32,38 +39,70 @@ class RoomColorSpec {
 }
 
 class PdfImageHelper {
-  static Future<LoadedFonts> loadFonts() async {
+  static Future<pw.Font?> _loadTtf(String assetPath) async {
     try {
-      final regular = await PdfGoogleFonts.notoSansRegular().timeout(const Duration(seconds: 3));
-      final bold = await PdfGoogleFonts.notoSansBold().timeout(const Duration(seconds: 3));
-      pw.Font malayalam;
-      try {
-        malayalam = await PdfGoogleFonts.notoSansMalayalamRegular().timeout(const Duration(seconds: 3));
-      } catch (_) {
-        malayalam = regular;
-      }
-      pw.Font emoji;
-      try {
-        emoji = await PdfGoogleFonts.notoColorEmoji().timeout(const Duration(seconds: 3));
-      } catch (_) {
-        emoji = regular;
-      }
-      return LoadedFonts(regular: regular, bold: bold, malayalam: malayalam, emoji: emoji);
+      final data = await rootBundle.load(assetPath);
+      if (data.lengthInBytes > 0) return pw.Font.ttf(data);
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<pw.Font> _resolveFont(
+    String assetPath,
+    Future<pw.Font> Function() networkLoader,
+    pw.Font fallback,
+  ) async {
+    final bundled = await _loadTtf(assetPath);
+    if (bundled != null) return bundled;
+    try {
+      return await networkLoader().timeout(const Duration(seconds: 3));
     } catch (_) {
-      final helvetica = pw.Font.helvetica();
-      final helveticaBold = pw.Font.helveticaBold();
-      return LoadedFonts(regular: helvetica, bold: helveticaBold, malayalam: helvetica, emoji: helvetica);
+      return fallback;
     }
   }
 
-  static Future<pw.MemoryImage?> loadLogo() async {
+  static Future<LoadedFonts> loadFonts() async {
+    final regular = await _resolveFont(
+      'assets/fonts/NotoSans-Regular.ttf',
+      PdfGoogleFonts.notoSansRegular,
+      pw.Font.helvetica(),
+    );
+    final bold = await _resolveFont(
+      'assets/fonts/NotoSans-Bold.ttf',
+      PdfGoogleFonts.notoSansBold,
+      pw.Font.helveticaBold(),
+    );
+
+    final bundledMl = await _loadTtf('assets/fonts/NotoSansMalayalam-Regular.ttf');
+    pw.Font? resolvedMl = bundledMl;
+    resolvedMl ??= await _tryNetworkFont(PdfGoogleFonts.notoSansMalayalamRegular);
+    final hasMalayalam = resolvedMl != null;
+
+    final malayalam = resolvedMl ?? regular;
+    final malayalamBold = (await _loadTtf('assets/fonts/NotoSansMalayalam-Bold.ttf')) ??
+        await _tryNetworkFont(PdfGoogleFonts.notoSansMalayalamBold) ??
+        malayalam;
+    final emoji = regular;
+
+    return LoadedFonts(
+      regular: regular,
+      bold: bold,
+      malayalam: malayalam,
+      malayalamBold: malayalamBold,
+      emoji: emoji,
+      hasMalayalam: hasMalayalam,
+    );
+  }
+
+  static Future<pw.Font?> _tryNetworkFont(Future<pw.Font> Function() loader) async {
     try {
-      final bytes = await rootBundle.load('assets/images/logo.png');
-      return pw.MemoryImage(bytes.buffer.asUint8List());
+      return await loader().timeout(const Duration(seconds: 3));
     } catch (_) {
       return null;
     }
   }
+
+  static Future<pw.MemoryImage?> loadLogo() => loadAssetImage('assets/images/logo.png');
 
   static Future<pw.MemoryImage?> loadAssetImage(String path) async {
     try {

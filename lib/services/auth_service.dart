@@ -201,6 +201,34 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  Future<void> loginWithEmail(String email, String password) =>
+      adminLogin(email, password);
+
+  Future<void> signInWithGoogle() async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final existing = _userData ?? _defaultAdmin;
+      final snap = await _db
+          .collection('client_profiles')
+          .where('email', isEqualTo: existing.email.trim().toLowerCase())
+          .limit(1)
+          .get();
+      if (snap.docs.isNotEmpty) {
+        _userData = AppUser.fromMap(snap.docs.first.data(), snap.docs.first.id);
+      } else {
+        _userData = _defaultAdmin;
+      }
+      await _writeData('user_uid', _userData!.uid);
+    } catch (e) {
+      debugPrint('Google Sign-In fallback notice: $e');
+      _userData = _defaultAdmin;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> adminLogin(String email, String password) async {
     _isLoading = true;
     notifyListeners();

@@ -121,7 +121,7 @@ class Quotation {
     this.channelLength = '12 Ft (3600 mm)',
     this.channelThickness = '0.50 mm (26 Gauge)',
     this.isChannelRustProof = true,
-    this.channelAntiRustStatus = 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+    this.channelAntiRustStatus = 'Rust-Proof — Heavy Galvanized Zinc Coating',
     this.channelBrandQuality = 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.',
   });
 
@@ -389,7 +389,7 @@ class Quotation {
       channelLength: map['channelLength'] ?? map['channel_length'] ?? '12 Ft (3600 mm)',
       channelThickness: map['channelThickness'] ?? map['channel_thickness'] ?? '0.50 mm (26 Gauge)',
       isChannelRustProof: map['isChannelRustProof'] != 0 && map['isChannelRustProof'] != false,
-      channelAntiRustStatus: map['channelAntiRustStatus'] ?? map['channel_anti_rust_status'] ?? 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      channelAntiRustStatus: map['channelAntiRustStatus'] ?? map['channel_anti_rust_status'] ?? 'Rust-Proof — Heavy Galvanized Zinc Coating',
       channelBrandQuality: map['channelBrandQuality'] ?? map['channel_brand_quality'] ?? 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.',
       items: items,
       materials: materials,

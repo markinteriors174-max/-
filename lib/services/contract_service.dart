@@ -37,7 +37,7 @@ class ContractService {
       originalAmount: quotation.originalAmount,
     );
 
-    if (pdfBytes == null) {
+    if (pdfBytes.isEmpty) {
       debugPrint('[ContractService] PDF generation failed');
       return null;
     }

@@ -543,7 +543,7 @@ class _AdminSiteAdsCardState extends State<AdminSiteAdsCard> {
                         const Spacer(),
                         Switch(
                           value: isActive,
-                          activeColor: AppColors.resultGreen,
+                          activeThumbColor: AppColors.resultGreen,
                           onChanged: (val) => setDialogState(() => isActive = val),
                         ),
                       ],
@@ -600,8 +600,8 @@ class _AdminSiteAdsCardState extends State<AdminSiteAdsCard> {
                     await PromoBannerService.instance.addBanner(newBanner);
                   }
 
+                  if (ctx.mounted) Navigator.pop(ctx);
                   if (mounted) {
-                    Navigator.pop(ctx);
                     await _loadBanners();
                     await _handleSyncToPortal();
                   }
@@ -962,7 +962,7 @@ class _AdminSiteAdsCardState extends State<AdminSiteAdsCard> {
                                 // Active Switch
                                 Switch(
                                   value: banner.isActive,
-                                  activeColor: AppColors.resultGreen,
+                                  activeThumbColor: AppColors.resultGreen,
                                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                   onChanged: (val) async {
                                     final updated = banner.copyWith(isActive: val);

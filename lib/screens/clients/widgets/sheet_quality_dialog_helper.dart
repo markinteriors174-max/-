@@ -221,25 +221,26 @@ class SheetQualityDialogHelper {
       });
     }
 
-    final List<String> allSheetNames = [
+    final List<String> allSheetNames = {
       ...CeilingBoardBrands.ceilingBoardMap.keys.where((k) => k != 'Other'),
       ..._customSheetNames,
-    ].toSet().toList();
+    }.toList();
 
-    final List<String> allBrandNames = [
+    final List<String> allBrandNames = {
       'PCM WAYANAD',
       'Premium Ceiling Masters',
       ...CeilingBoardBrands.brands,
       ..._customBrandNames,
-    ].toSet().toList();
+    }.toList();
 
-    final List<String> allChannelBrands = [
+    final List<String> allChannelBrands = {
       'PCM WAYANAD',
       'Premium Ceiling Masters',
       ...ChannelBrands.brands,
       ..._customChannelBrands,
-    ].toSet().toList();
+    }.toList();
 
+    if (!context.mounted) return;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(

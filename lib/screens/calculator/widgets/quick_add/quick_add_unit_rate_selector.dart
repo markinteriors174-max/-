@@ -35,7 +35,7 @@ class QuickAddUnitRateSelector extends StatelessWidget {
           flex: 2,
           child: DropdownButtonFormField<String>(
             isExpanded: true,
-            value: resolvedUnit,
+            initialValue: resolvedUnit,
             decoration: AppStyles.inputDecoration('UNIT').copyWith(
               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
               fillColor: Colors.white,

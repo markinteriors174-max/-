@@ -653,7 +653,7 @@ class _MaterialListScreenState extends State<MaterialListScreen> with AutomaticK
       contractorPhone: contractorPhone,
     );
     
-    if (pdfBytes != null) {
+    if (pdfBytes.isNotEmpty) {
       await PdfService.previewPdf(pdfBytes, 'material_dispatch_list.pdf');
     } else {
       if (mounted) {

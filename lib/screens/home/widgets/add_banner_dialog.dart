@@ -53,7 +53,7 @@ class _AddBannerDialogState extends State<AddBannerDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField<String>(
-              value: _mediaType,
+              initialValue: _mediaType,
               style: const TextStyle(color: Colors.black87),
               items: const [
                 DropdownMenuItem(value: 'image', child: Text('Photo Banner')),

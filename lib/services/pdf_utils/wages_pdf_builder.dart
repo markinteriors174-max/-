@@ -4,6 +4,8 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../../models/client_model.dart';
 import '../../../utils/calculator_utils.dart';
 import '../../screens/clients/helpers/site_wages_dialog_helper.dart';
+import 'pdf_image_helper.dart';
+import 'pdf_text_helper.dart';
 
 class WagesPdfBuilder {
   static Future<Uint8List> generateWeeklyWagePdf({
@@ -12,7 +14,8 @@ class WagesPdfBuilder {
     required List<SiteWageEntry> items,
     double availableCash = 0.0,
   }) async {
-    final pdf = pw.Document();
+    final fonts = await PdfImageHelper.loadFonts();
+    final pdf = pw.Document(theme: PdfTextHelper.buildTheme(fonts));
 
     final double totalGross = items.fold(0.0, (s, i) => s + i.grossWage);
     final double totalAdv = items.fold(0.0, (s, i) => s + i.advanceAmount);
@@ -143,7 +146,7 @@ class WagesPdfBuilder {
                         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                         children: [
                           pw.Text('Amount Paid to Workers (കൊടുത്ത തുക):', style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.green900)),
-                          pw.Text('Rs.${CalculatorUtils.formatIndianCurrency(totalNet)}', style: pw.TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: PdfColors.green900)),
+                          pw.Text('Rs.${CalculatorUtils.formatIndianCurrency(totalNet)}', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
                         ],
                       ),
                       pw.SizedBox(height: 3),

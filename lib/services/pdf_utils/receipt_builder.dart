@@ -2,10 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../../../utils/platform_utils.dart';
+import 'pdf_image_helper.dart';
+import 'pdf_text_helper.dart';
 
 class ReceiptBuilder {
   static Future<Uint8List?> generate({
@@ -19,16 +20,10 @@ class ReceiptBuilder {
     double? balanceRemaining,
   }) async {
     try {
-      final pdf = pw.Document();
-      pw.Font regular;
-      pw.Font bold;
-      try {
-        regular = await PdfGoogleFonts.notoSansRegular().timeout(const Duration(seconds: 3));
-        bold = await PdfGoogleFonts.notoSansBold().timeout(const Duration(seconds: 3));
-      } catch (_) {
-        regular = pw.Font.helvetica();
-        bold = pw.Font.helveticaBold();
-      }
+      final fonts = await PdfImageHelper.loadFonts();
+      final pdf = pw.Document(theme: PdfTextHelper.buildTheme(fonts));
+      final regular = fonts.regular;
+      final bold = fonts.bold;
       
       pw.MemoryImage? logo;
       try {

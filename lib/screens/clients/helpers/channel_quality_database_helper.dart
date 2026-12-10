@@ -26,7 +26,7 @@ class ChannelQualityDatabaseHelper {
       length: '12 Ft (3600 mm)',
       thickness: '0.50 mm (26 Gauge)',
       isRustProof: true,
-      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating',
       brandQualitySummary: 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.',
     ),
     'Jindal': ChannelQualitySpec(
@@ -35,7 +35,7 @@ class ChannelQualityDatabaseHelper {
       length: '12 Ft (3600 mm)',
       thickness: '0.50 mm (26 Gauge)',
       isRustProof: true,
-      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating',
       brandQualitySummary: 'Jindal heavy-galvanized anti-rust steel framing for maximum structural stability and humidity protection.',
     ),
     'Two Steel': ChannelQualitySpec(
@@ -44,7 +44,7 @@ class ChannelQualityDatabaseHelper {
       length: '12 Ft (3600 mm)',
       thickness: '0.45 mm (28 Gauge)',
       isRustProof: true,
-      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating',
       brandQualitySummary: 'Two Steel precision GI section for heavy-duty ceiling framework and level support.',
     ),
     'JK': ChannelQualitySpec(
@@ -53,7 +53,7 @@ class ChannelQualityDatabaseHelper {
       length: '12 Ft (3600 mm)',
       thickness: '0.50 mm (26 Gauge)',
       isRustProof: true,
-      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating',
       brandQualitySummary: 'JK galvanized steel channel engineered for anti-sagging structural framing.',
     ),
     'Expert': ChannelQualitySpec(
@@ -62,7 +62,7 @@ class ChannelQualityDatabaseHelper {
       length: '12 Ft (3600 mm)',
       thickness: '0.45 mm (28 Gauge)',
       isRustProof: true,
-      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating',
       brandQualitySummary: 'Expert premium GI ceiling framing for durable, rust-resistant ceiling framework.',
     ),
     'PCM WAYANAD': ChannelQualitySpec(
@@ -71,7 +71,7 @@ class ChannelQualityDatabaseHelper {
       length: '12 Ft (3600 mm)',
       thickness: '0.55 mm (24 Gauge)',
       isRustProof: true,
-      antiRustStatus: 'Rust-Proof — Premium Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      antiRustStatus: 'Rust-Proof — Premium Heavy Galvanized Zinc Coating',
       brandQualitySummary: 'Certified PCM WAYANAD heavy-duty galvanized GI framing with 10-Year Structural Level & Rust-Proof Guarantee.',
     ),
     'Premium Ceiling Masters': ChannelQualitySpec(
@@ -80,7 +80,7 @@ class ChannelQualityDatabaseHelper {
       length: '12 Ft (3600 mm)',
       thickness: '0.55 mm (24 Gauge)',
       isRustProof: true,
-      antiRustStatus: 'Rust-Proof — Premium Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      antiRustStatus: 'Rust-Proof — Premium Heavy Galvanized Zinc Coating',
       brandQualitySummary: 'PCM Certified High-Load Anti-Rust GI Framework for flawless architectural finish.',
     ),
   };
@@ -98,7 +98,7 @@ class ChannelQualityDatabaseHelper {
       length: '12 Ft (3600 mm)',
       thickness: '0.50 mm (26 Gauge)',
       isRustProof: true,
-      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)',
+      antiRustStatus: 'Rust-Proof — Heavy Galvanized Zinc Coating',
       brandQualitySummary: '$rawBrand high-tensile galvanized steel, zero bending/sagging, anti-rust zinc coating, long-life ceiling framing support.',
     );
   }

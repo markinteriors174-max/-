@@ -33,7 +33,6 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
   String _girthUnit = 'Meter';  // 'Meter', 'Feet', 'CM', 'Inches'
   String _archType = 'Corner (90°)'; // 'Corner (90°)', 'Semi Arch (180°)', 'Full Ring (360°)'
 
-  bool _isUpdatingProgrammatically = false;
   double _userEnteredWidth = 0.0;
 
   @override

@@ -109,7 +109,7 @@ class _PromoBannerCarouselWidgetState extends State<PromoBannerCarouselWidget> {
                     const Spacer(),
                     Switch(
                       value: isActive,
-                      activeColor: const Color(0xFF38BDF8),
+                      activeThumbColor: const Color(0xFF38BDF8),
                       onChanged: (val) => setDialogState(() => isActive = val),
                     ),
                   ],
@@ -149,8 +149,8 @@ class _PromoBannerCarouselWidgetState extends State<PromoBannerCarouselWidget> {
                   } else {
                     await PromoBannerService.instance.addBanner(newBanner);
                   }
+                  if (ctx.mounted) Navigator.pop(ctx);
                   if (mounted) {
-                    Navigator.pop(ctx);
                     await _loadBanners();
                     if (widget.onBannersUpdated != null) widget.onBannersUpdated!();
                   }

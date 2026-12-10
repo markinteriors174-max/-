@@ -6,6 +6,8 @@ import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../../../utils/platform_utils.dart';
+import 'pdf_image_helper.dart';
+import 'pdf_text_helper.dart';
 
 class LetterPadBuilder {
   static Future<String?> generate({
@@ -14,16 +16,10 @@ class LetterPadBuilder {
     required String content,
   }) async {
     try {
-      final pdf = pw.Document();
-      pw.Font regular;
-      pw.Font bold;
-      try {
-        regular = await PdfGoogleFonts.notoSansRegular().timeout(const Duration(seconds: 3));
-        bold = await PdfGoogleFonts.notoSansBold().timeout(const Duration(seconds: 3));
-      } catch (_) {
-        regular = pw.Font.helvetica();
-        bold = pw.Font.helveticaBold();
-      }
+      final fonts = await PdfImageHelper.loadFonts();
+      final pdf = pw.Document(theme: PdfTextHelper.buildTheme(fonts));
+      final regular = fonts.regular;
+      final bold = fonts.bold;
       
       pw.MemoryImage? logo;
       try {

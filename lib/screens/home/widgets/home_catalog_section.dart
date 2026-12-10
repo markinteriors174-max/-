@@ -434,7 +434,7 @@ class _HomeCatalogSectionState extends State<HomeCatalogSection> {
                         const Spacer(),
                         Switch(
                           value: isAvailable,
-                          activeColor: AppColors.resultGreen,
+                          activeThumbColor: AppColors.resultGreen,
                           onChanged: (val) => setDialogState(() => isAvailable = val),
                         ),
                       ],
@@ -495,8 +495,8 @@ class _HomeCatalogSectionState extends State<HomeCatalogSection> {
                     await CatalogService.instance.addItem(newItem);
                   }
 
+                  if (ctx.mounted) Navigator.pop(ctx);
                   if (mounted) {
-                    Navigator.pop(ctx);
                     await _loadCatalog();
                     await _handleSyncToPortal();
                   }

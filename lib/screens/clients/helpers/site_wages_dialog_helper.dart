@@ -1,122 +1,21 @@
-import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../models/client_model.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/calculator_utils.dart';
-import '../../../services/customer_sync_service.dart';
 import '../../../services/pdf_utils/wages_pdf_builder.dart';
+import 'wages/wages_models.dart';
+import 'wages/wages_storage_helper.dart';
+import 'wages/wages_pin_helper.dart';
+import 'wages/wages_edit_dialogs.dart';
+import 'wages/wages_cooldown_helper.dart';
 
-class RosterWorker {
-  final String id;
-  final String name;
-  final double dailyRate;
-
-  RosterWorker({
-    required this.id,
-    required this.name,
-    required this.dailyRate,
-  });
-
-  Map<String, dynamic> toMap() => {'id': id, 'name': name, 'dailyRate': dailyRate};
-  factory RosterWorker.fromMap(Map<String, dynamic> map) => RosterWorker(
-        id: map['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
-        name: map['name'] ?? '',
-        dailyRate: (map['dailyRate'] as num?)?.toDouble() ?? 1000.0,
-      );
-}
-
-class SiteWageEntry {
-  final String id;
-  final String workerName;
-  final int workerCount;
-  final String attendanceType; // 'Full' (1.0), 'Half' (0.5), 'Absent' (0.0), 'Advance'
-  final double daysWorked;
-  final double wagePerWorker;
-  final double advanceAmount;
-  final double overtimeExtra;
-  final String date;
-  final String dayName;
-  final String note;
-
-  SiteWageEntry({
-    required this.id,
-    required this.workerName,
-    required this.workerCount,
-    this.attendanceType = 'Full',
-    this.daysWorked = 1.0,
-    required this.wagePerWorker,
-    this.advanceAmount = 0.0,
-    this.overtimeExtra = 0.0,
-    required this.date,
-    this.dayName = '',
-    this.note = '',
-  });
-
-  double get grossWage => (workerCount * daysWorked * wagePerWorker) + overtimeExtra;
-  double get totalWage => grossWage;
-  double get netPayable => (grossWage - advanceAmount) > 0 ? (grossWage - advanceAmount) : 0.0;
-
-  String get attendanceDisplayLabel {
-    if (attendanceType == 'Advance') return 'Advance Paid';
-    if (attendanceType == 'Full' || daysWorked == 1.0) return '1.0 Full Day';
-    if (attendanceType == 'Half' || daysWorked == 0.5) return '0.5 Half Day';
-    if (daysWorked > 0) return '${daysWorked.toStringAsFixed(1)} Days (${daysWorked} പണി)';
-    return '0.0 Leave / Absent';
-  }
-
-  Map<String, dynamic> toMap() => {
-        'id': id,
-        'workerName': workerName,
-        'workerCount': workerCount,
-        'attendanceType': attendanceType,
-        'daysWorked': daysWorked,
-        'wagePerWorker': wagePerWorker,
-        'advanceAmount': advanceAmount,
-        'overtimeExtra': overtimeExtra,
-        'date': date,
-        'dayName': dayName,
-        'note': note,
-      };
-
-  factory SiteWageEntry.fromMap(Map<String, dynamic> map) => SiteWageEntry(
-        id: map['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
-        workerName: map['workerName'] ?? 'Worker / Team',
-        workerCount: (map['workerCount'] as num?)?.toInt() ?? 1,
-        attendanceType: map['attendanceType'] ?? 'Full',
-        daysWorked: (map['daysWorked'] as num?)?.toDouble() ?? 1.0,
-        wagePerWorker: (map['wagePerWorker'] as num?)?.toDouble() ?? 0.0,
-        advanceAmount: (map['advanceAmount'] as num?)?.toDouble() ?? 0.0,
-        overtimeExtra: (map['overtimeExtra'] as num?)?.toDouble() ?? 0.0,
-        date: map['date'] ?? '',
-        dayName: map['dayName'] ?? '',
-        note: map['note'] ?? '',
-      );
-}
+export 'wages/wages_models.dart';
 
 class SiteWagesDialogHelper {
-  static const List<String> defaultTeamWorkers = [
-    'രാജീവൻ',
-    'മാധു',
-    'ഗോകുൽ',
-    'ജിത്തു',
-    'ശിവാനന്ദ്',
-  ];
-
-  static final Map<String, DateTime> _workerLastGreenTimestamp = {};
-
-  static String _getKey(String unitNumber) {
-    final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
-    return 'pcm_site_wages_$clean';
-  }
-
-  static String _getRosterKey(String unitNumber) {
-    final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
-    return 'pcm_site_roster_$clean';
-  }
+  static const List<String> defaultTeamWorkers = WagesStorageHelper.defaultTeamWorkers;
 
   static String getWeekdayMalayalam(DateTime d) {
     const daysEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -138,118 +37,29 @@ class SiteWagesDialogHelper {
     return 'Current Week';
   }
 
-  static Future<double> loadAvailableCash(String unitNumber, String satKey) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
-      final val = prefs.getDouble('pcm_avail_cash_${clean}_$satKey');
-      if (val != null) return val;
-      final cloudVal = await CustomerSyncService.instance.getCustomFieldFromCloud(unitNumber, 'availCash_$satKey');
-      if (cloudVal != null && cloudVal is num) return cloudVal.toDouble();
-    } catch (_) {}
-    return 0.0;
-  }
+  static Future<double> loadAvailableCash(String unitNumber, String satKey) =>
+      WagesStorageHelper.loadAvailableCash(unitNumber, satKey);
 
-  static Future<void> saveAvailableCash(String unitNumber, String satKey, double amount) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
-      await prefs.setDouble('pcm_avail_cash_${clean}_$satKey', amount);
-      CustomerSyncService.instance.syncCustomFieldToCloud(unitNumber, 'availCash_$satKey', amount).catchError((_) {});
-    } catch (_) {}
-  }
+  static Future<void> saveAvailableCash(String unitNumber, String satKey, double amount) =>
+      WagesStorageHelper.saveAvailableCash(unitNumber, satKey, amount);
 
-  static Future<double> loadCarriedDebt(String unitNumber, String workerName) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
-      final val = prefs.getDouble('pcm_carried_debt_${clean}_$workerName');
-      if (val != null) return val;
-      final cloudVal = await CustomerSyncService.instance.getCustomFieldFromCloud(unitNumber, 'carriedDebt_$workerName');
-      if (cloudVal != null && cloudVal is num) return cloudVal.toDouble();
-    } catch (_) {}
-    return 0.0;
-  }
+  static Future<double> loadCarriedDebt(String unitNumber, String workerName) =>
+      WagesStorageHelper.loadCarriedDebt(unitNumber, workerName);
 
-  static Future<void> saveCarriedDebt(String unitNumber, String workerName, double amount) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final clean = unitNumber.replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '').toUpperCase();
-      await prefs.setDouble('pcm_carried_debt_${clean}_$workerName', amount);
-      CustomerSyncService.instance.syncCustomFieldToCloud(unitNumber, 'carriedDebt_$workerName', amount).catchError((_) {});
-    } catch (_) {}
-  }
+  static Future<void> saveCarriedDebt(String unitNumber, String workerName, double amount) =>
+      WagesStorageHelper.saveCarriedDebt(unitNumber, workerName, amount);
 
-  static Future<List<RosterWorker>> loadRoster(String unitNumber) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_getRosterKey(unitNumber));
-      if (raw != null && raw.isNotEmpty) {
-        final List<dynamic> list = jsonDecode(raw);
-        return list.map((e) => RosterWorker.fromMap(Map<String, dynamic>.from(e))).toList();
-      }
-      final cloudData = await CustomerSyncService.instance.getCustomFieldFromCloud(unitNumber, 'siteWorkerRoster');
-      if (cloudData != null && cloudData is List) {
-        return cloudData.map((e) => RosterWorker.fromMap(Map<String, dynamic>.from(e))).toList();
-      }
-    } catch (_) {}
+  static Future<List<RosterWorker>> loadRoster(String unitNumber) =>
+      WagesStorageHelper.loadRoster(unitNumber);
 
-    // Default Roster Preset
-    return defaultTeamWorkers.asMap().entries.map((e) {
-      return RosterWorker(
-        id: (e.key + 1).toString(),
-        name: e.value,
-        dailyRate: 1000.0,
-      );
-    }).toList();
-  }
+  static Future<void> saveRoster(String unitNumber, List<RosterWorker> roster) =>
+      WagesStorageHelper.saveRoster(unitNumber, roster);
 
-  static Future<void> saveRoster(String unitNumber, List<RosterWorker> roster) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = jsonEncode(roster.map((r) => r.toMap()).toList());
-      await prefs.setString(_getRosterKey(unitNumber), raw);
-      CustomerSyncService.instance.syncCustomFieldToCloud(
-        unitNumber,
-        'siteWorkerRoster',
-        roster.map((r) => r.toMap()).toList(),
-      ).catchError((_) {});
-    } catch (_) {}
-  }
+  static Future<List<SiteWageEntry>> loadWages(String unitNumber) =>
+      WagesStorageHelper.loadWages(unitNumber);
 
-  static Future<List<SiteWageEntry>> loadWages(String unitNumber) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_getKey(unitNumber));
-      if (raw != null && raw.isNotEmpty) {
-        final List<dynamic> list = jsonDecode(raw);
-        return list.map((e) => SiteWageEntry.fromMap(Map<String, dynamic>.from(e))).toList();
-      }
-      final cloudData = await CustomerSyncService.instance.getCustomFieldFromCloud(unitNumber, 'siteWageEntries');
-      if (cloudData != null && cloudData is List) {
-        return cloudData.map((e) => SiteWageEntry.fromMap(Map<String, dynamic>.from(e))).toList();
-      }
-    } catch (_) {}
-    return [];
-  }
-
-  static Future<void> saveWages(String unitNumber, List<SiteWageEntry> items) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = jsonEncode(items.map((i) => i.toMap()).toList());
-      await prefs.setString(_getKey(unitNumber), raw);
-
-      CustomerSyncService.instance.syncCustomFieldToCloud(
-        unitNumber,
-        'siteWageEntries',
-        items.map((i) => i.toMap()).toList(),
-      ).catchError((_) {});
-
-      for (var item in items) {
-        CustomerSyncService.instance.archiveWageEntryToCloud(unitNumber, item.toMap()).catchError((_) {});
-      }
-    } catch (_) {}
-  }
+  static Future<void> saveWages(String unitNumber, List<SiteWageEntry> items) =>
+      WagesStorageHelper.saveWages(unitNumber, items);
 
   static void showPdfPreviewDialog(
     BuildContext context,
@@ -292,11 +102,11 @@ class SiteWagesDialogHelper {
 
     DateTime selectedDate = DateTime.now();
     final bool isMonday = selectedDate.weekday == DateTime.monday;
-
     int selectedTab = 0; // 0: Daily Log, 1: Saturday Weekly Bill
 
     List<RosterWorker> roster = await loadRoster(client.unitNumber);
     List<SiteWageEntry> items = await loadWages(client.unitNumber);
+    Map<String, String> greenStamps = await WagesStorageHelper.loadGreenTimestamps(client.unitNumber);
 
     final Map<String, TextEditingController> availCashCtrls = {};
     final Map<String, TextEditingController> workerRateCtrls = {};
@@ -318,6 +128,7 @@ class SiteWagesDialogHelper {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
+          final dateStr = DateFormat('dd-MM-yyyy').format(selectedDate);
           final double totalGrossWages = items.fold(0.0, (sum, i) => sum + i.grossWage);
           final double totalAdvances = items.fold(0.0, (sum, i) => sum + i.advanceAmount);
           final double totalNetPayable = items.fold(0.0, (sum, i) => sum + i.netPayable);
@@ -337,209 +148,226 @@ class SiteWagesDialogHelper {
             }
           }
 
-          void unlockWorkerRate(RosterWorker w) async {
-            final pinCtrl = TextEditingController();
-            final formattedRate = w.dailyRate % 1 == 0 ? w.dailyRate.toInt().toString() : w.dailyRate.toString();
-            final newRateCtrl = TextEditingController(text: formattedRate);
-
-            final bool? isUnlocked = await showDialog<bool>(
+          void editWorkerRate(RosterWorker w) async {
+            await WagesEditDialogs.showEditRateDialog(
               context: ctx,
-              builder: (pCtx) => AlertDialog(
-                title: Text('EDIT WAGE RATE FOR ${w.name}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Current Daily Rate: ₹$formattedRate', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: newRateCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: AppStyles.inputDecoration('New Daily Rate ₹ (പുതിയ കൂലി)'),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: pinCtrl,
-                      keyboardType: TextInputType.number,
-                      obscureText: true,
-                      maxLength: 4,
-                      decoration: AppStyles.inputDecoration('Security PIN (1234)'),
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(pCtx, false),
-                    child: const Text('CANCEL'),
-                  ),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF15803D)),
-                    icon: const Icon(Icons.check_circle, size: 16, color: Colors.white),
-                    label: const Text('SAVE RATE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                    onPressed: () {
-                      if (pinCtrl.text.trim() == '1234') {
-                        Navigator.pop(pCtx, true);
-                      } else {
-                        ScaffoldMessenger.of(pCtx).showSnackBar(
-                          const SnackBar(content: Text('❌ Incorrect PIN 1234. Wage rate remains locked!'), backgroundColor: Colors.red),
-                        );
-                        Navigator.pop(pCtx, false);
-                      }
-                    },
-                  ),
-                ],
-              ),
+              worker: w,
+              onSave: (newRate) async {
+                final idx = roster.indexWhere((element) => element.id == w.id);
+                if (idx != -1) {
+                  roster[idx] = RosterWorker(id: w.id, name: w.name, dailyRate: newRate);
+                  final updatedFormattedRate = newRate % 1 == 0 ? newRate.toInt().toString() : newRate.toString();
+                  workerRateCtrls[w.id]?.text = updatedFormattedRate;
+                  await saveRoster(client.unitNumber, roster);
+                  setSheetState(() {});
+                  onUpdated();
+                }
+              },
             );
-
-            if (isUnlocked == true) {
-              final newRate = double.tryParse(newRateCtrl.text.trim()) ?? w.dailyRate;
-              final idx = roster.indexWhere((element) => element.id == w.id);
-              if (idx != -1) {
-                roster[idx] = RosterWorker(id: w.id, name: w.name, dailyRate: newRate);
-                final updatedFormattedRate = newRate % 1 == 0 ? newRate.toInt().toString() : newRate.toString();
-                workerRateCtrls[w.id]?.text = updatedFormattedRate;
-                await saveRoster(client.unitNumber, roster);
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(content: Text('✓ Wage rate updated to ₹$updatedFormattedRate for ${w.name}!'), backgroundColor: const Color(0xFF15803D)),
-                );
-                setSheetState(() {});
-              }
-            }
           }
 
-          void unlockWorkerAdvance(RosterWorker w) async {
-            final pinCtrl = TextEditingController();
+          void editWorkerAdvance(RosterWorker w) async {
             final workerEntries = items.where((e) => e.workerName == w.name).toList();
             final double currentAdv = workerEntries.fold(0.0, (s, e) => s + e.advanceAmount);
-            final advCtrl = TextEditingController(text: currentAdv > 0 ? (currentAdv % 1 == 0 ? currentAdv.toInt().toString() : currentAdv.toString()) : '');
 
-            final bool? isUnlocked = await showDialog<bool>(
+            await WagesEditDialogs.showEditAdvanceDialog(
               context: ctx,
-              builder: (pCtx) => AlertDialog(
-                title: Text('RECORD ADVANCE FOR ${w.name}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Recorded Advance: ₹${CalculatorUtils.formatIndianCurrency(currentAdv)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: advCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: AppStyles.inputDecoration('New Advance Amount ₹ (അഡ്വാൻസ്)'),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: pinCtrl,
-                      keyboardType: TextInputType.number,
-                      obscureText: true,
-                      maxLength: 4,
-                      decoration: AppStyles.inputDecoration('Security PIN (1234)'),
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(pCtx, false),
-                    child: const Text('CANCEL'),
-                  ),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD97706)),
-                    icon: const Icon(Icons.check_circle, size: 16, color: Colors.white),
-                    label: const Text('SAVE ADVANCE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                    onPressed: () {
-                      if (pinCtrl.text.trim() == '1234') {
-                        Navigator.pop(pCtx, true);
-                      } else {
-                        ScaffoldMessenger.of(pCtx).showSnackBar(
-                          const SnackBar(content: Text('❌ Incorrect PIN 1234. Advance edit locked!'), backgroundColor: Colors.red),
-                        );
-                        Navigator.pop(pCtx, false);
-                      }
-                    },
-                  ),
-                ],
-              ),
-            );
+              worker: w,
+              currentAdv: currentAdv,
+              onSave: (newAdv) async {
+                final rate = double.tryParse(workerRateCtrls[w.id]?.text.trim() ?? '') ?? w.dailyRate;
+                final existingIdx = items.indexWhere((e) => e.workerName == w.name && e.date == dateStr);
 
-            if (isUnlocked == true) {
-              final newAdv = double.tryParse(advCtrl.text.trim()) ?? 0.0;
-              final rate = double.tryParse(workerRateCtrls[w.id]?.text.trim() ?? '') ?? w.dailyRate;
+                if (existingIdx != -1) {
+                  final existing = items[existingIdx];
+                  items[existingIdx] = SiteWageEntry(
+                    id: existing.id,
+                    workerName: existing.workerName,
+                    workerCount: existing.workerCount,
+                    attendanceType: existing.attendanceType,
+                    daysWorked: existing.daysWorked,
+                    wagePerWorker: existing.wagePerWorker,
+                    advanceAmount: newAdv,
+                    overtimeExtra: existing.overtimeExtra,
+                    date: existing.date,
+                    dayName: existing.dayName,
+                    note: existing.note,
+                  );
+                } else {
+                  final newItem = SiteWageEntry(
+                    id: DateTime.now().millisecondsSinceEpoch.toString(),
+                    workerName: w.name,
+                    workerCount: 1,
+                    attendanceType: 'Full',
+                    daysWorked: 0.0,
+                    wagePerWorker: rate,
+                    advanceAmount: newAdv,
+                    overtimeExtra: 0.0,
+                    date: dateStr,
+                    dayName: getWeekdayMalayalam(selectedDate),
+                    note: 'Advance Only',
+                  );
+                  items.add(newItem);
+                }
 
-              if (newAdv > 0) {
-                final advEntry = SiteWageEntry(
-                  id: DateTime.now().millisecondsSinceEpoch.toString(),
-                  workerName: w.name,
-                  workerCount: 1,
-                  attendanceType: 'Advance',
-                  daysWorked: 0.0,
-                  wagePerWorker: rate,
-                  advanceAmount: newAdv,
-                  overtimeExtra: 0.0,
-                  date: DateFormat('dd-MM-yyyy').format(selectedDate),
-                  dayName: getWeekdayMalayalam(selectedDate),
-                  note: 'Advance Paid',
-                );
-
-                items.add(advEntry);
                 await saveWages(client.unitNumber, items);
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(content: Text('✓ Advance of ₹${CalculatorUtils.formatIndianCurrency(newAdv)} recorded for ${w.name}!'), backgroundColor: const Color(0xFF15803D)),
-                );
                 setSheetState(() {});
                 onUpdated();
-              }
-            }
+              },
+            );
           }
 
-          void recordWorkerAttendance(RosterWorker w, String status) async {
+          void handleGreenPress(RosterWorker w) async {
             final rate = double.tryParse(workerRateCtrls[w.id]?.text.trim() ?? '') ?? w.dailyRate;
 
-            if (status == 'Full') {
-              final lastGreen = _workerLastGreenTimestamp[w.id];
-              if (lastGreen != null) {
-                final diff = DateTime.now().difference(lastGreen);
-                if (diff < const Duration(hours: 5)) {
-                  final remaining = const Duration(hours: 5) - diff;
-                  final hours = remaining.inHours;
-                  final mins = remaining.inMinutes % 60;
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(
-                      content: Text('⏳ 5-Hour Cooldown Active for ${w.name}! Please wait ${hours}h ${mins}m before adding Green (+1.0 പണി) again.'),
-                      backgroundColor: const Color(0xFFD97706),
-                      duration: const Duration(seconds: 3),
-                    ),
-                  );
-                  return;
-                }
-              }
-              _workerLastGreenTimestamp[w.id] = DateTime.now();
-            }
-
-            double days = 0.0;
-            if (status == 'Full') {
-              days = 1.0;
-            } else if (status == 'Half') {
-              days = 0.5; // Strictly Half Day (0.5 പണി)
-            } else {
-              days = 0.0;
-            }
-
-            final newItem = SiteWageEntry(
-              id: DateTime.now().millisecondsSinceEpoch.toString(),
-              workerName: w.name,
-              workerCount: 1,
-              attendanceType: status,
-              daysWorked: days,
-              wagePerWorker: rate,
-              advanceAmount: 0.0,
-              overtimeExtra: 0.0,
-              date: DateFormat('dd-MM-yyyy').format(selectedDate),
-              dayName: getWeekdayMalayalam(selectedDate),
-              note: '',
+            final allowed = WagesCooldownHelper.canPressGreen(
+              context: ctx,
+              worker: w,
+              dateStr: dateStr,
+              stampsMap: greenStamps,
             );
 
-            items.add(newItem);
+            if (!allowed) return;
+
+            WagesCooldownHelper.recordGreenPress(
+              workerId: w.id,
+              dateStr: dateStr,
+              stampsMap: greenStamps,
+            );
+            await WagesStorageHelper.saveGreenTimestamps(client.unitNumber, greenStamps);
+
+            final existingIdx = items.indexWhere((e) => e.workerName == w.name && e.date == dateStr);
+            double updatedDays = 1.0;
+
+            if (existingIdx != -1) {
+              final existing = items[existingIdx];
+              updatedDays = existing.daysWorked + 1.0;
+              items[existingIdx] = SiteWageEntry(
+                id: existing.id,
+                workerName: existing.workerName,
+                workerCount: existing.workerCount,
+                attendanceType: 'Full',
+                daysWorked: updatedDays,
+                wagePerWorker: rate,
+                advanceAmount: existing.advanceAmount,
+                overtimeExtra: existing.overtimeExtra,
+                date: existing.date,
+                dayName: existing.dayName,
+                note: existing.note,
+              );
+            } else {
+              final newItem = SiteWageEntry(
+                id: DateTime.now().millisecondsSinceEpoch.toString(),
+                workerName: w.name,
+                workerCount: 1,
+                attendanceType: 'Full',
+                daysWorked: 1.0,
+                wagePerWorker: rate,
+                advanceAmount: 0.0,
+                overtimeExtra: 0.0,
+                date: dateStr,
+                dayName: getWeekdayMalayalam(selectedDate),
+                note: '',
+              );
+              items.add(newItem);
+            }
+
+            await saveWages(client.unitNumber, items);
+            if (!ctx.mounted) return;
+            ScaffoldMessenger.of(ctx).showSnackBar(
+              SnackBar(
+                content: Text('✓ Recorded +1.0 Full Day for ${w.name}! Total: ${updatedDays.toStringAsFixed(1)} days (${updatedDays.toStringAsFixed(1)} പണി)'),
+                backgroundColor: const Color(0xFF16A34A),
+              ),
+            );
+            setSheetState(() {});
+            onUpdated();
+          }
+
+          void handleYellowPress(RosterWorker w) async {
+            final rate = double.tryParse(workerRateCtrls[w.id]?.text.trim() ?? '') ?? w.dailyRate;
+            final existingIdx = items.indexWhere((e) => e.workerName == w.name && e.date == dateStr);
+
+            if (existingIdx != -1) {
+              final existing = items[existingIdx];
+              items[existingIdx] = SiteWageEntry(
+                id: existing.id,
+                workerName: existing.workerName,
+                workerCount: existing.workerCount,
+                attendanceType: 'Half',
+                daysWorked: 0.5,
+                wagePerWorker: rate,
+                advanceAmount: existing.advanceAmount,
+                overtimeExtra: existing.overtimeExtra,
+                date: existing.date,
+                dayName: existing.dayName,
+                note: existing.note,
+              );
+            } else {
+              final newItem = SiteWageEntry(
+                id: DateTime.now().millisecondsSinceEpoch.toString(),
+                workerName: w.name,
+                workerCount: 1,
+                attendanceType: 'Half',
+                daysWorked: 0.5,
+                wagePerWorker: rate,
+                advanceAmount: 0.0,
+                overtimeExtra: 0.0,
+                date: dateStr,
+                dayName: getWeekdayMalayalam(selectedDate),
+                note: '',
+              );
+              items.add(newItem);
+            }
+
+            await saveWages(client.unitNumber, items);
+            if (!ctx.mounted) return;
+            ScaffoldMessenger.of(ctx).showSnackBar(
+              SnackBar(
+                content: Text('✓ Recorded 0.5 Half Day (അരപ്പണി) for ${w.name}!'),
+                backgroundColor: const Color(0xFFD97706),
+              ),
+            );
+            setSheetState(() {});
+            onUpdated();
+          }
+
+          void handleRedPress(RosterWorker w) async {
+            final rate = double.tryParse(workerRateCtrls[w.id]?.text.trim() ?? '') ?? w.dailyRate;
+            final existingIdx = items.indexWhere((e) => e.workerName == w.name && e.date == dateStr);
+
+            if (existingIdx != -1) {
+              final existing = items[existingIdx];
+              items[existingIdx] = SiteWageEntry(
+                id: existing.id,
+                workerName: existing.workerName,
+                workerCount: existing.workerCount,
+                attendanceType: 'Absent',
+                daysWorked: 0.0,
+                wagePerWorker: rate,
+                advanceAmount: existing.advanceAmount,
+                overtimeExtra: existing.overtimeExtra,
+                date: existing.date,
+                dayName: existing.dayName,
+                note: existing.note,
+              );
+            } else {
+              final newItem = SiteWageEntry(
+                id: DateTime.now().millisecondsSinceEpoch.toString(),
+                workerName: w.name,
+                workerCount: 1,
+                attendanceType: 'Absent',
+                daysWorked: 0.0,
+                wagePerWorker: rate,
+                advanceAmount: 0.0,
+                overtimeExtra: 0.0,
+                date: dateStr,
+                dayName: getWeekdayMalayalam(selectedDate),
+                note: '',
+              );
+              items.add(newItem);
+            }
+
             await saveWages(client.unitNumber, items);
             setSheetState(() {});
             onUpdated();
@@ -610,7 +438,6 @@ class SiteWagesDialogHelper {
                     ),
                     const SizedBox(height: 8),
 
-                    // View Toggle: Daily Log vs Saturday Weekly Bill
                     Row(
                       children: [
                         Expanded(
@@ -646,13 +473,11 @@ class SiteWagesDialogHelper {
                     ),
                     const SizedBox(height: 8),
 
-                    // Scrollable Form & Content
                     Expanded(
                       child: SingleChildScrollView(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Preset Load & Multi-Worker Add
                             Row(
                               children: [
                                 Expanded(
@@ -729,7 +554,6 @@ class SiteWagesDialogHelper {
                               ],
                             ),
 
-                            // Date Picker + Weekday Name
                             Row(
                               children: [
                                 Expanded(
@@ -753,8 +577,7 @@ class SiteWagesDialogHelper {
                             ),
                             const SizedBox(height: 8),
 
-                            // WORKER ROSTER CARDS
-                            const Text('WORKER ROSTER (🔴 Rate PIN 1234 • 🟡 Advance • 🟢 Net):', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: AppColors.labelColor)),
+                            const Text('WORKER ROSTER (🟡 Adv PIN • 🟢 Net):', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: AppColors.labelColor)),
                             const SizedBox(height: 6),
                             ListView.separated(
                               shrinkWrap: true,
@@ -763,8 +586,6 @@ class SiteWagesDialogHelper {
                               separatorBuilder: (_, __) => const SizedBox(height: 6),
                               itemBuilder: (context, wIdx) {
                                 final w = roster[wIdx];
-                                final formattedRate = w.dailyRate % 1 == 0 ? w.dailyRate.toInt().toString() : w.dailyRate.toString();
-                                final rateCtrl = workerRateCtrls[w.id] ?? TextEditingController(text: formattedRate);
 
                                 final workerEntries = items.where((e) => e.workerName == w.name).toList();
                                 final double wGross = workerEntries.fold(0.0, (s, e) => s + e.grossWage);
@@ -792,6 +613,14 @@ class SiteWagesDialogHelper {
                                               IconButton(
                                                 padding: EdgeInsets.zero,
                                                 constraints: const BoxConstraints(),
+                                                icon: const Icon(Icons.settings, color: Colors.black45, size: 16),
+                                                tooltip: 'Edit Daily Wage Rate (Security PIN Required)',
+                                                onPressed: () => editWorkerRate(w),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              IconButton(
+                                                padding: EdgeInsets.zero,
+                                                constraints: const BoxConstraints(),
                                                 icon: const Icon(Icons.picture_as_pdf, color: Color(0xFF1E40AF), size: 18),
                                                 tooltip: 'PDF Preview Worker Statement',
                                                 onPressed: () {
@@ -815,45 +644,12 @@ class SiteWagesDialogHelper {
                                       ],
                                       const SizedBox(height: 4),
 
-                                      // 3 Marked Columns/Zones
                                       Row(
                                         children: [
-                                          // 1. Red Column: Rate ₹ Protected by PIN 1234
+                                          // 1. Yellow Column: Advance ₹ Protected by Security PIN & Editable
                                           Expanded(
                                             child: InkWell(
-                                              onTap: () => unlockWorkerRate(w),
-                                              child: Container(
-                                                padding: const EdgeInsets.all(6),
-                                                decoration: BoxDecoration(
-                                                  color: const Color(0xFFFEF2F2),
-                                                  borderRadius: BorderRadius.circular(6),
-                                                  border: Border.all(color: const Color(0xFFFCA5A5)),
-                                                ),
-                                                child: Row(
-                                                  children: [
-                                                    const Icon(Icons.lock, size: 12, color: Colors.red),
-                                                    const SizedBox(width: 4),
-                                                    Expanded(
-                                                      child: Column(
-                                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                                        children: [
-                                                          const Text('🔴 Rate ₹', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Colors.red)),
-                                                          Text('₹$formattedRate', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.red)),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                    const Icon(Icons.edit, size: 12, color: Colors.red),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-
-                                          // 2. Yellow Column: Advance ₹ Protected by PIN 1234
-                                          Expanded(
-                                            child: InkWell(
-                                              onTap: () => unlockWorkerAdvance(w),
+                                              onTap: () => editWorkerAdvance(w),
                                               child: Container(
                                                 padding: const EdgeInsets.all(6),
                                                 decoration: BoxDecoration(
@@ -880,9 +676,9 @@ class SiteWagesDialogHelper {
                                               ),
                                             ),
                                           ),
-                                          const SizedBox(width: 4),
+                                          const SizedBox(width: 6),
 
-                                          // 3. Green Column: Net / Final Amount After Deductions
+                                          // 2. Green Column: Net / Final Amount After Deductions
                                           Expanded(
                                             child: Container(
                                               padding: const EdgeInsets.all(6),
@@ -909,31 +705,31 @@ class SiteWagesDialogHelper {
                                         mainAxisAlignment: MainAxisAlignment.end,
                                         children: [
                                           InkWell(
-                                            onTap: () => recordWorkerAttendance(w, 'Full'),
+                                            onTap: () => handleGreenPress(w),
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFF16A34A),
                                                 borderRadius: BorderRadius.circular(14),
                                               ),
-                                              child: const Text('🟢 FULL', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                                              child: const Text('🟢 FULL (+1.0)', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
                                             ),
                                           ),
                                           const SizedBox(width: 4),
                                           InkWell(
-                                            onTap: () => recordWorkerAttendance(w, 'Half'),
+                                            onTap: () => handleYellowPress(w),
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFFD97706),
                                                 borderRadius: BorderRadius.circular(14),
                                               ),
-                                              child: const Text('🟡 HALF', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                                              child: const Text('🟡 HALF (0.5)', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
                                             ),
                                           ),
                                           const SizedBox(width: 4),
                                           InkWell(
-                                            onTap: () => recordWorkerAttendance(w, 'Absent'),
+                                            onTap: () => handleRedPress(w),
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                                               decoration: BoxDecoration(
@@ -955,9 +751,7 @@ class SiteWagesDialogHelper {
                             const Divider(height: 1),
                             const SizedBox(height: 6),
 
-                            // List Area
                             selectedTab == 0
-                                // 0. Daily Log List (Entries Append Downward)
                                 ? (items.isEmpty
                                     ? const Center(child: Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Text('No wage entries recorded for this site yet. Tap 🟢 🟡 🔴 above.', style: TextStyle(fontSize: 11, color: Colors.grey))))
                                     : ListView.separated(
@@ -968,8 +762,7 @@ class SiteWagesDialogHelper {
                                         itemBuilder: (context, idx) {
                                           final item = items[idx];
                                           final isGreen = item.attendanceType == 'Full';
-                                          final isYellow = item.attendanceType == 'Half' || item.attendanceType == 'Overtime';
-                                          final isRed = item.attendanceType == 'Absent';
+                                          final isYellow = item.attendanceType == 'Half';
 
                                           return ListTile(
                                             dense: true,
@@ -1010,10 +803,17 @@ class SiteWagesDialogHelper {
                                                   constraints: const BoxConstraints(),
                                                   icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
                                                   onPressed: () async {
-                                                    items.removeAt(idx);
-                                                    await saveWages(client.unitNumber, items);
-                                                    setSheetState(() {});
-                                                    onUpdated();
+                                                    final pinVerified = await WagesPinHelper.promptPin1234(
+                                                      ctx,
+                                                      title: 'DELETE WAGE ENTRY',
+                                                      subtitle: 'Enter Security PIN to confirm deletion of entry for ${item.workerName}',
+                                                    );
+                                                    if (pinVerified) {
+                                                      items.removeAt(idx);
+                                                      await saveWages(client.unitNumber, items);
+                                                      setSheetState(() {});
+                                                      onUpdated();
+                                                    }
                                                   },
                                                 ),
                                               ],
@@ -1021,7 +821,6 @@ class SiteWagesDialogHelper {
                                           );
                                         },
                                       ))
-                                // 1. Saturday Evening Weekly Bill Summary
                                 : (saturdayGroups.isEmpty
                                     ? const Center(child: Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Text('No weekly bill history available.', style: TextStyle(fontSize: 11, color: Colors.grey))))
                                     : ListView.separated(
@@ -1075,10 +874,17 @@ class SiteWagesDialogHelper {
                                                   controller: availCtrl,
                                                   keyboardType: TextInputType.number,
                                                   decoration: AppStyles.inputDecoration('Available Wage Cash / Budget ₹ (കയ്യിലുള്ള തുക)'),
-                                                  onChanged: (val) {
-                                                    final amt = double.tryParse(val.trim()) ?? 0.0;
-                                                    saveAvailableCash(client.unitNumber, satKey, amt);
-                                                    setSheetState(() {});
+                                                  onSubmitted: (val) async {
+                                                    final pinVerified = await WagesPinHelper.promptPin1234(
+                                                      ctx,
+                                                      title: 'UPDATE AVAILABLE CASH',
+                                                      subtitle: 'Enter Security PIN to save budget amount ₹$val',
+                                                    );
+                                                    if (pinVerified) {
+                                                      final amt = double.tryParse(val.trim()) ?? 0.0;
+                                                      await saveAvailableCash(client.unitNumber, satKey, amt);
+                                                      setSheetState(() {});
+                                                    }
                                                   },
                                                 ),
                                                 if (availCash > 0) ...[

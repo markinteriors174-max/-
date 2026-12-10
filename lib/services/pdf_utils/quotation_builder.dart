@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/quotation.dart';
 import '../../utils/calculator_utils.dart';
 import 'pdf_image_helper.dart';
+import 'pdf_rooms_summary_helper.dart';
+import 'pdf_text_helper.dart';
 import 'social_media_footer_helper.dart';
 
 class QuotationBuilder {
@@ -59,25 +61,37 @@ class QuotationBuilder {
     String? channelAntiRustStatus,
     String? channelBrandQuality,
   }) async {
-    final pdf = pw.Document();
+    // Load bundled fonts (including Malayalam support) and apply global fallback theme
+    final fonts = await PdfImageHelper.loadFonts();
+    final pdf = pw.Document(theme: PdfTextHelper.buildTheme(fonts));
 
-    final safeAuthorizedName = (authorizedName != null && authorizedName.trim().isNotEmpty)
-        ? authorizedName.trim()
-        : 'Madhusudhan A S';
+    final safeAuthorizedName = PdfTextHelper.sanitizePdfText(
+      (authorizedName != null && authorizedName.trim().isNotEmpty)
+          ? authorizedName.trim()
+          : 'Madhusudhan A S',
+      fonts: fonts,
+    );
     final hasCustomPhone = (authorizedPhone != null && authorizedPhone.trim().isNotEmpty);
     final safeAuthorizedPhone = hasCustomPhone ? authorizedPhone.trim() : '+91 93834 06185';
-    final safeAuthorizedLocation = (authorizedLocation != null && authorizedLocation.trim().isNotEmpty)
-        ? authorizedLocation.trim()
-        : 'Padinjarathara, Wayanad';
+    final safeAuthorizedLocation = PdfTextHelper.sanitizePdfText(
+      (authorizedLocation != null && authorizedLocation.trim().isNotEmpty)
+          ? authorizedLocation.trim()
+          : 'Padinjarathara, Wayanad',
+      fonts: fonts,
+    );
+    final safeClientName = PdfTextHelper.sanitizePdfText(
+      clientName.isNotEmpty ? clientName : 'Customer',
+      fonts: fonts,
+    );
+    final safeClientPhone = PdfTextHelper.sanitizePdfText(clientPhone, fonts: fonts);
+    final safeClientLocation = PdfTextHelper.sanitizePdfText(clientLocation, fonts: fonts);
+    final safeUnitNumber = PdfTextHelper.sanitizePdfText(unitNumber, fonts: fonts);
 
-    // Load fonts (including Malayalam support)
-    final fonts = await PdfImageHelper.loadFonts();
     final isHelvetica = fonts.regular.fontName.toLowerCase().contains('helvetica');
     final currencySymbol = isHelvetica ? 'Rs. ' : '₹ ';
 
     // Load assets safely (with fallbacks if specific asset is missing)
     final logoImage = await _loadMemoryImage('assets/images/logo.png', 'assets/images/pcm_logo.png');
-    final roomThumb = await _loadMemoryImage('assets/images/room_thumb.jpg', 'assets/images/living.jpg');
     final sealImage = await _loadMemoryImage('assets/images/seal.png');
     final signatureImageAsset = await _loadMemoryImage('assets/images/my_signature.png', 'assets/images/signature.png');
     pw.MemoryImage? signatureImage;
@@ -123,12 +137,9 @@ class QuotationBuilder {
     final double installationStageAmt = double.parse((grandTotal * 0.40).toStringAsFixed(2));
     final double finalStageAmt = double.parse((grandTotal - advanceStageAmt - installationStageAmt).toStringAsFixed(2));
 
-    final double actualAdvanceReceived = totalPaidAmount > advanceStageAmt ? advanceStageAmt : totalPaidAmount;
-    final double balanceAfterAdvance = (grandTotal - actualAdvanceReceived) > 0 ? (grandTotal - actualAdvanceReceived) : 0.0;
     final double dynamicInstallAmt = installationStageAmt;
 
     // Payment stage status & amounts calculation
-    final int paymentCount = payments.length;
     final bool isAdvancePaid = totalPaidAmount >= advanceStageAmt - 0.01 && advanceStageAmt > 0;
     final bool isInstallationPaid = totalPaidAmount >= (advanceStageAmt + dynamicInstallAmt - 0.01) && dynamicInstallAmt > 0;
     final bool isFinalPaid = remainingTotal <= 0.01;
@@ -485,21 +496,25 @@ class QuotationBuilder {
                 ),
                 child: pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: [
-                        pw.Text('QUOTATION ISSUED TO:', style: pw.TextStyle(fontSize: 9, color: PdfColors.grey700, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                        pw.Text(clientName.isNotEmpty ? clientName : 'Customer', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                        pw.Text('Phone: $clientPhone', style: pw.TextStyle(fontSize: 10, font: fonts.regular)),
-                        pw.Text('Location: $clientLocation', style: pw.TextStyle(fontSize: 10, font: fonts.regular)),
-                      ],
+                    pw.Expanded(
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('QUOTATION ISSUED TO:', style: pw.TextStyle(fontSize: 9, color: PdfColors.grey700, fontWeight: pw.FontWeight.bold, font: fonts.bold, fontFallback: fonts.boldFallback)),
+                          pw.Text(safeClientName.isNotEmpty ? safeClientName : 'Customer', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, font: fonts.bold, fontFallback: fonts.boldFallback)),
+                          pw.Text('Phone: $safeClientPhone', style: pw.TextStyle(fontSize: 10, font: fonts.regular, fontFallback: fonts.regularFallback)),
+                          pw.Text('Location: $safeClientLocation', style: pw.TextStyle(fontSize: 10, font: fonts.regular, fontFallback: fonts.regularFallback)),
+                        ],
+                      ),
                     ),
+                    pw.SizedBox(width: 12),
                     pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.end,
                       children: [
-                        pw.Text('Quote ID: $unitNumber', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                        pw.Text('Date: $dateStr', style: pw.TextStyle(fontSize: 10, font: fonts.regular)),
+                        pw.Text('Quote ID: $safeUnitNumber', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, font: fonts.bold, fontFallback: fonts.boldFallback)),
+                        pw.Text('Date: $dateStr', style: pw.TextStyle(fontSize: 10, font: fonts.regular, fontFallback: fonts.regularFallback)),
                       ],
                     ),
                   ],
@@ -512,57 +527,79 @@ class QuotationBuilder {
                 (() {
                   final firstItem = items.isNotEmpty ? items.first : null;
 
-                  final String safeSheetName = (sheetName != null && sheetName.isNotEmpty)
-                      ? sheetName
-                      : (firstItem?.sheetName ?? firstItem?.ceilingType ?? 'Gypsum Board');
-                  final String safeCompanyBrand = (companyBrand != null && companyBrand.isNotEmpty)
-                      ? companyBrand
-                      : (firstItem?.companyBrand ?? firstItem?.brandName ?? 'PCM WAYANAD');
-                  final String safeSheetWidth = (sheetWidth != null && sheetWidth.isNotEmpty)
-                      ? sheetWidth
-                      : (firstItem?.sheetWidth ?? '4 Ft');
-                  final String safeSheetLength = (sheetLength != null && sheetLength.isNotEmpty)
-                      ? sheetLength
-                      : (firstItem?.sheetLength ?? '6 Ft');
-                  final String safeSheetThickness = (sheetThickness != null && sheetThickness.isNotEmpty)
-                      ? sheetThickness
-                      : (firstItem?.sheetThickness ?? '12.5 mm');
+                  final String safeSheetName = PdfTextHelper.cleanEnglishSpec(
+                    (sheetName != null && sheetName.isNotEmpty)
+                        ? sheetName
+                        : (firstItem?.sheetName ?? firstItem?.ceilingType),
+                    fallback: 'Gypsum Board',
+                    fonts: fonts,
+                  );
+                  final String safeCompanyBrand = PdfTextHelper.cleanEnglishSpec(
+                    (companyBrand != null && companyBrand.isNotEmpty)
+                        ? companyBrand
+                        : (firstItem?.companyBrand ?? firstItem?.brandName),
+                    fallback: 'PCM WAYANAD',
+                    fonts: fonts,
+                  );
+                  final String safeSheetWidth = PdfTextHelper.cleanEnglishSpec(
+                    (sheetWidth != null && sheetWidth.isNotEmpty) ? sheetWidth : firstItem?.sheetWidth,
+                    fallback: '4 Ft',
+                    fonts: fonts,
+                  );
+                  final String safeSheetLength = PdfTextHelper.cleanEnglishSpec(
+                    (sheetLength != null && sheetLength.isNotEmpty) ? sheetLength : firstItem?.sheetLength,
+                    fallback: '6 Ft',
+                    fonts: fonts,
+                  );
+                  final String safeSheetThickness = PdfTextHelper.cleanEnglishSpec(
+                    (sheetThickness != null && sheetThickness.isNotEmpty) ? sheetThickness : firstItem?.sheetThickness,
+                    fallback: '12.5 mm',
+                    fonts: fonts,
+                  );
 
-                  final String safeChannelBrand = (channelBrand != null && channelBrand.isNotEmpty)
-                      ? channelBrand
-                      : (firstItem?.channelBrand ?? 'Gyproc Ultra');
-                  final String safeChannelWidth = (channelWidth != null && channelWidth.isNotEmpty)
-                      ? channelWidth
-                      : '80 mm';
-                  final String safeChannelLength = (channelLength != null && channelLength.isNotEmpty)
-                      ? channelLength
-                      : '12 Ft (3600 mm)';
-                  final String safeChannelThickness = (channelThickness != null && channelThickness.isNotEmpty)
-                      ? channelThickness
-                      : (firstItem?.channelThickness ?? '0.50 mm (26 Gauge)');
+                  final String safeChannelBrand = PdfTextHelper.cleanEnglishSpec(
+                    (channelBrand != null && channelBrand.isNotEmpty) ? channelBrand : firstItem?.channelBrand,
+                    fallback: 'Gyproc Ultra',
+                    fonts: fonts,
+                  );
+                  final String safeChannelWidth = PdfTextHelper.cleanEnglishSpec(channelWidth, fallback: '80 mm', fonts: fonts);
+                  final String safeChannelLength = PdfTextHelper.cleanEnglishSpec(channelLength, fallback: '12 Ft (3600 mm)', fonts: fonts);
+                  final String safeChannelThickness = PdfTextHelper.cleanEnglishSpec(
+                    (channelThickness != null && channelThickness.isNotEmpty) ? channelThickness : firstItem?.channelThickness,
+                    fallback: '0.50 mm (26 Gauge)',
+                    fonts: fonts,
+                  );
 
                   final bool safeIsWaterproof = isWaterproof ?? false;
                   final bool safeIsFireResistant = isFireResistant ?? true;
                   final bool safeIsChannelRustProof = isChannelRustProof ?? true;
 
-                  final String safeWaterproofText = safeIsWaterproof
-                      ? (moistureResistance != null && moistureResistance.isNotEmpty ? moistureResistance : '100% Waterproof & Termite-proof')
-                      : 'No Waterproof (Dry Interior Use Only)';
-                  final String safeFireText = safeIsFireResistant
-                      ? (fireResistance != null && fireResistance.isNotEmpty ? fireResistance : 'Class A / Non-combustible core (30–60 min fire rating)')
-                      : 'Non-fire rated standard core';
-                  final String safeAntiRustText = safeIsChannelRustProof
-                      ? (channelAntiRustStatus != null && channelAntiRustStatus.isNotEmpty ? channelAntiRustStatus : 'Rust-Proof (Heavy Galvanized Zinc Coating)')
-                      : 'Standard Anti-Rust Coating';
+                  final String safeWaterproofText = PdfTextHelper.cleanEnglishSpec(
+                    safeIsWaterproof ? moistureResistance : 'No Waterproof (Dry Interior Use Only)',
+                    fallback: safeIsWaterproof ? '100% Waterproof & Termite-proof' : 'No Waterproof (Dry Interior Use Only)',
+                    fonts: fonts,
+                  );
+                  final String safeFireText = PdfTextHelper.cleanEnglishSpec(
+                    safeIsFireResistant ? fireResistance : 'Non-fire rated standard core',
+                    fallback: safeIsFireResistant ? 'Class A / Non-combustible core (30-60 min fire rating)' : 'Non-fire rated standard core',
+                    fonts: fonts,
+                  );
+                  final String safeAntiRustText = PdfTextHelper.cleanEnglishSpec(
+                    safeIsChannelRustProof ? channelAntiRustStatus : 'Standard Anti-Rust Coating',
+                    fallback: safeIsChannelRustProof ? 'Rust-Proof — Heavy Galvanized Zinc Coating' : 'Standard Anti-Rust Coating',
+                    fonts: fonts,
+                  );
 
-                  final String safeWarranty = (companyWarranty != null && companyWarranty.isNotEmpty)
-                      ? companyWarranty
-                      : (firstItem?.companyWarranty ?? '10 Years Manufacturer Warranty (Indoor Conditions)');
-                  final String safeQualitySummary = (qualitySummary != null && qualitySummary.isNotEmpty)
-                      ? qualitySummary
-                      : (channelBrandQuality != null && channelBrandQuality.isNotEmpty
-                          ? channelBrandQuality
-                          : 'High-tensile galvanized steel, zero bending/sagging, anti-rust zinc coating & 10-Year Guarantee by PCM WAYANAD');
+                  final String safeWarranty = PdfTextHelper.cleanEnglishSpec(
+                    (companyWarranty != null && companyWarranty.isNotEmpty) ? companyWarranty : firstItem?.companyWarranty,
+                    fallback: '10 Years Manufacturer Warranty (Indoor Conditions)',
+                    fonts: fonts,
+                  );
+                  final String safeQualitySummary = PdfTextHelper.cleanEnglishSpec(
+                    (qualitySummary != null && qualitySummary.isNotEmpty) ? qualitySummary : channelBrandQuality,
+                    fallback: 'High-tensile galvanized steel, zero bending/sagging, anti-rust zinc coating & 10-Year Guarantee by PCM WAYANAD',
+                    fonts: fonts,
+                  );
 
                   return pw.Container(
                     width: double.infinity,
@@ -656,10 +693,15 @@ class QuotationBuilder {
                         (tier['price'] as num?)?.toDouble() ?? 0.0;
                     if (tierPrice <= 0) {
                       final n = (tier['name'] as String? ?? '').toLowerCase();
-                      if (n.contains('base')) tierPrice = 70.0;
-                      else if (n.contains('premium')) tierPrice = 110.0;
-                      else if (n.contains('luxury')) tierPrice = 180.0;
-                      else tierPrice = 95.0;
+                      if (n.contains('base')) {
+                        tierPrice = 70.0;
+                      } else if (n.contains('premium')) {
+                        tierPrice = 110.0;
+                      } else if (n.contains('luxury')) {
+                        tierPrice = 180.0;
+                      } else {
+                        tierPrice = 95.0;
+                      }
                     }
                     double tierTotal = totalArea * tierPrice;
                     if (tierTotal < grandTotal) {
@@ -752,7 +794,7 @@ class QuotationBuilder {
                 final unitLabel = item.unit.isNotEmpty ? item.unit : 'm';
                 
                 final roomNumStr = item.roomNumber.isNotEmpty ? item.roomNumber : '${index + 1}';
-                final displayRoomTitle = 'Room $roomNumStr - ${item.roomName}';
+                final displayRoomTitle = PdfTextHelper.sanitizePdfText('Room $roomNumStr - ${item.roomName}', fonts: fonts);
 
                 String channelBrand = 'Gyproc';
                 String boardBrand = 'Gyproc';
@@ -770,7 +812,7 @@ class QuotationBuilder {
                 }
 
                 final designTypeLabel = item.designName.isNotEmpty ? item.designName : 'Plain Ceiling';
-                final specText = 'Ch: $channelBrand | Bd: $boardBrand | Type: $designTypeLabel';
+                final specText = PdfTextHelper.sanitizePdfText('Ch: $channelBrand | Bd: $boardBrand | Type: $designTypeLabel', fonts: fonts);
 
                 final List<String> addons = [];
                 if (item.hasCove) addons.add('Cove Light (${itemArea.toStringAsFixed(2)} m²)');
@@ -817,6 +859,12 @@ class QuotationBuilder {
                 );
               }),
 
+              PdfRoomsSummaryHelper.buildBottomRoomsSummary(
+                items: items,
+                fonts: fonts,
+                currencySymbol: currencySymbol,
+              ),
+
               pw.Spacer(),
 
               // Summary Box at Bottom of Page 1
@@ -839,18 +887,18 @@ class QuotationBuilder {
                         child: pw.Row(
                           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                           children: [
-                            pw.Text('TOTAL WAGES / AMOUNT:', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                            pw.Text('TOTAL AMOUNT:', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
                             pw.Row(
                               children: [
                                 pw.Text(
-                                  'Rs. ${grandTotal.toStringAsFixed(2)}',
+                                  '$currencySymbol${grandTotal.toStringAsFixed(2)}',
                                   style: pw.TextStyle(fontSize: 9, decoration: pw.TextDecoration.lineThrough, color: PdfColors.grey700, font: fonts.regular),
                                 ),
                                 pw.SizedBox(width: 8),
                                 pw.Transform.rotate(
                                   angle: -0.06,
                                   child: pw.Text(
-                                    'Rs. ${manualAmount.toStringAsFixed(2)}',
+                                    '$currencySymbol${manualAmount.toStringAsFixed(2)}',
                                     style: pw.TextStyle(font: fonts.bold, fontSize: 13, color: const PdfColor.fromInt(0xFF1E3A8A)),
                                   ),
                                 ),
@@ -860,9 +908,9 @@ class QuotationBuilder {
                         ),
                       )
                     else
-                      _buildSummaryRow('TOTAL WAGES / AMOUNT:', 'Rs. ${grandTotal.toStringAsFixed(2)}', isBold: true, font: fonts.regular, boldFont: fonts.bold),
-                    _buildSummaryRow('TOTAL PAID AMOUNT:', 'Rs. ${totalPaidAmount.toStringAsFixed(2)}', color: PdfColors.green800, font: fonts.regular, boldFont: fonts.bold),
-                    _buildSummaryRow('BALANCE DUE:', 'Rs. ${remainingTotal.toStringAsFixed(2)}', color: PdfColors.red800, isBold: true, font: fonts.regular, boldFont: fonts.bold),
+                      _buildSummaryRow('TOTAL AMOUNT:', '$currencySymbol${grandTotal.toStringAsFixed(2)}', isBold: true, font: fonts.regular, boldFont: fonts.bold),
+                    _buildSummaryRow('TOTAL PAID AMOUNT:', '$currencySymbol${totalPaidAmount.toStringAsFixed(2)}', color: PdfColors.green800, font: fonts.regular, boldFont: fonts.bold),
+                    _buildSummaryRow('BALANCE DUE:', '$currencySymbol${remainingTotal.toStringAsFixed(2)}', color: PdfColors.red800, isBold: true, font: fonts.regular, boldFont: fonts.bold),
                   ],
                 ),
               ),
@@ -1003,7 +1051,10 @@ class QuotationBuilder {
                 ),
                 pw.SizedBox(height: 3),
                 ...payments.map((payment) {
-                  final String title = payment.description.isNotEmpty ? payment.description : 'PAYMENT RECEIVED';
+                  final String title = PdfTextHelper.sanitizePdfText(
+                    payment.description.isNotEmpty ? payment.description : 'PAYMENT RECEIVED',
+                    fonts: fonts,
+                  );
                   final String dateStr = payment.date;
                   final double amt = payment.amount;
                   return pw.Container(

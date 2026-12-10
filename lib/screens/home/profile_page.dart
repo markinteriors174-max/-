@@ -111,7 +111,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(height: 16),
                 _buildInfoCard(
                   title: 'EMAIL ADDRESS',
-                  value: user?.email ?? 'asmadhu299@gmail.com',
+                  value: user?.email ?? 'markinteriors174@gmail.com',
                   icon: Icons.email_outlined,
                 ),
                 const SizedBox(height: 40),

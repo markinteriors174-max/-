@@ -24,7 +24,7 @@ class UnitSelectionWidget extends StatelessWidget {
 
     return DropdownButtonFormField<String>(
       isExpanded: true,
-      value: resolvedUnit,
+      initialValue: resolvedUnit,
       decoration: AppStyles.inputDecoration('UNIT').copyWith(
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       ),

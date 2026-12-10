@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../models/quotation.dart';
+import '../../../services/pdf_utils/pdf_text_helper.dart';
 
 class SheetQualityStorageHelper {
   static String _getKey(String unitNumber) {
@@ -64,7 +65,10 @@ class SheetQualityStorageHelper {
           channelLength: map['channelLength'] as String? ?? q.channelLength,
           channelThickness: map['channelThickness'] as String? ?? q.channelThickness,
           isChannelRustProof: map['isChannelRustProof'] as bool? ?? q.isChannelRustProof,
-          channelAntiRustStatus: map['channelAntiRustStatus'] as String? ?? q.channelAntiRustStatus,
+          channelAntiRustStatus: PdfTextHelper.cleanEnglishSpec(
+            map['channelAntiRustStatus'] as String? ?? q.channelAntiRustStatus,
+            fallback: 'Rust-Proof — Heavy Galvanized Zinc Coating',
+          ),
           channelBrandQuality: map['channelBrandQuality'] as String? ?? q.channelBrandQuality,
           includeQualityInPdf: map['includeQualityInPdf'] as bool? ?? q.includeQualityInPdf,
         );

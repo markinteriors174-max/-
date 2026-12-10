@@ -2269,7 +2269,6 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
     final String cardRoomName = item.roomName.isNotEmpty ? item.roomName.toUpperCase() : roomName.toUpperCase();
     final String cardFloor = item.floor.isNotEmpty ? item.floor : 'Ground Floor';
     final String cardRoomNum = item.roomNumber.isNotEmpty ? 'Room #${item.roomNumber}' : '';
-    final String roomInfoLabel = '$cardFloor${cardRoomNum.isNotEmpty ? ' • $cardRoomNum' : ''} • $cardRoomName';
 
     Color cardBorderColor;
     Color cardBgColor;

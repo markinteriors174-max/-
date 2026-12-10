@@ -14,7 +14,6 @@ import 'helpers/calculator_quotation_helper.dart';
 import 'helpers/calculator_database_helper.dart';
 import 'helpers/room_selector_helper.dart';
 import 'brands/ceiling_board_brands.dart';
-import 'brands/channel_brands.dart';
 
 class CalculatorController extends ChangeNotifier {
   CalculatorController();
@@ -126,7 +125,7 @@ class CalculatorController extends ChangeNotifier {
   String activeChannelLength = '12 Ft (3600 mm)';
   String activeChannelThickness = '0.50 mm (26 Gauge)';
   bool activeIsChannelRustProof = true;
-  String activeChannelAntiRustStatus = 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)';
+  String activeChannelAntiRustStatus = 'Rust-Proof — Heavy Galvanized Zinc Coating';
   String activeChannelBrandQuality = 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.';
   bool includeQualityInPdf = true;
 
@@ -783,7 +782,7 @@ class CalculatorController extends ChangeNotifier {
     activeChannelLength = quotation.channelLength ?? '12 Ft (3600 mm)';
     activeChannelThickness = quotation.channelThickness ?? '0.50 mm (26 Gauge)';
     activeIsChannelRustProof = quotation.isChannelRustProof;
-    activeChannelAntiRustStatus = quotation.channelAntiRustStatus ?? 'Rust-Proof — Heavy Galvanized Zinc Coating (തുരുമ്പ് പിടിക്കാത്തത്)';
+    activeChannelAntiRustStatus = quotation.channelAntiRustStatus ?? 'Rust-Proof — Heavy Galvanized Zinc Coating';
     activeChannelBrandQuality = quotation.channelBrandQuality ?? 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.';
 
     updateProjectTotals();

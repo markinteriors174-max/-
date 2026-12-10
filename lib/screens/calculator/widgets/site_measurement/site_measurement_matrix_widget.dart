@@ -359,7 +359,7 @@ class SiteMeasurementMatrixWidget extends StatelessWidget {
                     const SizedBox(width: 2),
                     Flexible(
                       child: Text(
-                        room.hasPlainCeiling ? '${CalculatorUtils.formatNumber(room.plainSqFt)}' : 'Off',
+                        room.hasPlainCeiling ? CalculatorUtils.formatNumber(room.plainSqFt) : 'Off',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: room.hasPlainCeiling ? FontWeight.bold : FontWeight.normal,
@@ -422,7 +422,7 @@ class SiteMeasurementMatrixWidget extends StatelessWidget {
                     const SizedBox(width: 2),
                     Flexible(
                       child: Text(
-                        room.hasCove ? '${CalculatorUtils.formatNumber(room.coveSqFt)}' : 'Off',
+                        room.hasCove ? CalculatorUtils.formatNumber(room.coveSqFt) : 'Off',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: room.hasCove ? FontWeight.bold : FontWeight.normal,
@@ -485,7 +485,7 @@ class SiteMeasurementMatrixWidget extends StatelessWidget {
                     const SizedBox(width: 2),
                     Flexible(
                       child: Text(
-                        room.hasCenterDesign ? '${CalculatorUtils.formatNumber(room.centerSqFt)}' : 'Off',
+                        room.hasCenterDesign ? CalculatorUtils.formatNumber(room.centerSqFt) : 'Off',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: room.hasCenterDesign ? FontWeight.bold : FontWeight.normal,

@@ -76,7 +76,7 @@ class _CalculatorEditMeasurementDialogState extends State<CalculatorEditMeasurem
             TextField(controller: _rateCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rate per SQFT (₹)'), onChanged: (_) => setState(() {})),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: CalculatorUnitHelper.availableUnits.contains(_selectedUnit) ? _selectedUnit : 'Feet',
+              initialValue: CalculatorUnitHelper.availableUnits.contains(_selectedUnit) ? _selectedUnit : 'Feet',
               items: CalculatorUnitHelper.availableUnits.map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
               onChanged: (v) => setState(() => _selectedUnit = v ?? 'Feet'),
               decoration: const InputDecoration(labelText: 'Unit'),
