@@ -21,6 +21,7 @@ class CalculatorController extends ChangeNotifier {
   // --- STATE FIELDS ---
   int? activeProjectId;
   bool isSaving = false; // Prevents duplicate saves/stubs
+  bool isDisposed = false;
   StreamSubscription? syncSubscription;
   Timer? debounceTimer;
   String lastLength = '';
@@ -370,7 +371,9 @@ class CalculatorController extends ChangeNotifier {
 
   Timer? _lookupDebounce;
 
-  void notifyUI() => notifyListeners();
+  void notifyUI() {
+    if (!isDisposed) notifyListeners();
+  }
 
   // --- DYNAMIC UNIVERSAL LOOKUP LOGIC ---
   void onClientInfoChanged(String value, String field) {
@@ -472,6 +475,7 @@ class CalculatorController extends ChangeNotifier {
   }
 
   void disposeAll() {
+    isDisposed = true;
     syncSubscription?.cancel();
     debounceTimer?.cancel();
     manualWeightController.dispose();
@@ -821,6 +825,7 @@ class CalculatorController extends ChangeNotifier {
     await loadHeaderSettings();
     await CalculatorDatabaseHelper.loadRatesFromPrefs(this);
     await CalculatorDatabaseHelper.loadUiState(this);
+    if (isDisposed) return;
     CalculatorDatabaseHelper.listenForSync(this, onShowSaved);
 
     if (currentItems.isEmpty) {
@@ -835,6 +840,7 @@ class CalculatorController extends ChangeNotifier {
             clientName: name,
             quotationId: activeProjectId,
           );
+          if (isDisposed) return;
           if (items.isNotEmpty && currentItems.isEmpty) {
             currentItems.clear();
             currentItems.addAll(items);
@@ -882,6 +888,7 @@ class CalculatorController extends ChangeNotifier {
           clientName: name,
           quotationId: activeProjectId,
         );
+        if (isDisposed) return;
         if (items.isNotEmpty && currentItems.isEmpty) {
           currentItems.clear();
           currentItems.addAll(items);

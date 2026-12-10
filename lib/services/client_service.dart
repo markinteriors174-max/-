@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 import '../models/client_model.dart';
 import '../utils/calculator_utils.dart';
 import 'client_push_sender.dart';
+import 'offline_firestore_guard.dart';
+import 'shared_firestore_streams.dart';
+import 'site_folder_stream_service.dart';
+import 'web_quotation_cache_helper.dart';
 
 class ClientService {
   static final ClientService instance = ClientService._init();
@@ -12,13 +16,18 @@ class ClientService {
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   Stream<List<Client>> getClients() {
-    return _db
-        .collection('clients')
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => Client.fromMap(doc.data(), doc.id))
-            .toList());
+    return SharedFirestoreStreams.collectionStream('clients')
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => Client.fromMap(doc.data(), doc.id))
+              .toList();
+          list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return list;
+        })
+        .handleError((error) {
+          OfflineFirestoreGuard.recordError('ClientService.getClients', error);
+          return <Client>[];
+        });
   }
 
   Future<QuerySnapshot<Map<String, dynamic>>> getClientsPage({
@@ -78,6 +87,10 @@ class ClientService {
   }
 
   Future<void> addClient(Client client) async {
+    if (!OfflineFirestoreGuard.shouldAttemptCloud()) {
+      OfflineFirestoreGuard.recordError('ClientService.addClient', 'Offline or cooling down');
+      return;
+    }
     try {
       final normalizedUnit = normalizeUnitNumber(client.unitNumber);
       final docId = normalizedUnit.replaceAll('#', '').trim();
@@ -101,11 +114,13 @@ class ClientService {
       await ClientPushSender.sendNewProfileAlert(
         clientName: normalizedClient.clientName,
         phone: normalizedClient.phoneNumber,
-      );
+      ).timeout(const Duration(seconds: 4), onTimeout: () {}).catchError((_) {});
 
+      OfflineFirestoreGuard.recordSuccess();
+      if (kIsWeb) SiteFolderStreamService.instance.refreshFromCloud();
       debugPrint('Client ${normalizedClient.clientName} registered/updated successfully in Firestore.');
     } catch (e) {
-      debugPrint('Error adding client: $e');
+      OfflineFirestoreGuard.recordError('ClientService.addClient', e);
       rethrow;
     }
   }
@@ -169,8 +184,9 @@ class ClientService {
       // Write to 'deleted_projects' collection in Firestore
       await _db.collection('deleted_projects').doc(cleanUnit).set(payload, SetOptions(merge: true));
 
-      // Remove from active collections
-      await deleteClient(clientId, unitNumber: unitNumber);
+      await ClientService.instance.deleteClient(clientId, unitNumber: unitNumber);
+      await WebQuotationCacheHelper.removeByUnit(cleanUnit);
+      SiteFolderStreamService.instance.invalidateDeletedUnit(cleanUnit);
       debugPrint('Client $cleanUnit soft-deleted / moved to trash in Firestore.');
     } catch (e) {
       debugPrint('Error soft-deleting client: $e');
@@ -287,6 +303,8 @@ class ClientService {
         }
       }
 
+      await WebQuotationCacheHelper.removeByUnit(unitNumber ?? clientId);
+      SiteFolderStreamService.instance.invalidateDeletedUnit(unitNumber ?? clientId);
       debugPrint('Client document $clientId / $unitNumber deleted successfully from all Firestore collections.');
     } catch (e) {
       debugPrint('Error deleting client: $e');
@@ -371,7 +389,7 @@ class ClientService {
   }
 
   Future<double> fetchTotalLaborCost(String siteId) async {
-    if (siteId.isEmpty) return 0.0;
+    if (siteId.isEmpty || !OfflineFirestoreGuard.shouldAttemptCloud()) return 0.0;
     try {
       final snap = await _db.collection('attendance').where('site_id', isEqualTo: siteId).get();
       double total = 0.0;
@@ -385,9 +403,10 @@ class ClientService {
           total += workDays * 900.0; // fallback standard rate
         }
       }
+      OfflineFirestoreGuard.recordSuccess();
       return total;
     } catch (e) {
-      debugPrint('Error fetching labor cost for $siteId: $e');
+      OfflineFirestoreGuard.recordError('fetchTotalLaborCost', e);
       return 0.0;
     }
   }
@@ -516,10 +535,11 @@ class ClientService {
 
     final normalized = normalizeUnitNumber(raw);
 
-    return _db.collection('clients').doc(normalized).snapshots().asyncMap((doc) async {
+    return SharedFirestoreStreams.documentStream('clients', normalized).asyncMap((doc) async {
       if (doc.exists && doc.data() != null) {
         return Client.fromMap(doc.data()!, doc.id);
       }
+      if (!OfflineFirestoreGuard.shouldAttemptCloud()) return null;
 
       final docRaw = await _db.collection('clients').doc(raw).get();
       if (docRaw.exists && docRaw.data() != null) {
@@ -527,6 +547,9 @@ class ClientService {
       }
 
       return await getClientByUnitNumber(raw);
+    }).handleError((error) {
+      OfflineFirestoreGuard.recordError('ClientService.getClientStream', error);
+      return null;
     });
   }
 

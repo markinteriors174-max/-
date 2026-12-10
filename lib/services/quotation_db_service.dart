@@ -5,6 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'database_service.dart';
 import 'customer_sync_service.dart';
 import 'client_service.dart';
+import 'site_folder_stream_service.dart';
+import 'web_quotation_cache_helper.dart';
 import '../models/quotation.dart';
 import '../models/rental_model.dart';
 
@@ -14,12 +16,18 @@ class QuotationDbService {
 
   Future<Database> get _db => DatabaseService.instance.database;
 
-  Future<int> saveFullQuotation(Quotation q) async {
+  Future<int> saveFullQuotation(Quotation q, {bool syncCloud = true}) async {
     if (kIsWeb) {
-      try {
-        await CustomerSyncService.instance.saveQuotationToCloud(q);
-      } catch (e) {
-        debugPrint('Web saveFullQuotation notice: $e');
+      await WebQuotationCacheHelper.upsert(q);
+      if (syncCloud) {
+        try {
+          await CustomerSyncService.instance
+              .saveQuotationToCloud(q)
+              .timeout(const Duration(seconds: 8), onTimeout: () {});
+          SiteFolderStreamService.instance.refreshFromCloud();
+        } catch (e) {
+          debugPrint('Web saveFullQuotation notice: $e');
+        }
       }
       return q.id ?? 1;
     }
@@ -99,21 +107,36 @@ class QuotationDbService {
 
   Future<List<Quotation>> getQuotations({String? query}) async {
     if (kIsWeb) {
+      final cached = await WebQuotationCacheHelper.loadAll();
+      final Map<String, Quotation> byUnit = {
+        for (final q in cached)
+          ClientService.normalizeUnitNumber(q.unitNumber).toLowerCase(): q,
+      };
       try {
-        final snap = await FirebaseFirestore.instance.collection('quotations').get();
-        final list = snap.docs.map((doc) => Quotation.fromCloudMap(doc.data())).toList();
-        if (query != null && query.isNotEmpty) {
-          final qLower = query.toLowerCase();
-          return list.where((item) =>
-            item.unitNumber.toLowerCase().contains(qLower) ||
-            item.clientName.toLowerCase().contains(qLower)
-          ).toList();
+        final snap = await FirebaseFirestore.instance
+            .collection('quotations')
+            .get()
+            .timeout(const Duration(seconds: 6));
+        for (final doc in snap.docs) {
+          final q = Quotation.fromCloudMap(doc.data());
+          final key = ClientService.normalizeUnitNumber(q.unitNumber).toLowerCase();
+          if (key.isNotEmpty) {
+            byUnit[key] = q;
+            await WebQuotationCacheHelper.upsert(q);
+          }
         }
-        return list;
       } catch (e) {
-        debugPrint('Web getQuotations notice: $e');
-        return [];
+        debugPrint('Web getQuotations notice (using cached fallback): $e');
       }
+      final list = byUnit.values.toList();
+      if (query != null && query.isNotEmpty) {
+        final qLower = query.toLowerCase();
+        return list.where((item) =>
+          item.unitNumber.toLowerCase().contains(qLower) ||
+          item.clientName.toLowerCase().contains(qLower)
+        ).toList();
+      }
+      return list;
     }
 
     final db = await _db;
@@ -153,8 +176,12 @@ class QuotationDbService {
 
   Future<int> updateQuotation(Quotation q) async {
     if (kIsWeb) {
+      await WebQuotationCacheHelper.upsert(q);
       try {
-        await CustomerSyncService.instance.saveQuotationToCloud(q);
+        await CustomerSyncService.instance
+            .saveQuotationToCloud(q)
+            .timeout(const Duration(seconds: 8), onTimeout: () {});
+        SiteFolderStreamService.instance.refreshFromCloud();
       } catch (e) {
         debugPrint('Web updateQuotation notice: $e');
       }
@@ -343,7 +370,7 @@ class QuotationDbService {
       for (var target in cloudTargets) {
         final cloudQ = await CustomerSyncService.instance.getQuotationFromCloud(target);
         if (cloudQ != null && cloudQ.items.isNotEmpty) {
-          final newId = await saveFullQuotation(cloudQ);
+          final newId = await saveFullQuotation(cloudQ, syncCloud: false);
           return cloudQ.copyWith(id: newId);
         }
       }
@@ -518,6 +545,7 @@ class QuotationDbService {
       await db.delete('quotations', where: 'id = ?', whereArgs: [id]);
     }
     if (targetUnit != null && targetUnit.isNotEmpty) {
+      await WebQuotationCacheHelper.removeByUnit(targetUnit);
       try {
         await ClientService.instance.softDeleteClient(targetUnit, unitNumber: targetUnit);
       } catch (e) {
@@ -639,7 +667,7 @@ class QuotationDbService {
       for (var target in cloudTargets) {
         final cloudQ = await CustomerSyncService.instance.getQuotationFromCloud(target);
         if (cloudQ != null) {
-          final newId = await saveFullQuotation(cloudQ);
+          final newId = await saveFullQuotation(cloudQ, syncCloud: false);
           return cloudQ.copyWith(id: newId);
         }
       }

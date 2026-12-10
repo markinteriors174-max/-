@@ -1,12 +1,10 @@
-import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../models/client_model.dart';
 import '../../services/client_service.dart';
+import '../../services/site_folder_stream_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../theme/app_theme.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'widgets/quotation_builder.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/photo_notification_service.dart';
@@ -37,7 +35,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
     // Start polling for rich push notifications for uploaded photos
     PhotoNotificationService.instance.startPolling();
 
-    _projectsStream ??= _buildMergedProjectsStream();
+    _projectsStream ??= SiteFolderStreamService.instance.stream;
   }
 
   @override
@@ -46,218 +44,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
     _searchController.dispose();
     PhotoNotificationService.instance.stopPolling();
     super.dispose();
-  }
-
-  Stream<List<Client>> _buildMergedProjectsStream() {
-    late StreamController<List<Client>> controller;
-
-    QuerySnapshot<Map<String, dynamic>>? clientsSnap;
-    QuerySnapshot<Map<String, dynamic>>? quotationsSnap;
-    QuerySnapshot<Map<String, dynamic>>? projectsSnap;
-    QuerySnapshot<Map<String, dynamic>>? registrationsSnap;
-    QuerySnapshot<Map<String, dynamic>>? profilesSnap;
-    QuerySnapshot<Map<String, dynamic>>? submissionsSnap;
-
-    void update() {
-      if (controller.isClosed) return;
-      final Map<String, Client> mergedMap = {};
-
-      void processDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-        if (!doc.exists || doc.data() == null) return;
-        final data = doc.data()!;
-        if (data['isDeleted'] == true || data['is_deleted'] == true) return;
-
-        final client = Client.fromMap(data, doc.id);
-        final String cleanDigitsPhone = client.phoneNumber.replaceAll(RegExp(r'\D'), '');
-        final String effectiveKey = (cleanDigitsPhone.length >= 10)
-            ? 'phone_$cleanDigitsPhone'
-            : (client.unitNumber.isNotEmpty ? client.unitNumber : doc.id);
-
-        if (effectiveKey.isEmpty) return;
-
-        final existing = mergedMap[effectiveKey];
-        if (existing == null) {
-          mergedMap[effectiveKey] = client;
-        } else {
-          final bool isDraftName = existing.clientName.isEmpty ||
-              existing.clientName.toUpperCase() == 'SITE DRAFT' ||
-              existing.clientName.toUpperCase() == 'PCM SITE' ||
-              existing.clientName.toUpperCase() == 'PCM SITE DRAFT';
-
-          final bool isTimestampUnit = RegExp(r'#\s*PCM-\d{8}-\d{4}', caseSensitive: false).hasMatch(existing.unitNumber);
-          final bool isDraftUnit = existing.unitNumber.isEmpty ||
-              existing.unitNumber.contains('google_') ||
-              isTimestampUnit;
-
-          final bool hasLiveClientName = client.clientName.isNotEmpty &&
-              client.clientName.toUpperCase() != 'SITE DRAFT' &&
-              client.clientName.toUpperCase() != 'PCM SITE' &&
-              client.clientName.toUpperCase() != 'PCM SITE DRAFT';
-
-          final bool hasLiveUnitNumber = client.unitNumber.isNotEmpty &&
-              !RegExp(r'#\s*PCM-\d{8}-\d{4}', caseSensitive: false).hasMatch(client.unitNumber);
-
-          mergedMap[effectiveKey] = existing.copyWith(
-            clientName: (isDraftName && hasLiveClientName) ? client.clientName : existing.clientName,
-            phoneNumber: existing.phoneNumber.isEmpty ? client.phoneNumber : existing.phoneNumber,
-            siteLocation: existing.siteLocation.isEmpty ? client.siteLocation : existing.siteLocation,
-            unitNumber: (isDraftUnit && hasLiveUnitNumber) ? client.unitNumber : existing.unitNumber,
-            totalContractAmount: existing.totalContractAmount > 0 ? existing.totalContractAmount : client.totalContractAmount,
-            advanceReceived: existing.advanceReceived > 0 ? existing.advanceReceived : client.advanceReceived,
-          );
-        }
-      }
-
-      // Process registrationsSnap FIRST so live Vercel portal registrations form the baseline entry
-      if (registrationsSnap != null) {
-        for (var doc in registrationsSnap!.docs) { processDoc(doc); }
-      }
-      if (clientsSnap != null) {
-        for (var doc in clientsSnap!.docs) { processDoc(doc); }
-      }
-      if (quotationsSnap != null) {
-        for (var doc in quotationsSnap!.docs) { processDoc(doc); }
-      }
-      if (projectsSnap != null) {
-        for (var doc in projectsSnap!.docs) { processDoc(doc); }
-      }
-      if (profilesSnap != null) {
-        for (var doc in profilesSnap!.docs) { processDoc(doc); }
-      }
-      if (submissionsSnap != null) {
-        for (var doc in submissionsSnap!.docs) { processDoc(doc); }
-      }
-
-      final list = mergedMap.values.toList();
-      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      controller.add(list);
-    }
-
-    StreamSubscription? sub1;
-    StreamSubscription? sub2;
-    StreamSubscription? sub3;
-    StreamSubscription? sub4;
-    StreamSubscription? sub5;
-    StreamSubscription? sub6;
-    Timer? heartbeatTimer;
-
-    Future<QuerySnapshot<Map<String, dynamic>>?> safeFetch(String col) async {
-      try {
-        final options = kIsWeb
-            ? const GetOptions(source: Source.server)
-            : const GetOptions(source: Source.serverAndCache);
-        return await FirebaseFirestore.instance.collection(col).get(options).timeout(
-          const Duration(seconds: 10),
-          onTimeout: () => FirebaseFirestore.instance.collection(col).get(),
-        );
-      } catch (e) {
-        try {
-          return await FirebaseFirestore.instance
-              .collection(col)
-              .get();
-        } catch (err) {
-          debugPrint('Firestore fetch notice ($col): $err');
-          return null;
-        }
-      }
-    }
-
-    void handleStreamError(String collectionName, Object error) {
-      debugPrint('Firestore stream notice ($collectionName): $error');
-      // Auto-recover from transient WebChannel stream drops cleanly
-      Future.microtask(() async {
-        try {
-          final snap = await safeFetch(collectionName);
-          if (snap != null) {
-            if (collectionName == 'clients') clientsSnap = snap;
-            if (collectionName == 'quotations') quotationsSnap = snap;
-            if (collectionName == 'projects') projectsSnap = snap;
-            if (collectionName == 'registrations') registrationsSnap = snap;
-            if (collectionName == 'client_profiles') profilesSnap = snap;
-            if (collectionName == 'submissions') submissionsSnap = snap;
-            update();
-          }
-        } catch (_) {}
-      });
-    }
-
-    controller = StreamController<List<Client>>.broadcast(
-      onListen: () {
-        // Fast initial fetch
-        Future.microtask(() async {
-          try {
-            clientsSnap = await safeFetch('clients');
-            quotationsSnap = await safeFetch('quotations');
-            projectsSnap = await safeFetch('projects');
-            registrationsSnap = await safeFetch('registrations');
-            profilesSnap = await safeFetch('client_profiles');
-            submissionsSnap = await safeFetch('submissions');
-            update();
-          } catch (e) {
-            debugPrint('Initial Firestore fetch notice: $e');
-          }
-        });
-
-        // Periodic fallback timer for Web platform to maintain data freshness
-        if (kIsWeb) {
-          heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
-            try {
-              clientsSnap = await safeFetch('clients') ?? clientsSnap;
-              quotationsSnap = await safeFetch('quotations') ?? quotationsSnap;
-              projectsSnap = await safeFetch('projects') ?? projectsSnap;
-              registrationsSnap = await safeFetch('registrations') ?? registrationsSnap;
-              profilesSnap = await safeFetch('client_profiles') ?? profilesSnap;
-              submissionsSnap = await safeFetch('submissions') ?? submissionsSnap;
-              update();
-            } catch (e) {
-              debugPrint('Web heartbeat sync notice: $e');
-            }
-          });
-        }
-
-        // Real-time stream subscriptions with auto-reconnection error handling
-        sub1 = FirebaseFirestore.instance.collection('clients').snapshots().listen((snap) {
-          clientsSnap = snap;
-          update();
-        }, onError: (e) => handleStreamError('clients', e));
-
-        sub2 = FirebaseFirestore.instance.collection('quotations').snapshots().listen((snap) {
-          quotationsSnap = snap;
-          update();
-        }, onError: (e) => handleStreamError('quotations', e));
-
-        sub3 = FirebaseFirestore.instance.collection('projects').snapshots().listen((snap) {
-          projectsSnap = snap;
-          update();
-        }, onError: (e) => handleStreamError('projects', e));
-
-        sub4 = FirebaseFirestore.instance.collection('registrations').snapshots().listen((snap) {
-          registrationsSnap = snap;
-          update();
-        }, onError: (e) => handleStreamError('registrations', e));
-
-        sub5 = FirebaseFirestore.instance.collection('client_profiles').snapshots().listen((snap) {
-          profilesSnap = snap;
-          update();
-        }, onError: (e) => handleStreamError('client_profiles', e));
-
-        sub6 = FirebaseFirestore.instance.collection('submissions').snapshots().listen((snap) {
-          submissionsSnap = snap;
-          update();
-        }, onError: (e) => handleStreamError('submissions', e));
-      },
-      onCancel: () {
-        heartbeatTimer?.cancel();
-        sub1?.cancel();
-        sub2?.cancel();
-        sub3?.cancel();
-        sub4?.cancel();
-        sub5?.cancel();
-        sub6?.cancel();
-      },
-    );
-
-    return controller.stream;
   }
 
   void _playClickSound() {}
@@ -458,10 +244,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
           ),
         );
       }
-      _projectsStream = null;
-      setState(() {
-        _projectsStream = _buildMergedProjectsStream();
-      });
+      await SiteFolderStreamService.instance.refreshFromCloud();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -915,21 +698,29 @@ class _ClientsScreenState extends State<ClientsScreen> {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryButton.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              client.unitNumber,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppColors.primaryButton),
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryButton.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                client.unitNumber,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppColors.primaryButton),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            client.phoneNumber,
-                            style: const TextStyle(fontSize: 12, color: Colors.black54, fontWeight: FontWeight.bold),
+                          Flexible(
+                            child: Text(
+                              client.phoneNumber,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: Colors.black54, fontWeight: FontWeight.bold),
+                            ),
                           ),
                         ],
                       ),

@@ -7,6 +7,7 @@ import '../../clients/clients_screen.dart';
 import '../../labor/labor_management_screen.dart';
 import '../../calculator/history_screen.dart';
 import '../../../services/realtime_sync_service.dart';
+import '../gallery/admin_photo_gallery_screen.dart';
 import '../pcm_admin_hub_screen.dart';
 
 class HomeScreenAdminHub extends StatelessWidget {
@@ -36,14 +37,19 @@ class HomeScreenAdminHub extends StatelessWidget {
         child: const Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'PCM ADMIN HUB',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.brown,
+            Flexible(
+              child: Text(
+                'PCM ADMIN HUB',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.brown,
+                ),
               ),
             ),
+            SizedBox(width: 8),
             Icon(Icons.arrow_forward_ios_rounded, color: Colors.amber, size: 20),
           ],
         ),
@@ -232,15 +238,21 @@ class AdminDashboardScreen extends StatelessWidget {
             children: [
               _buildDashboardItem(
                 context,
-                'Clients & Profiles',
-                Icons.people,
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientsScreen())),
-              ),
-              _buildDashboardItem(
-                context,
                 'Banner Ads & Offers',
                 Icons.campaign,
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PcmAdminHubScreen())),
+              ),
+              _buildDashboardItem(
+                context,
+                'Photo Gallery',
+                Icons.photo_library_rounded,
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPhotoGalleryScreen())),
+              ),
+              _buildDashboardItem(
+                context,
+                'Clients & Profiles',
+                Icons.people,
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientsScreen())),
               ),
               _buildDashboardItem(
                 context,
@@ -282,7 +294,7 @@ class AdminDashboardScreen extends StatelessWidget {
                 context,
                 'Portfolio Gallery',
                 Icons.photo_library,
-                () => nav.setTab(1),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPhotoGalleryScreen())),
               ),
               _buildDashboardItem(
                 context,

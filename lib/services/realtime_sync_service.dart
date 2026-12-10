@@ -1,6 +1,7 @@
 // PCM Wayanad - Real-time Two-Way Firestore Sync Integration
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'shared_firestore_streams.dart';
 
 class RealtimeSyncService {
   static final RealtimeSyncService instance = RealtimeSyncService._();
@@ -8,11 +9,9 @@ class RealtimeSyncService {
 
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
 
-  // Real-time stream to listen for any changes from website or app instantly
+  // Real-time stream shared per collection to prevent duplicate Target IDs
   Stream<QuerySnapshot<Map<String, dynamic>>> streamAllAdminData(String collectionName) {
-    return _firestore
-        .collection(collectionName)
-        .snapshots();
+    return SharedFirestoreStreams.collectionStream(collectionName);
   }
 
   // Real-time single document stream

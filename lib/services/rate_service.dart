@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'offline_firestore_guard.dart';
+import 'shared_firestore_streams.dart';
 
 class CeilingRateOption {
   final String id;
@@ -71,14 +73,11 @@ class RateService {
   Map<String, double> _cachedRates = Map<String, double>.from(defaultRates);
   Map<String, double> get cachedRates => Map.unmodifiable(_cachedRates);
 
-  /// Real-time stream of per-sq.ft rates from Cloud Firestore
+  /// Real-time stream of per-sq.ft rates from shared Cloud Firestore listener
   Stream<Map<String, double>> streamRates() {
-    return FirebaseFirestore.instance
-        .collection('settings')
-        .doc('ceiling_rates')
-        .snapshots()
+    return SharedFirestoreStreams.documentStream('settings', 'ceiling_rates')
         .map((snapshot) {
-          final result = Map<String, double>.from(defaultRates);
+          final result = Map<String, double>.from(_cachedRates);
           if (snapshot.exists && snapshot.data() != null) {
             final data = snapshot.data()!;
             for (final opt in standardOptions) {
@@ -94,8 +93,8 @@ class RateService {
           return result;
         })
         .handleError((error) {
-          debugPrint('RateService: Error streaming rates from Firestore: $error');
-          return defaultRates;
+          OfflineFirestoreGuard.recordError('RateService', error);
+          return _cachedRates;
         });
   }
 

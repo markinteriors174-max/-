@@ -35,6 +35,7 @@ class ContractService {
       includeWastage: quotation.includeWastage,
       revisionNote: quotation.revisionNote,
       originalAmount: quotation.originalAmount,
+      manualAmount: quotation.manualAmount,
     );
 
     if (pdfBytes.isEmpty) {

@@ -1,44 +1,15 @@
 import 'package:flutter/services.dart';
-import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-
-class LoadedFonts {
-  final pw.Font regular;
-  final pw.Font bold;
-  final pw.Font malayalam;
-  final pw.Font malayalamBold;
-  final pw.Font emoji;
-  final bool hasMalayalam;
-
-  LoadedFonts({
-    required this.regular,
-    required this.bold,
-    required this.malayalam,
-    required this.malayalamBold,
-    required this.emoji,
-    required this.hasMalayalam,
-  });
-
-  List<pw.Font> get regularFallback => [malayalam, malayalamBold, emoji];
-  List<pw.Font> get boldFallback => [malayalamBold, malayalam, emoji];
-}
-
-class RoomColorSpec {
-  final PdfColor bgTint;
-  final PdfColor border;
-  final PdfColor accent;
-  final PdfColor primary;
-
-  const RoomColorSpec({
-    required this.bgTint,
-    required this.border,
-    required this.accent,
-    required this.primary,
-  });
-}
+import 'pdf_asset_cache_helper.dart';
+import 'pdf_image_models.dart';
+export 'pdf_image_models.dart';
 
 class PdfImageHelper {
+  static LoadedFonts? _cachedFonts;
+  static Future<LoadedFonts>? _fontsFuture;
+  static bool _networkFontFailed = false;
+
   static Future<pw.Font?> _loadTtf(String assetPath) async {
     try {
       final data = await rootBundle.load(assetPath);
@@ -54,14 +25,21 @@ class PdfImageHelper {
   ) async {
     final bundled = await _loadTtf(assetPath);
     if (bundled != null) return bundled;
+    if (_networkFontFailed) return fallback;
     try {
       return await networkLoader().timeout(const Duration(seconds: 3));
     } catch (_) {
+      _networkFontFailed = true;
       return fallback;
     }
   }
 
-  static Future<LoadedFonts> loadFonts() async {
+  static Future<LoadedFonts> loadFonts() {
+    if (_cachedFonts != null) return Future.value(_cachedFonts);
+    return _fontsFuture ??= _loadFontsInternal();
+  }
+
+  static Future<LoadedFonts> _loadFontsInternal() async {
     final regular = await _resolveFont(
       'assets/fonts/NotoSans-Regular.ttf',
       PdfGoogleFonts.notoSansRegular,
@@ -72,44 +50,37 @@ class PdfImageHelper {
       PdfGoogleFonts.notoSansBold,
       pw.Font.helveticaBold(),
     );
-
     final bundledMl = await _loadTtf('assets/fonts/NotoSansMalayalam-Regular.ttf');
-    pw.Font? resolvedMl = bundledMl;
-    resolvedMl ??= await _tryNetworkFont(PdfGoogleFonts.notoSansMalayalamRegular);
+    final resolvedMl = bundledMl ?? await _tryNetworkFont(PdfGoogleFonts.notoSansMalayalamRegular);
     final hasMalayalam = resolvedMl != null;
-
     final malayalam = resolvedMl ?? regular;
     final malayalamBold = (await _loadTtf('assets/fonts/NotoSansMalayalam-Bold.ttf')) ??
         await _tryNetworkFont(PdfGoogleFonts.notoSansMalayalamBold) ??
         malayalam;
-    final emoji = regular;
 
-    return LoadedFonts(
+    return _cachedFonts = LoadedFonts(
       regular: regular,
       bold: bold,
       malayalam: malayalam,
       malayalamBold: malayalamBold,
-      emoji: emoji,
+      emoji: regular,
       hasMalayalam: hasMalayalam,
     );
   }
 
   static Future<pw.Font?> _tryNetworkFont(Future<pw.Font> Function() loader) async {
+    if (_networkFontFailed) return null;
     try {
       return await loader().timeout(const Duration(seconds: 3));
     } catch (_) {
+      _networkFontFailed = true;
       return null;
     }
   }
 
-  static Future<pw.MemoryImage?> loadLogo() => loadAssetImage('assets/images/logo.png');
+  static Future<pw.MemoryImage?> loadLogo() =>
+      PdfAssetCacheHelper.loadMemoryImage('assets/images/logo.png', 'assets/images/pcm_logo.png');
 
-  static Future<pw.MemoryImage?> loadAssetImage(String path) async {
-    try {
-      final bytes = await rootBundle.load(path);
-      return pw.MemoryImage(bytes.buffer.asUint8List());
-    } catch (_) {
-      return null;
-    }
-  }
+  static Future<pw.MemoryImage?> loadAssetImage(String path) =>
+      PdfAssetCacheHelper.loadMemoryImage(path);
 }

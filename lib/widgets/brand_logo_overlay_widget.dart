@@ -47,20 +47,18 @@ class BrandLogoOverlayWidget extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Image.asset(
-                    'assets/images/pcm_logo.png',
-                    width: logoSize,
-                    height: logoSize,
-                    errorBuilder: (_, __, ___) => Image.asset(
-                      'assets/images/logo.png',
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      'assets/images/pcm_logo.png',
                       width: logoSize,
                       height: logoSize,
                       errorBuilder: (_, __, ___) => Image.asset(
-                        'assets/logo.png',
+                        'assets/images/logo.png',
                         width: logoSize,
                         height: logoSize,
                         errorBuilder: (_, __, ___) => const Icon(
@@ -70,18 +68,20 @@ class BrandLogoOverlayWidget extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    brandText.toUpperCase(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.5,
+                    const SizedBox(width: 4),
+                    Text(
+                      brandText.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

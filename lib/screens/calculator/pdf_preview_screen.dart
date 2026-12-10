@@ -1,16 +1,20 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:printing/printing.dart';
 import '../../theme/app_theme.dart';
+import 'widgets/safe_pdf_preview_box.dart';
 
 class PdfPreviewScreen extends StatelessWidget {
-  final Uint8List pdfBytes;
+  final Uint8List? pdfBytes;
+  final Future<Uint8List> Function()? asyncBuilder;
   final String fileName;
+  final String title;
 
   const PdfPreviewScreen({
     super.key,
-    required this.pdfBytes,
+    this.pdfBytes,
+    this.asyncBuilder,
     required this.fileName,
+    this.title = 'QUOTATION PREVIEW',
   });
 
   @override
@@ -18,27 +22,21 @@ class PdfPreviewScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text(
-          'QUOTATION PREVIEW',
-          style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1, color: Colors.white, fontSize: 16),
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1, color: Colors.white, fontSize: 16),
         ),
         backgroundColor: AppColors.border,
+        foregroundColor: Colors.white,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: PdfPreview(
-        build: (format) => pdfBytes,
-        allowPrinting: true,
-        allowSharing: true,
-        canChangePageFormat: false,
-        canChangeOrientation: false,
-        canDebug: false,
-        pdfFileName: fileName,
-        loadingWidget: const Center(
-          child: CircularProgressIndicator(color: AppColors.primaryButton),
-        ),
+      body: SafePdfPreviewBox(
+        prebuiltBytes: pdfBytes,
+        asyncBuilder: asyncBuilder,
+        fileName: fileName,
       ),
     );
   }

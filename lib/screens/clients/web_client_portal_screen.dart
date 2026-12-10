@@ -14,6 +14,8 @@ class WebClientPortalScreen extends StatefulWidget {
 
 class _WebClientPortalScreenState extends State<WebClientPortalScreen> {
   Client? _selectedClient;
+  String? _cachedStreamUnit;
+  Stream<Client?>? _cachedClientStream;
   bool _isLoading = true;
   String _errorMessage = '';
   final TextEditingController _searchController = TextEditingController();
@@ -190,11 +192,20 @@ class _WebClientPortalScreenState extends State<WebClientPortalScreen> {
     });
   }
 
+  Stream<Client?> _getClientStream(String queryStr) {
+    final normalized = ClientService.normalizeUnitNumber(queryStr.trim());
+    if (_cachedClientStream == null || _cachedStreamUnit != normalized) {
+      _cachedStreamUnit = normalized;
+      _cachedClientStream = _streamClient(queryStr);
+    }
+    return _cachedClientStream!;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_selectedClient != null) {
       return StreamBuilder<Client?>(
-        stream: _streamClient(_selectedClient!.unitNumber),
+        stream: _getClientStream(_selectedClient!.unitNumber),
         builder: (context, snapshot) {
           final liveClient = snapshot.data ?? _selectedClient!;
           return Scaffold(

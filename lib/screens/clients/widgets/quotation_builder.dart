@@ -25,6 +25,7 @@ import '../../../services/photo_notification_service.dart';
 import '../project_hub_page.dart';
 import '../../call_screen.dart';
 import '../../../widgets/site_rose_summary_box.dart';
+import 'site_folder_items_section.dart';
 
 class ClientCardWidget extends StatefulWidget {
   final Client client;
@@ -907,6 +908,8 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
               FinancialSummaryCard(totalContract: widget.client.totalContractAmount, advanceReceived: widget.client.advanceReceived, totalLaborCost: widget.client.totalLaborCost, balanceDue: widget.client.balanceDue),
               const SizedBox(height: 10),
               SiteRoseSummaryBox(client: widget.client, onUpdated: widget.onRefresh),
+              const SizedBox(height: 10),
+              SiteFolderItemsSection(client: widget.client),
               const SizedBox(height: 15),
               ActionButtonsBar(
                 hasPin: widget.client.latitude != null, isPinning: _isPinning, onPinLocation: _pinLocation,

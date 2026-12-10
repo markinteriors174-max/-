@@ -46,7 +46,8 @@ class DatabaseService {
   }
 
   // --- Quotation Service Delegation ---
-  Future<int> saveFullQuotation(Quotation q) => QuotationDbService.instance.saveFullQuotation(q);
+  Future<int> saveFullQuotation(Quotation q, {bool syncCloud = true}) =>
+      QuotationDbService.instance.saveFullQuotation(q, syncCloud: syncCloud);
   Future<int> insertQuotation(Quotation q) => saveFullQuotation(q);
   Future<List<Quotation>> getQuotations({String? query}) => QuotationDbService.instance.getQuotations(query: query);
   Future<Quotation?> getQuotationByProjectIdOrUnit(String projectIdOrUnit, {String? altUnit, String? clientPhone}) =>

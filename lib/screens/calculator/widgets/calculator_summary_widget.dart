@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../services/offline_firestore_guard.dart';
+import '../../../services/site_folder_stream_service.dart';
+import '../pdf_preview_screen.dart';
 import '../../../theme/app_theme.dart';
 import '../../calculator/calculator_controller.dart';
 import '../../../providers/language_provider.dart';
@@ -114,9 +115,7 @@ class CalculatorSummaryWidget extends StatelessWidget {
             ),
             child: Text(
               'ഡിസ്കൗണ്ട് 3% പരിധി കവിഞ്ഞു! ഷെയറിംഗ് പ്രവർത്തനരഹിതമാക്കി.',
-              style: GoogleFonts.notoSansMalayalam(
-                textStyle: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 11),
-              ),
+              style: const TextStyle(fontFamily: 'NotoSansMalayalam', color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 11),
               textAlign: TextAlign.center,
             ),
           ),
@@ -196,11 +195,9 @@ class CalculatorSummaryWidget extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: const Color(0xFFD4AF37), width: 1.2),
           ),
-          child: Text(
+          child: const Text(
             'OVERALL GRAND TOTAL (ആകെ മൊത്തം തുക)',
-            style: GoogleFonts.notoSansMalayalam(
-              textStyle: const TextStyle(color: Color(0xFFFDE047), fontWeight: FontWeight.w900, letterSpacing: 1.1, fontSize: 11),
-            ),
+            style: TextStyle(fontFamily: 'NotoSansMalayalam', color: Color(0xFFFDE047), fontWeight: FontWeight.w900, letterSpacing: 1.1, fontSize: 11),
           ),
         ),
         const SizedBox(height: 8),
@@ -216,13 +213,12 @@ class CalculatorSummaryWidget extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             'BALANCE: ₹${CalculatorUtils.formatIndianCurrency(ctrl.balanceAmount)}',
-            style: GoogleFonts.notoSansMalayalam(
-              textStyle: const TextStyle(
-                color: Colors.amberAccent,
-                fontWeight: FontWeight.w900,
-                fontSize: 26,
-                letterSpacing: 1.1,
-              ),
+            style: const TextStyle(
+              fontFamily: 'NotoSansMalayalam',
+              color: Colors.amberAccent,
+              fontWeight: FontWeight.w900,
+              fontSize: 26,
+              letterSpacing: 1.1,
             ),
           ),
         ]),
@@ -589,7 +585,7 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
                   ),
                   const SizedBox(height: 15),
                   StreamBuilder<List<Client>>(
-                    stream: ClientService.instance.getClients(),
+                    stream: SiteFolderStreamService.instance.stream,
                     builder: (context, snapshot) {
                       if (!snapshot.hasData) {
                         return const Center(child: CircularProgressIndicator(color: AppColors.border));
@@ -725,6 +721,7 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
         revisionNote: currentQuota.revisionNote,
         approvalSignature: currentQuota.approvalSignature,
         discountPercent: currentQuota.discount,
+        manualAmount: currentQuota.manualAmount,
         authorizedName: ctrl.headerNameController.text.trim(),
         authorizedPhone: ctrl.headerPhoneController.text.trim(),
         authorizedLocation: ctrl.headerLocationController.text.trim(),
@@ -956,79 +953,64 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
     
     final currentQuota = _buildCurrentQuotation();
 
-    // Auto-save/sync all calculations to Firebase Firestore when viewing PDF
-    CustomerSyncService.instance.saveQuotationToCloud(currentQuota).catchError((e) {
-      debugPrint('Auto-save to cloud failed during PDF preview: $e');
-    });
+    // Auto-save/sync to Firestore when online without flooding console during offline preview
+    if (OfflineFirestoreGuard.shouldAttemptCloud()) {
+      CustomerSyncService.instance.saveQuotationToCloud(currentQuota).catchError((e) {
+        OfflineFirestoreGuard.recordError('saveQuotationToCloud', e);
+      });
+    }
 
     final dateStr = DateFormat('dd-MM-yyyy').format(DateTime.now());
     final fileName = 'PCM_Quotation_${currentQuota.unitNumber}_$dateStr.pdf';
 
     navigator.push(
       MaterialPageRoute(
-        builder: (context) => Scaffold(
-          appBar: AppBar(
-            title: const Text('PDF PREVIEW'),
-            backgroundColor: AppColors.border,
-            foregroundColor: Colors.white,
-          ),
-          body: PdfPreview(
-            build: (format) async {
-              final bytes = await PdfService.generateQuotation(
-                clientName: currentQuota.clientName,
-                clientLocation: currentQuota.clientLocation,
-                clientPhone: currentQuota.clientPhone,
-                unitNumber: currentQuota.unitNumber,
-                items: currentQuota.items,
-                materials: currentQuota.materials,
-                totalAmount: currentQuota.totalAmount,
-                paidAmount: currentQuota.paidAmount,
-                balanceAmount: currentQuota.balanceAmount,
-                payments: currentQuota.payments,
-                includeWastage: ctrl.includeWastage,
-                includeDigitalSignature: ctrl.includeDigitalSignature,
-        includeBankDetails: ctrl.includeBankDetails,
-                originalAmount: currentQuota.originalAmount,
-                revisionNote: currentQuota.revisionNote,
-                approvalSignature: currentQuota.approvalSignature,
-                authorizedName: ctrl.headerNameController.text.trim(),
-                authorizedPhone: ctrl.headerPhoneController.text.trim(),
-                authorizedLocation: ctrl.headerLocationController.text.trim(),
-                selectedTierIds: ctrl.selectedTierIds,
-                rateTiers: ctrl.rateTiers.map((t) => t.toMap()).toList(),
-                selectedTiersList: ctrl.rateTiers.where((t) => ctrl.selectedTierIds.contains(t.id) || ctrl.selectedTierIds.contains(t.name) || t.isSelected).map((t) => t.toMap()).toList(),
-                manualAmount: currentQuota.manualAmount,
-                includeQualityInPdf: currentQuota.includeQualityInPdf,
-                sheetName: currentQuota.sheetName,
-                companyBrand: currentQuota.companyBrand,
-                sheetWidth: currentQuota.sheetWidth,
-                sheetLength: currentQuota.sheetLength,
-                sheetThickness: currentQuota.sheetThickness,
-                fireResistance: currentQuota.fireResistance,
-                moistureResistance: currentQuota.moistureResistance,
-                companyWarranty: currentQuota.companyWarranty,
-                qualitySummary: currentQuota.qualitySummary,
-                isWaterproof: currentQuota.isWaterproof,
-                isFireResistant: currentQuota.isFireResistant,
-                channelBrand: currentQuota.channelBrand,
-                channelWidth: currentQuota.channelWidth,
-                channelLength: currentQuota.channelLength,
-                channelThickness: currentQuota.channelThickness,
-                isChannelRustProof: currentQuota.isChannelRustProof,
-                channelAntiRustStatus: currentQuota.channelAntiRustStatus,
-                channelBrandQuality: currentQuota.channelBrandQuality,
-              );
-              return bytes;
-            },
-            allowPrinting: true,
-            allowSharing: true,
-            canChangePageFormat: false,
-            canChangeOrientation: false,
-            canDebug: false,
-            pdfFileName: fileName,
-            loadingWidget: const Center(
-              child: CircularProgressIndicator(color: AppColors.primaryButton),
-            ),
+        builder: (context) => PdfPreviewScreen(
+          title: 'PDF PREVIEW',
+          fileName: fileName,
+          asyncBuilder: () => PdfService.generateQuotation(
+            clientName: currentQuota.clientName,
+            clientLocation: currentQuota.clientLocation,
+            clientPhone: currentQuota.clientPhone,
+            unitNumber: currentQuota.unitNumber,
+            items: currentQuota.items,
+            materials: currentQuota.materials,
+            totalAmount: currentQuota.totalAmount,
+            paidAmount: currentQuota.paidAmount,
+            balanceAmount: currentQuota.balanceAmount,
+            payments: currentQuota.payments,
+            includeWastage: ctrl.includeWastage,
+            includeDigitalSignature: ctrl.includeDigitalSignature,
+            includeBankDetails: ctrl.includeBankDetails,
+            originalAmount: currentQuota.originalAmount,
+            revisionNote: currentQuota.revisionNote,
+            approvalSignature: currentQuota.approvalSignature,
+            authorizedName: ctrl.headerNameController.text.trim(),
+            authorizedPhone: ctrl.headerPhoneController.text.trim(),
+            authorizedLocation: ctrl.headerLocationController.text.trim(),
+            selectedTierIds: ctrl.selectedTierIds,
+            rateTiers: ctrl.rateTiers.map((t) => t.toMap()).toList(),
+            selectedTiersList: ctrl.rateTiers.where((t) => ctrl.selectedTierIds.contains(t.id) || ctrl.selectedTierIds.contains(t.name) || t.isSelected).map((t) => t.toMap()).toList(),
+            manualAmount: currentQuota.manualAmount,
+            includeQualityInPdf: currentQuota.includeQualityInPdf,
+            sheetName: currentQuota.sheetName,
+            companyBrand: currentQuota.companyBrand,
+            sheetWidth: currentQuota.sheetWidth,
+            sheetLength: currentQuota.sheetLength,
+            sheetThickness: currentQuota.sheetThickness,
+            fireResistance: currentQuota.fireResistance,
+            moistureResistance: currentQuota.moistureResistance,
+            companyWarranty: currentQuota.companyWarranty,
+            qualitySummary: currentQuota.qualitySummary,
+            isWaterproof: currentQuota.isWaterproof,
+            isFireResistant: currentQuota.isFireResistant,
+            channelBrand: currentQuota.channelBrand,
+            channelWidth: currentQuota.channelWidth,
+            channelLength: currentQuota.channelLength,
+            channelThickness: currentQuota.channelThickness,
+            isChannelRustProof: currentQuota.isChannelRustProof,
+            channelAntiRustStatus: currentQuota.channelAntiRustStatus,
+            channelBrandQuality: currentQuota.channelBrandQuality,
           ),
         ),
       ),
@@ -1061,9 +1043,7 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
                   if (icon != null) const SizedBox(width: 12),
                   Text(
                     text,
-                    style: GoogleFonts.notoSansMalayalam(
-                      textStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.2),
-                    ),
+                    style: const TextStyle(fontFamily: 'NotoSansMalayalam', color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.2),
                   ),
                 ],
               ),

@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/offline_firestore_guard.dart';
+import '../services/shared_firestore_streams.dart';
 
 class CatalogItemModel {
   final String id;
@@ -242,12 +244,17 @@ class CatalogService {
   }
 
   Stream<List<CatalogItemModel>> streamCatalog() {
-    return FirebaseFirestore.instance.collection('catalog').snapshots().map((snap) {
-      if (snap.docs.isEmpty) return _items;
-      final list = snap.docs.map((doc) => CatalogItemModel.fromJson(doc.data())).toList();
-      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      _items = list;
-      return list;
-    });
+    return SharedFirestoreStreams.collectionStream('catalog')
+        .map((snap) {
+          if (snap.docs.isEmpty) return _items;
+          final list = snap.docs.map((doc) => CatalogItemModel.fromJson(doc.data())).toList();
+          list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          _items = list;
+          return list;
+        })
+        .handleError((e) {
+          OfflineFirestoreGuard.recordError('CatalogService', e);
+          return _items;
+        });
   }
 }

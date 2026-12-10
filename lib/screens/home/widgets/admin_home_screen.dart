@@ -4,7 +4,7 @@ import '../../../theme/app_theme.dart';
 import 'home_screen_admin_hub.dart';
 import 'site_measurement_card_only.dart';
 import 'home_promotion_section.dart';
-import 'home_banner_widget.dart';
+import 'promo_and_gallery_row.dart';
 import '../../main_navigation.dart';
 
 class AdminHomeScreen extends StatelessWidget {
@@ -42,7 +42,7 @@ class AdminHomeScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             HomeScreenAdminHub(),
-            HomeBannerWidget(),
+            PromoAndGalleryRow(),
             SizedBox(height: 15),
             SiteMeasurementCardOnly(),
             SizedBox(height: 15),

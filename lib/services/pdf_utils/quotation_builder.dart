@@ -1,10 +1,13 @@
-import 'package:flutter/services.dart';
+import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/quotation.dart';
 import '../../utils/calculator_utils.dart';
+import 'pdf_asset_cache_helper.dart';
+import 'pdf_financial_summary_helper.dart';
 import 'pdf_image_helper.dart';
+import 'pdf_pricing_helper.dart';
 import 'pdf_rooms_summary_helper.dart';
 import 'pdf_text_helper.dart';
 import 'social_media_footer_helper.dart';
@@ -90,10 +93,10 @@ class QuotationBuilder {
     final isHelvetica = fonts.regular.fontName.toLowerCase().contains('helvetica');
     final currencySymbol = isHelvetica ? 'Rs. ' : '₹ ';
 
-    // Load assets safely (with fallbacks if specific asset is missing)
-    final logoImage = await _loadMemoryImage('assets/images/logo.png', 'assets/images/pcm_logo.png');
-    final sealImage = await _loadMemoryImage('assets/images/seal.png');
-    final signatureImageAsset = await _loadMemoryImage('assets/images/my_signature.png', 'assets/images/signature.png');
+    // Load assets safely (with manifest check and cached fallbacks)
+    final logoImage = await PdfAssetCacheHelper.loadMemoryImage('assets/images/logo.png', 'assets/images/pcm_logo.png');
+    final sealImage = await PdfAssetCacheHelper.loadMemoryImage('assets/images/seal.png', 'assets/images/official_seal.jpg');
+    final signatureImageAsset = await PdfAssetCacheHelper.loadMemoryImage('assets/images/my_signature.png');
     pw.MemoryImage? signatureImage;
     if (includeDigitalSignature) {
       signatureImage = signatureImageAsset;
@@ -123,8 +126,15 @@ class QuotationBuilder {
     const goldColor = PdfColor.fromInt(0xFFD4AF37);
     const greyBackground = PdfColor.fromInt(0xFFF5F5F5);
 
-    // Calculate Payment Stages (55% Advance, 40% Installation, 5% Final Finishing)
-    final double grandTotal = manualAmount > 0 ? manualAmount : totalAmount;
+    // Resolve original calculated total, adjusted/handwritten total, and discount
+    final pricing = PdfPricingHelper.resolve(
+      items: items,
+      totalAmount: totalAmount,
+      manualAmount: manualAmount,
+      originalAmount: originalAmount,
+      includeWastage: includeWastage,
+    );
+    final double grandTotal = pricing.finalTotal;
     final double totalPaidAmount = paidAmount > 0
         ? paidAmount
         : payments.fold(0.0, (sum, p) => sum + p.amount);
@@ -739,41 +749,7 @@ class QuotationBuilder {
                 pw.SizedBox(height: 6),
               ],
 
-              // Upfront Financial Figures Summary Banner
-              pw.Container(
-                padding: const pw.EdgeInsets.all(6),
-                decoration: pw.BoxDecoration(
-                  color: greyBackground,
-                  border: pw.Border.all(color: goldColor),
-                  borderRadius: pw.BorderRadius.circular(6),
-                ),
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
-                  children: [
-                    pw.Column(
-                      children: [
-                        pw.Text('TOTAL AMOUNT', style: pw.TextStyle(fontSize: 8, color: PdfColors.grey700, font: fonts.bold)),
-                        pw.Text('$currencySymbol${grandTotal.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
-                      ],
-                    ),
-                    pw.Column(
-                      children: [
-                        pw.Text('TOTAL PAID', style: pw.TextStyle(fontSize: 8, color: PdfColors.green800, font: fonts.bold)),
-                        pw.Text('$currencySymbol${totalPaidAmount.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: PdfColors.green800, font: fonts.bold)),
-                      ],
-                    ),
-                    pw.Column(
-                      children: [
-                        pw.Text('BALANCE DUE', style: pw.TextStyle(fontSize: 8, color: PdfColors.red800, font: fonts.bold)),
-                        pw.Text('$currencySymbol${remainingTotal.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: PdfColors.red800, font: fonts.bold)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              pw.SizedBox(height: 8),
-
-              // Room Specifications Table Header
+              // Room Specifications Table Header (totals appear strictly below room breakdown rows)
               pw.Container(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: const pw.BoxDecoration(color: goldColor),
@@ -863,56 +839,28 @@ class QuotationBuilder {
                 items: items,
                 fonts: fonts,
                 currencySymbol: currencySymbol,
+                pricing: pricing,
+              ),
+
+              // Moved TOTAL AMOUNT / PAID / BALANCE DUE block below the room rows
+              PdfFinancialSummaryHelper.buildFinancialBanner(
+                pricing: pricing,
+                fonts: fonts,
+                currencySymbol: currencySymbol,
+                totalPaidAmount: totalPaidAmount,
+                remainingTotal: remainingTotal,
               ),
 
               pw.Spacer(),
 
               // Summary Box at Bottom of Page 1
-              pw.Container(
-                padding: const pw.EdgeInsets.all(8),
-                decoration: pw.BoxDecoration(
-                  color: greyBackground,
-                  border: pw.Border.all(color: goldColor),
-                  borderRadius: pw.BorderRadius.circular(6),
-                ),
-                child: pw.Column(
-                  children: [
-                    _buildSummaryRow('TOTAL ITEMS:', '${items.length}', font: fonts.regular, boldFont: fonts.bold),
-                    _buildSummaryRow('TOTAL ROOMS:', '${items.length}', font: fonts.regular, boldFont: fonts.bold),
-                    _buildSummaryRow('TOTAL AREA:', '${items.where((it) => !it.isHidden).fold(0.0, (s, i) => s + CalculatorUtils.getNormalizedAreaSqFt(i)).toStringAsFixed(2)} m²', font: fonts.regular, boldFont: fonts.bold),
-                    pw.Divider(color: goldColor),
-                    if (manualAmount > 0)
-                      pw.Container(
-                        padding: const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 0),
-                        child: pw.Row(
-                          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                          children: [
-                            pw.Text('TOTAL AMOUNT:', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
-                            pw.Row(
-                              children: [
-                                pw.Text(
-                                  '$currencySymbol${grandTotal.toStringAsFixed(2)}',
-                                  style: pw.TextStyle(fontSize: 9, decoration: pw.TextDecoration.lineThrough, color: PdfColors.grey700, font: fonts.regular),
-                                ),
-                                pw.SizedBox(width: 8),
-                                pw.Transform.rotate(
-                                  angle: -0.06,
-                                  child: pw.Text(
-                                    '$currencySymbol${manualAmount.toStringAsFixed(2)}',
-                                    style: pw.TextStyle(font: fonts.bold, fontSize: 13, color: const PdfColor.fromInt(0xFF1E3A8A)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      _buildSummaryRow('TOTAL AMOUNT:', '$currencySymbol${grandTotal.toStringAsFixed(2)}', isBold: true, font: fonts.regular, boldFont: fonts.bold),
-                    _buildSummaryRow('TOTAL PAID AMOUNT:', '$currencySymbol${totalPaidAmount.toStringAsFixed(2)}', color: PdfColors.green800, font: fonts.regular, boldFont: fonts.bold),
-                    _buildSummaryRow('BALANCE DUE:', '$currencySymbol${remainingTotal.toStringAsFixed(2)}', color: PdfColors.red800, isBold: true, font: fonts.regular, boldFont: fonts.bold),
-                  ],
-                ),
+              PdfFinancialSummaryHelper.buildBottomTotalsCard(
+                items: items,
+                pricing: pricing,
+                fonts: fonts,
+                currencySymbol: currencySymbol,
+                totalPaidAmount: totalPaidAmount,
+                remainingTotal: remainingTotal,
               ),
             ],
           ),
@@ -1251,43 +1199,6 @@ class QuotationBuilder {
     totalSqFt: totalSqFt,
   );
 
-  static Future<pw.MemoryImage?> _loadMemoryImage(String path, [String? fallbackPath]) async {
-    try {
-      final data = await rootBundle.load(path);
-      if (data.lengthInBytes > 0) {
-        return pw.MemoryImage(data.buffer.asUint8List());
-      }
-    } catch (_) {}
-    if (fallbackPath != null) {
-      try {
-        final data = await rootBundle.load(fallbackPath);
-        if (data.lengthInBytes > 0) {
-          return pw.MemoryImage(data.buffer.asUint8List());
-        }
-      } catch (_) {}
-    }
-    return null;
-  }
-
-  static pw.Widget _buildSummaryRow(
-    String label,
-    String value, {
-    PdfColor? color,
-    bool isBold = false,
-    required pw.Font font,
-    required pw.Font boldFont,
-  }) {
-    return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 2),
-      child: pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-        children: [
-          pw.Text(label, style: pw.TextStyle(fontSize: 9, fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal, font: isBold ? boldFont : font)),
-          pw.Text(value, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: color ?? PdfColors.black, font: boldFont)),
-        ],
-      ),
-    );
-  }
 
   static pw.Widget _buildWorkflowStep(String number, String title, LoadedFonts fonts) {
     return pw.Column(

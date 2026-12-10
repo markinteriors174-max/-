@@ -2,6 +2,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../models/quotation.dart';
 import 'pdf_image_helper.dart';
+import 'pdf_pricing_helper.dart';
 
 class RoomsBreakdown {
   final int totalRooms;
@@ -26,12 +27,7 @@ class PdfRoomsSummaryHelper {
     int centerCount = 0;
     double totalAmount = 0.0;
 
-    final visible = items.where((it) => !it.isHidden).toList();
-    final uniqueRooms = visible
-        .map((i) => i.roomName.trim().isEmpty ? 'General' : i.roomName.trim())
-        .toSet();
-
-    for (final item in visible) {
+    for (final item in items) {
       totalAmount += item.amount.isFinite ? item.amount : 0.0;
       final dName = item.designName.toLowerCase();
       final cType = item.ceilingType.toLowerCase();
@@ -52,7 +48,7 @@ class PdfRoomsSummaryHelper {
     }
 
     return RoomsBreakdown(
-      totalRooms: uniqueRooms.isNotEmpty ? uniqueRooms.length : visible.length,
+      totalRooms: items.length,
       plainCount: plainCount,
       coveCount: coveCount,
       centerCount: centerCount,
@@ -64,8 +60,17 @@ class PdfRoomsSummaryHelper {
     required List<QuotationItem> items,
     required LoadedFonts fonts,
     required String currencySymbol,
+    PdfPricingBreakdown? pricing,
   }) {
     final s = summarize(items);
+    final effectivePricing = pricing ??
+        PdfPricingBreakdown(
+          originalTotal: s.totalAmount,
+          finalTotal: s.totalAmount,
+          discountAmount: 0.0,
+          hasAdjustedAmount: false,
+          hasDiscount: false,
+        );
     const primaryBlack = PdfColor.fromInt(0xFF111111);
     const goldColor = PdfColor.fromInt(0xFFD4AF37);
 
@@ -103,8 +108,28 @@ class PdfRoomsSummaryHelper {
           pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.end,
             children: [
-              pw.Text('TOTAL AMOUNT', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey700, font: fonts.bold, fontFallback: fonts.boldFallback)),
-              pw.Text('$currencySymbol${s.totalAmount.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold, fontFallback: fonts.boldFallback)),
+              pw.Text(
+                effectivePricing.hasAdjustedAmount ? 'FINAL ADJUSTED TOTAL' : 'TOTAL AMOUNT',
+                style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey700, font: fonts.bold, fontFallback: fonts.boldFallback),
+              ),
+              if (effectivePricing.hasAdjustedAmount) ...[
+                PdfPricingHelper.buildAdjustedTotalLine(
+                  pricing: effectivePricing,
+                  fonts: fonts,
+                  currencySymbol: currencySymbol,
+                  fontSize: 10.5,
+                  finalColor: primaryBlack,
+                ),
+                if (effectivePricing.hasDiscount)
+                  pw.Text(
+                    'Discount: ${PdfPricingHelper.formatAmount(effectivePricing.discountAmount, currencySymbol)}',
+                    style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.green800, font: fonts.bold, fontFallback: fonts.boldFallback),
+                  ),
+              ] else
+                pw.Text(
+                  PdfPricingHelper.formatAmount(s.totalAmount, currencySymbol),
+                  style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold, fontFallback: fonts.boldFallback),
+                ),
             ],
           ),
         ],

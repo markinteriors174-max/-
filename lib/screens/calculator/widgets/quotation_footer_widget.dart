@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../theme/app_theme.dart';
 import '../../../providers/language_provider.dart';
@@ -51,9 +50,7 @@ class QuotationFooterWidget extends StatelessWidget {
         decoration: AppStyles.neumorphicDecoration(color: active ? AppColors.border : Colors.white, borderRadius: 8),
         child: Text(
           label,
-          style: GoogleFonts.notoSansMalayalam(
-            textStyle: TextStyle(color: active ? Colors.white : AppColors.border, fontWeight: FontWeight.w900, fontSize: 10),
-          ),
+          style: const TextStyle(fontFamily: 'NotoSansMalayalam', color: Colors.white, fontWeight: FontWeight.w900, fontSize: 10),
         ),
       ),
     );
@@ -89,6 +86,7 @@ class QuotationFooterWidget extends StatelessWidget {
         originalAmount: q.originalAmount,
         approvalSignature: q.approvalSignature,
         discountPercent: q.discount,
+        manualAmount: q.manualAmount,
         authorizedName: q.partnerName,
         authorizedPhone: q.partnerPhone,
         authorizedLocation: q.partnerLocation,
@@ -144,11 +142,9 @@ class QuotationFooterWidget extends StatelessWidget {
                       children: [
                         const Icon(Icons.lock, color: Colors.white, size: 18),
                         const SizedBox(width: 8),
-                        Text(
+                        const Text(
                           'PDF LOCKED',
-                          style: GoogleFonts.notoSansMalayalam(
-                            textStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 2),
-                          ),
+                          style: TextStyle(fontFamily: 'NotoSansMalayalam', color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 2),
                         ),
                       ],
                     ),
@@ -159,11 +155,9 @@ class QuotationFooterWidget extends StatelessWidget {
                       height: 55,
                       alignment: Alignment.center,
                       decoration: AppStyles.neumorphicDecoration(color: AppColors.primaryButton),
-                      child: Text(
+                      child: const Text(
                         'GENERATE PDF',
-                        style: GoogleFonts.notoSansMalayalam(
-                          textStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 2),
-                        ),
+                        style: TextStyle(fontFamily: 'NotoSansMalayalam', color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 2),
                       ),
                     ),
                   ),

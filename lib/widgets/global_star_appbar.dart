@@ -54,6 +54,7 @@ class GlobalStarAppBar extends StatelessWidget implements PreferredSizeWidget {
             height: 35,
             width: 35,
             fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Icon(Icons.architecture, color: Colors.white, size: 28),
           ),
           const SizedBox(width: 10),
           Flexible(

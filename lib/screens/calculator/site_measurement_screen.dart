@@ -557,7 +557,7 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
     _subscribeToRealtimeSync();
     if (widget.initialScannedProjectId != null && widget.initialScannedProjectId!.trim().isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        handleQrScanResult(widget.initialScannedProjectId!.trim());
+        if (mounted) handleQrScanResult(widget.initialScannedProjectId!.trim());
       });
     }
   }
@@ -931,6 +931,7 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
         includeDigitalSignature: existingQuotation != null
             ? existingQuotation.includeDigitalSignature
             : _includeDigitalSignature,
+        manualAmount: quotation.manualAmount,
         authorizedName: pName,
         authorizedPhone: pPhone,
         authorizedLocation: pLoc,
@@ -997,6 +998,7 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
         includeDigitalSignature: existingQuotation != null
             ? existingQuotation.includeDigitalSignature
             : _includeDigitalSignature,
+        manualAmount: quotation.manualAmount,
         authorizedName: pName,
         authorizedPhone: pPhone,
         authorizedLocation: pLoc,

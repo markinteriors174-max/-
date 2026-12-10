@@ -156,7 +156,9 @@ class _ProjectHubPageState extends State<ProjectHubPage> with SingleTickerProvid
           _isLoadingChat = false;
         });
         if (initial || wasEmpty || msgs.length > _messages.length) {
-          WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _scrollToBottom();
+          });
         }
         if (msgs.isNotEmpty) {
           final bool hasUnread = msgs.any((m) => m['sender'] == 'client' && m['status'] != 'read');
@@ -232,7 +234,9 @@ class _ProjectHubPageState extends State<ProjectHubPage> with SingleTickerProvid
       final success = await ClientService.instance.sendChatMessage(widget.client.unitNumber, sender, text);
       if (success) {
         _fetchMessages();
-        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _scrollToBottom();
+        });
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to send message. Please retry.'), backgroundColor: AppColors.alertRed));
       }

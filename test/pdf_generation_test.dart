@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pcm_wayanad/services/pdf_utils/pdf_image_helper.dart';
+import 'package:pcm_wayanad/services/pdf_utils/pdf_pricing_helper.dart';
 import 'package:pcm_wayanad/services/pdf_utils/pdf_rooms_summary_helper.dart';
 import 'package:pcm_wayanad/services/pdf_utils/pdf_text_helper.dart';
 import 'package:pcm_wayanad/services/pdf_utils/quotation_builder.dart';
@@ -100,8 +101,12 @@ void main() {
     expect(pageMatches, equals(2));
 
     final file = File('test_output.pdf');
-    await file.writeAsBytes(bytes);
-    debugPrint('Saved PDF to: ${file.absolute.path}');
+    try {
+      await file.writeAsBytes(bytes);
+      debugPrint('Saved PDF to: ${file.absolute.path}');
+    } on FileSystemException catch (e) {
+      debugPrint('Skipped writing test_output.pdf (locked by preview): $e');
+    }
   });
 
   test('Generate PDF without digital signature', () async {
@@ -425,5 +430,105 @@ void main() {
     expect(bytes.length, greaterThan(0));
     final pdfStr = String.fromCharCodes(bytes);
     expect(RegExp(r'/Type\s*/Page\b').allMatches(pdfStr).length, equals(2));
+  });
+
+  test('PdfPricingHelper and QuotationBuilder handle handwritten adjusted discount breakdown', () async {
+    final items = [
+      QuotationItem(
+        roomName: 'Living Room',
+        ceilingType: 'Gypsum Board',
+        designName: 'Plain Ceiling',
+        unit: 'Meter',
+        length: 4,
+        width: 3,
+        height: 0,
+        quantity: 1,
+        area: 12.0,
+        rate: 105.0,
+        amount: 6000.00,
+      ),
+      QuotationItem(
+        roomName: 'Dining Hall',
+        ceilingType: 'Gypsum Board',
+        designName: 'Cove Light',
+        hasCove: true,
+        unit: 'Meter',
+        length: 4,
+        width: 1.5,
+        height: 0,
+        quantity: 1,
+        area: 6.0,
+        rate: 105.0,
+        amount: 4000.00,
+      ),
+      QuotationItem(
+        roomName: 'Bedroom',
+        ceilingType: 'Gypsum Board',
+        designName: 'Square Design',
+        hasCentralDesign: true,
+        unit: 'Meter',
+        length: 2,
+        width: 2,
+        height: 0,
+        quantity: 1,
+        area: 4.0,
+        rate: 105.0,
+        amount: 3000.00,
+      ),
+      QuotationItem(
+        roomName: 'Kitchen',
+        ceilingType: 'Gypsum Board',
+        designName: 'Plain Ceiling',
+        unit: 'Meter',
+        length: 2,
+        width: 1.5,
+        height: 0,
+        quantity: 1,
+        area: 3.0,
+        rate: 105.0,
+        amount: 3386.55,
+      ),
+    ];
+
+    // Case 1: Calculator overwrites totalAmount with manualAmount (14000.00) while items sum to 16386.55
+    final calcPricing = PdfPricingHelper.resolve(
+      items: items,
+      totalAmount: 14000.0,
+      manualAmount: 14000.0,
+    );
+    expect(calcPricing.hasAdjustedAmount, isTrue);
+    expect(calcPricing.hasDiscount, isTrue);
+    expect(calcPricing.originalTotal, closeTo(16386.55, 0.01));
+    expect(calcPricing.finalTotal, closeTo(14000.0, 0.01));
+    expect(calcPricing.discountAmount, closeTo(2386.55, 0.01));
+    expect(PdfPricingHelper.formatAmount(calcPricing.originalTotal, '₹ '), equals('₹16,386.55'));
+    expect(PdfPricingHelper.formatAmount(calcPricing.discountAmount, '₹ '), equals('₹2,386.55'));
+    expect(PdfPricingHelper.formatAmount(calcPricing.finalTotal, '₹ '), equals('₹14,000.00'));
+
+    // Case 2: Unadjusted / matching manualAmount produces no strikethrough or discount
+    final unadjusted = PdfPricingHelper.resolve(
+      items: items,
+      totalAmount: 16386.55,
+      manualAmount: 16386.55,
+    );
+    expect(unadjusted.hasAdjustedAmount, isFalse);
+    expect(unadjusted.hasDiscount, isFalse);
+    expect(unadjusted.discountAmount, equals(0.0));
+
+    final bytes = await QuotationBuilder.generate(
+      clientName: 'Akhil T, V',
+      clientLocation: 'Kalpetta, Wayanad',
+      clientPhone: '+91 93834 06185',
+      unitNumber: '20261210-0003',
+      items: items,
+      materials: [],
+      payments: [],
+      totalAmount: 14000.0,
+      paidAmount: 0.0,
+      balanceAmount: 14000.0,
+      manualAmount: 14000.0,
+    );
+    expect(bytes.length, greaterThan(0));
+    expect(RegExp(r'/Type\s*/Page\b').allMatches(String.fromCharCodes(bytes)).length, equals(2));
   });
 }

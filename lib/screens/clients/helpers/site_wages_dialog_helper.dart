@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:printing/printing.dart';
+import '../../calculator/widgets/safe_pdf_preview_box.dart';
 import '../../../models/client_model.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/calculator_utils.dart';
@@ -79,12 +79,9 @@ class SiteWagesDialogHelper {
               backgroundColor: const Color(0xFF0F172A),
               foregroundColor: Colors.white,
             ),
-            body: PdfPreview(
-              build: (format) => pdfBytesFetcher(),
-              allowPrinting: true,
-              allowSharing: true,
-              canChangePageFormat: false,
-              canChangeOrientation: false,
+            body: SafePdfPreviewBox(
+              asyncBuilder: pdfBytesFetcher,
+              fileName: '$title.pdf',
             ),
           ),
         ),

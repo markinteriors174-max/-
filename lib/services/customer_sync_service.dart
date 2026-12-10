@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../models/quotation.dart';
 import '../models/client_model.dart';
 import 'client_service.dart';
+import 'offline_firestore_guard.dart';
+import 'shared_firestore_streams.dart';
 import 'sync_status_service.dart';
 
 class CustomerRegistration {
@@ -52,6 +54,7 @@ class CustomerSyncService {
   CustomerSyncService._init();
 
   Future<void> syncCustomFieldToCloud(String unitNumber, String fieldName, dynamic data) async {
+    if (!OfflineFirestoreGuard.shouldAttemptCloud()) return;
     final cleanUnit = ClientService.normalizeUnitNumber(unitNumber);
     final rawUnit = unitNumber.replaceAll('#', '').trim();
     try {
@@ -61,8 +64,9 @@ class CustomerSyncService {
         final docRef2 = _firestore.collection('quotations').doc(rawUnit);
         await docRef2.set({fieldName: data}, SetOptions(merge: true));
       }
+      OfflineFirestoreGuard.recordSuccess();
     } catch (e) {
-      debugPrint('Error syncing $fieldName to Firebase: $e');
+      OfflineFirestoreGuard.recordError('syncCustomField:$fieldName', e);
     }
   }
 
@@ -81,19 +85,22 @@ class CustomerSyncService {
   }
 
   Future<dynamic> getCustomFieldFromCloud(String unitNumber, String fieldName) async {
+    if (!OfflineFirestoreGuard.shouldAttemptCloud()) return null;
     final cleanUnit = ClientService.normalizeUnitNumber(unitNumber);
     final rawUnit = unitNumber.replaceAll('#', '').trim();
     try {
       var doc = await _firestore.collection('quotations').doc(cleanUnit).get();
       if (doc.exists && doc.data() != null && doc.data()!.containsKey(fieldName)) {
+        OfflineFirestoreGuard.recordSuccess();
         return doc.data()![fieldName];
       }
       doc = await _firestore.collection('quotations').doc(rawUnit).get();
       if (doc.exists && doc.data() != null && doc.data()!.containsKey(fieldName)) {
+        OfflineFirestoreGuard.recordSuccess();
         return doc.data()![fieldName];
       }
     } catch (e) {
-      debugPrint('Error fetching $fieldName from Firebase: $e');
+      OfflineFirestoreGuard.recordError('getCustomField:$fieldName', e);
     }
     return null;
   }
@@ -131,7 +138,8 @@ class CustomerSyncService {
     final normalizedUnit = ClientService.normalizeUnitNumber(rawUnit);
     final normalizedQuotation = quotation.copyWith(unitNumber: normalizedUnit);
 
-    // Sync exclusively to Firebase Firestore with try-catch and timeout protection
+    // Sync exclusively to Firebase Firestore when online/available (no offline loop spam)
+    if (!OfflineFirestoreGuard.shouldAttemptCloud()) return;
     try {
       final cloudPayload = {
         ...normalizedQuotation.toCloudMap(),
@@ -177,17 +185,17 @@ class CustomerSyncService {
         await ClientService.instance.addClient(client).timeout(
           const Duration(seconds: 5),
           onTimeout: () {
-            debugPrint('Firestore addClient timed out.');
+            OfflineFirestoreGuard.recordError('addClient.timeout', 'Firestore addClient timed out');
           },
         );
         debugPrint('Quotation client synced to clients collection successfully.');
         SyncStatusService.setSynced(true);
       } catch (clientErr) {
-        debugPrint('Error syncing client details for quotation: $clientErr');
+        OfflineFirestoreGuard.recordError('syncClientForQuotation', clientErr);
       }
       SyncStatusService.setSynced(true);
     } catch (e) {
-      debugPrint('Firebase Sync Error: $e');
+      OfflineFirestoreGuard.recordError('saveQuotationToCloud', e);
       SyncStatusService.setSynced(false);
       rethrow;
     }
@@ -418,9 +426,7 @@ class CustomerSyncService {
         if (rawDigits.isNotEmpty) '# PCM-$rawDigits',
       };
 
-      return _firestore
-          .collection('registrations')
-          .snapshots()
+      return SharedFirestoreStreams.collectionStream('registrations')
           .handleError((error) {
             debugPrint('Registration stream notice (offline/retry): $error');
           })

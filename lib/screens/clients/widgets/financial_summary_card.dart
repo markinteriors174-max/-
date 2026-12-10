@@ -41,6 +41,8 @@ class FinancialSummaryCard extends StatelessWidget {
       children: [
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: isBalance ? AppColors.alertRed : AppColors.labelColor,
             fontSize: isBalance ? 10 : 8.5,
@@ -49,12 +51,18 @@ class FinancialSummaryCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          '₹${CalculatorUtils.formatIndianCurrency(amount)}',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: amountColor,
-            fontSize: isBalance ? 19 : 13,
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '₹${CalculatorUtils.formatIndianCurrency(amount)}',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                color: amountColor,
+                fontSize: isBalance ? 19 : 13,
+              ),
+            ),
           ),
         ),
       ],

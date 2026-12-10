@@ -10,6 +10,7 @@ import '../../services/client_service.dart';
 class QuotationPreviewController extends ChangeNotifier {
   Quotation? currentQuotation;
   bool isLoading = true;
+  bool isDisposed = false;
   final List<PaymentRecord> payments = [];
   final nameController = TextEditingController();
   final locationController = TextEditingController();
@@ -24,7 +25,7 @@ class QuotationPreviewController extends ChangeNotifier {
       locationController.text = initialQuotation.clientLocation;
       mobileController.text = initialQuotation.clientPhone;
       isLoading = false;
-      notifyListeners();
+      if (!isDisposed) notifyListeners();
     } else {
       await loadLatestData();
     }
@@ -32,12 +33,13 @@ class QuotationPreviewController extends ChangeNotifier {
 
   Future<void> loadLatestData() async {
     isLoading = true;
-    notifyListeners();
+    if (!isDisposed) notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
       final unitNumber = ClientService.normalizeUnitNumber(prefs.getString('ui_unitNumber') ?? '');
       
       final all = await DatabaseService.instance.getQuotations();
+      if (isDisposed) return;
       if (all.isNotEmpty) {
         final match = all.firstWhere((q) => q.unitNumber == unitNumber, orElse: () => all.first);
         currentQuotation = match;
@@ -51,7 +53,7 @@ class QuotationPreviewController extends ChangeNotifier {
       debugPrint('Sync Error: $e');
     }
     isLoading = false;
-    notifyListeners();
+    if (!isDisposed) notifyListeners();
   }
 
   void speakQuotation(LanguageProvider lang) {
@@ -83,7 +85,7 @@ class QuotationPreviewController extends ChangeNotifier {
       );
       
       payments.add(payment);
-      notifyListeners();
+      if (!isDisposed) notifyListeners();
       
       if (currentQuotation!.id != null) {
         final db = await DatabaseService.instance.database;
@@ -93,6 +95,7 @@ class QuotationPreviewController extends ChangeNotifier {
   }
 
   void disposeAll() {
+    isDisposed = true;
     nameController.dispose();
     locationController.dispose();
     mobileController.dispose();

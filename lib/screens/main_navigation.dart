@@ -53,6 +53,7 @@ class _RoleNavigationShellState extends State<RoleNavigationShell> with WidgetsB
 
     if (kIsWeb) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         WebUpdateService.instance.init(context);
       });
     }
@@ -111,9 +112,10 @@ class _RoleNavigationShellState extends State<RoleNavigationShell> with WidgetsB
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       try {
         final Map<dynamic, dynamic>? initialData = await platform.invokeMethod('getPendingAction');
-        if (initialData != null) {
+        if (initialData != null && mounted) {
           _handleDeepLinkAction(initialData);
         }
       } catch (e) {

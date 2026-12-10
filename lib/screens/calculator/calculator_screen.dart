@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../theme/app_theme.dart';
@@ -50,6 +51,7 @@ class CalculatorScreenState extends State<CalculatorScreen> with SingleTickerPro
   bool get wantKeepAlive => !widget.isSheet;
 
   late CalculatorController _ctrl;
+  DateTime? _lastLifecycleSaveAt;
 
   @override
   void initState() {
@@ -127,15 +129,20 @@ class CalculatorScreenState extends State<CalculatorScreen> with SingleTickerPro
       });
     }
 
-    _ctrl.addListener(() => setState(() {}));
+    _ctrl.addListener(_onCtrlChanged);
     ProjectEditController.instance.addListener(_handleProjectEditRequest);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       if (ProjectEditController.instance.pendingProjectId != null ||
           ProjectEditController.instance.pendingQuotation != null) {
         _handleProjectEditRequest();
       }
     });
+  }
+
+  void _onCtrlChanged() {
+    if (mounted) setState(() {});
   }
 
   void _handleProjectEditRequest() {
@@ -187,6 +194,7 @@ class CalculatorScreenState extends State<CalculatorScreen> with SingleTickerPro
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _ctrl.removeListener(_onCtrlChanged);
     ProjectEditController.instance.removeListener(_handleProjectEditRequest);
     _ctrl.disposeAll();
     _ctrl.dispose();
@@ -195,10 +203,17 @@ class CalculatorScreenState extends State<CalculatorScreen> with SingleTickerPro
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive || state == AppLifecycleState.detached) {
-      debugPrint('CalculatorScreen: App paused/minimized - Triggering immediate auto-save.');
-      _ctrl.triggerAutoSave();
-    } else if (state == AppLifecycleState.resumed) {
+    if (!mounted) return;
+    final shouldSave = state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached ||
+        (!kIsWeb && state == AppLifecycleState.inactive);
+    if (shouldSave) {
+      final now = DateTime.now();
+      if (_lastLifecycleSaveAt == null || now.difference(_lastLifecycleSaveAt!).inSeconds >= 3) {
+        _lastLifecycleSaveAt = now;
+        _ctrl.triggerAutoSave();
+      }
+    } else if (state == AppLifecycleState.resumed && !kIsWeb) {
       debugPrint('CalculatorScreen: App resumed - Reconnecting network and restoring state.');
       try {
         FirebaseFirestore.instance.enableNetwork().catchError((e) {

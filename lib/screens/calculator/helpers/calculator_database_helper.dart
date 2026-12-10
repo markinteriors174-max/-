@@ -41,8 +41,8 @@ class CalculatorDatabaseHelper {
             (client != null ? await CustomerSyncService.instance.getQuotationFromCloud(client.unitNumber) : null);
         if (cloudQ != null && cloudQ.items.isNotEmpty) {
           quotation = cloudQ;
-          // Save a local copy instantly for offline persistence
-          final newId = await DatabaseService.instance.saveFullQuotation(cloudQ);
+          // Save local cache only (never echo back to Firestore on a read)
+          final newId = await DatabaseService.instance.saveFullQuotation(cloudQ, syncCloud: false);
           quotation = cloudQ.copyWith(id: newId);
         }
       }
@@ -124,8 +124,8 @@ class CalculatorDatabaseHelper {
         );
       }
 
-      if (quotation == null) return;
-      
+      if (quotation == null || ctrl.isDisposed) return;
+
       ctrl.loadQuotationState(quotation, force: true);
       CalculatorResetHelper.loadQuotationQualityIntoControllers(ctrl, quotation);
 
@@ -138,13 +138,14 @@ class CalculatorDatabaseHelper {
           clientName: ctrl.clientNameController.text,
           quotationId: ctrl.activeProjectId,
         );
-        if (finalItems.isNotEmpty) {
+        if (finalItems.isNotEmpty && !ctrl.isDisposed) {
           ctrl.currentItems.clear();
           ctrl.currentItems.addAll(finalItems);
           ctrl.updateProjectTotals();
           ctrl.notifyUI();
         }
       }
+      if (ctrl.isDisposed) return;
       listenForSync(ctrl, onShowSaved);
       saveUiState(ctrl);
       onShowSaved();
@@ -158,6 +159,7 @@ class CalculatorDatabaseHelper {
     ctrl.syncSubscription = CustomerSyncService.instance
         .getRegistrations(ctrl.unitNumberController.text)
         .listen((registrations) {
+      if (ctrl.isDisposed) return;
       if (registrations.isNotEmpty) {
         final reg = registrations.first;
         if (reg.name.isNotEmpty && reg.name.toUpperCase() != 'SITE DRAFT') {
@@ -556,9 +558,11 @@ class CalculatorDatabaseHelper {
       // RE-FETCH & LOCK: Ensure the UI is synced with the latest database ID
       await saveUiState(ctrl);
       
+      if (ctrl.isDisposed) return;
       ctrl.showSavedIndicator = true;
       ctrl.notifyUI();
       Future.delayed(const Duration(seconds: 2), () {
+        if (ctrl.isDisposed) return;
         ctrl.showSavedIndicator = false;
         ctrl.notifyUI();
       });

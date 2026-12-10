@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/client_model.dart';
 import '../../services/client_service.dart';
+import '../../services/shared_firestore_streams.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/calculator_utils.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -16,6 +17,13 @@ class DeletedSitesScreen extends StatefulWidget {
 class _DeletedSitesScreenState extends State<DeletedSitesScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> _deletedStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _deletedStream = SharedFirestoreStreams.collectionStream('deleted_projects');
+  }
 
   @override
   void dispose() {
@@ -120,7 +128,7 @@ class _DeletedSitesScreenState extends State<DeletedSitesScreen> {
         title: 'TRASH BIN / DELETED SITES',
       ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.collection('deleted_projects').snapshots(),
+        stream: _deletedStream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
             return const Center(child: CircularProgressIndicator(color: AppColors.border));

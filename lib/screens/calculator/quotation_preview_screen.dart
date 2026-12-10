@@ -23,11 +23,16 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
   void initState() {
     super.initState();
     _ctrl = QuotationPreviewController()..initLoad(widget.quotation);
-    _ctrl.addListener(() => setState(() {}));
+    _ctrl.addListener(_onCtrlChanged);
+  }
+
+  void _onCtrlChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _ctrl.removeListener(_onCtrlChanged);
     _ctrl.disposeAll();
     _ctrl.dispose();
     super.dispose();

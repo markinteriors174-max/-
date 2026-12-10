@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
+import 'safe_pdf_preview_box.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../../models/quotation.dart';
 import '../../../../models/rate_tier.dart';
@@ -1384,6 +1384,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
         originalAmount: quota.originalAmount,
         revisionNote: quota.revisionNote,
         approvalSignature: quota.approvalSignature,
+        manualAmount: quota.manualAmount,
         authorizedName: widget.ctrl.headerNameController.text.trim(),
         authorizedPhone: widget.ctrl.headerPhoneController.text.trim(),
         authorizedLocation: widget.ctrl.headerLocationController.text.trim(),
@@ -1423,6 +1424,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                       originalAmount: quota.originalAmount,
                       revisionNote: quota.revisionNote,
                       approvalSignature: quota.approvalSignature,
+                      manualAmount: quota.manualAmount,
                       authorizedName: widget.ctrl.headerNameController.text.trim(),
                       authorizedPhone: widget.ctrl.headerPhoneController.text.trim(),
                       authorizedLocation: widget.ctrl.headerLocationController.text.trim(),
@@ -1435,8 +1437,9 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                 ),
               ],
             ),
-            body: PdfPreview(
-              build: (format) => PdfService.generateQuotation(
+            body: SafePdfPreviewBox(
+              fileName: fileName,
+              asyncBuilder: () => PdfService.generateQuotation(
                 clientName: quota.clientName,
                 clientLocation: quota.clientLocation,
                 clientPhone: quota.clientPhone,
@@ -1453,6 +1456,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                 originalAmount: quota.originalAmount,
                 revisionNote: quota.revisionNote,
                 approvalSignature: quota.approvalSignature,
+                manualAmount: quota.manualAmount,
                 authorizedName: widget.ctrl.headerNameController.text.trim(),
                 authorizedPhone: widget.ctrl.headerPhoneController.text.trim(),
                 authorizedLocation: widget.ctrl.headerLocationController.text.trim(),
@@ -1460,10 +1464,6 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                 rateTiers: widget.ctrl.rateTiers.map((t) => t.toMap()).toList(),
                 selectedTiersList: widget.ctrl.rateTiers.where((t) => widget.ctrl.selectedTierIds.contains(t.id) || widget.ctrl.selectedTierIds.contains(t.name) || t.isSelected).map((t) => t.toMap()).toList(),
               ),
-              pdfFileName: fileName,
-              canChangeOrientation: false,
-              canChangePageFormat: false,
-              canDebug: false,
             ),
           ),
         ),

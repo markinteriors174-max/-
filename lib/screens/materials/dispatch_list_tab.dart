@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../theme/app_theme.dart';
 import 'room_breakdown_calculator.dart';
 
@@ -276,7 +275,7 @@ class _DispatchListTabState extends State<DispatchListTab> {
                                                       style: TextStyle(
                                                         fontSize: 10,
                                                         color: Colors.black54,
-                                                        fontFamily: GoogleFonts.inder().fontFamily,
+                                                        fontFamily: 'NotoSansMalayalam',
                                                       ),
                                                     ),
                                                   ),

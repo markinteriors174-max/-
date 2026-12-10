@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../models/client_model.dart';
 import '../../../services/client_service.dart';
+import '../../../services/shared_firestore_streams.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/brand_logo_overlay_widget.dart';
 import '../../../widgets/dynamic_extra_fields_widget.dart';
@@ -37,7 +38,7 @@ class AdminLiveClientActivitySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('client_activity').snapshots(),
+      stream: SharedFirestoreStreams.collectionStream('client_activity'),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const SizedBox.shrink();
@@ -518,7 +519,7 @@ class AdminReceivedPhotosSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('project_photos').snapshots(),
+      stream: SharedFirestoreStreams.collectionStream('project_photos'),
       builder: (context, snapshot) {
         final docs = snapshot.data?.docs ?? [];
         final validDocs = docs.where((doc) {
@@ -699,7 +700,7 @@ class AdminBudgetInquiriesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('client_budget_inquiries').snapshots(),
+      stream: SharedFirestoreStreams.collectionStream('client_budget_inquiries'),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const SizedBox.shrink();
@@ -914,7 +915,7 @@ class AdminSiteMeetingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('site_meeting_requests').snapshots(),
+      stream: SharedFirestoreStreams.collectionStream('site_meeting_requests'),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const SizedBox.shrink();
@@ -1147,7 +1148,7 @@ class AdminRoomPlansSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('client_room_plans').snapshots(),
+      stream: SharedFirestoreStreams.collectionStream('client_room_plans'),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const SizedBox.shrink();
