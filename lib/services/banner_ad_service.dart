@@ -4,91 +4,54 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../models/banner_ad_item.dart';
 import 'offline_firestore_guard.dart';
-import 'shared_firestore_streams.dart';
+import 'public_ads_cloud_sync_helper.dart';
 
 class BannerAdService {
   static final BannerAdService instance = BannerAdService._init();
   BannerAdService._init();
 
-  CollectionReference get _col => FirebaseFirestore.instance.collection('offer_banners');
+  static const BannerAdItem defaultBanner = BannerAdItem(
+    id: 'default_1', mediaType: 'image', mediaUrl: 'assets/images/luxury_hall.jpg',
+    discountPercent: 15, title: 'Luxury Gypsum False Ceiling',
+    subtitle: 'Special festive discount on premium cove lighting designs.',
+  );
+
+  List<BannerAdItem> _cachedBanners = const [];
 
   Future<void> addBanner(BannerAdItem item, {Uint8List? mediaBytes, String? fileName}) async {
     try {
       String finalUrl = item.mediaUrl;
       if (mediaBytes != null && mediaBytes.isNotEmpty) {
         final mime = item.mediaType == 'video' ? 'video/mp4' : 'image/png';
-        final base64Str = base64Encode(mediaBytes);
-        finalUrl = 'data:$mime;base64,$base64Str';
+        finalUrl = 'data:$mime;base64,${base64Encode(mediaBytes)}';
       }
-
-      final docRef = _col.doc(item.id.isNotEmpty ? item.id : null);
-      await docRef.set({
-        'id': docRef.id,
-        'mediaType': item.mediaType,
-        'mediaUrl': finalUrl,
-        'discountPercent': item.discountPercent,
-        'title': item.title,
-        'subtitle': item.subtitle,
-        'isActive': item.isActive,
-        'createdAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (e) {
-      debugPrint('Error adding banner to Firestore: $e');
-    }
+      final docId = item.id.trim().isNotEmpty ? item.id.trim() : 'ad_${DateTime.now().millisecondsSinceEpoch}';
+      final payload = {'id': docId, 'mediaType': item.mediaType, 'mediaUrl': finalUrl, 'discountPercent': item.discountPercent, 'title': item.title, 'subtitle': item.subtitle, 'isActive': item.isActive, 'updatedAtIso': DateTime.now().toIso8601String()};
+      await PublicAdsCloudSyncHelper.publishAdMap(docId, payload);
+    } catch (e) { debugPrint('Error adding banner to Firestore: $e'); }
   }
 
-  Future<void> deleteBanner(String id) async {
-    try {
-      await _col.doc(id).delete();
-    } catch (e) {
-      debugPrint('Error deleting banner from Firestore: $e');
-    }
-  }
-
-  static const BannerAdItem _defaultBanner = BannerAdItem(
-    id: 'default_1',
-    mediaType: 'image',
-    mediaUrl: 'assets/images/luxury_hall.jpg',
-    discountPercent: 15,
-    title: 'Luxury Gypsum False Ceiling',
-    subtitle: 'Special festive discount on premium cove lighting designs.',
-  );
-
-  static const BannerAdItem defaultBanner = _defaultBanner;
-
-  List<BannerAdItem> _cachedBanners = const [_defaultBanner];
+  Future<void> deleteBanner(String id) => PublicAdsCloudSyncHelper.deleteAdEverywhere(id);
 
   Future<List<BannerAdItem>> loadBanners() async {
-    if (Firebase.apps.isEmpty || !OfflineFirestoreGuard.shouldAttemptCloud()) {
-      return _cachedBanners;
-    }
-    try {
-      final snap = await _col
-          .orderBy('createdAt', descending: true)
-          .get()
-          .timeout(const Duration(seconds: 6));
-      if (snap.docs.isNotEmpty) {
-        _cachedBanners = snap.docs
-            .map((d) => BannerAdItem.fromMap(d.id, d.data() as Map<String, dynamic>))
-            .toList();
-        return _cachedBanners;
+    final local = (await PublicAdsCloudSyncHelper.loadCachedAds()).map((m) => BannerAdItem.fromMap(m['id'].toString(), m)).toList();
+    if (local.isNotEmpty) _cachedBanners = local;
+    if (Firebase.apps.isNotEmpty && OfflineFirestoreGuard.shouldAttemptCloud()) {
+      final merged = <String, BannerAdItem>{for (final b in local) b.id: b};
+      for (final col in PublicAdsCloudSyncHelper.adCollections) {
+        try {
+          final snap = await FirebaseFirestore.instance.collection(col).get().timeout(const Duration(seconds: 5));
+          for (final d in snap.docs) { final n = PublicAdsCloudSyncHelper.normalizeAdMap(d.data(), d.id); merged[d.id] = BannerAdItem.fromMap(d.id, n); }
+        } catch (_) {}
       }
-    } catch (e) {
-      debugPrint('Error loading offer banners: $e');
+      if (merged.isNotEmpty) { _cachedBanners = merged.values.toList(); return _cachedBanners; }
     }
     return _cachedBanners;
   }
 
-  Stream<List<BannerAdItem>> streamBanners() {
-    if (Firebase.apps.isEmpty) {
-      return Stream.value(const [_defaultBanner]);
-    }
-    return SharedFirestoreStreams.collectionStream('offer_banners').map((snap) {
-      if (snap.docs.isEmpty) return const [_defaultBanner];
-      final list = snap.docs.map((d) => BannerAdItem.fromMap(d.id, d.data())).toList()
-        ..sort((a, b) => b.id.compareTo(a.id));
-      _cachedBanners = list;
-      return list;
-    });
-  }
+  Stream<List<BannerAdItem>> streamBanners() => PublicAdsCloudSyncHelper.watchPublicAds().map((rows) {
+        final list = rows.map((m) => BannerAdItem.fromMap(m['id'].toString(), m)).toList();
+        if (list.isNotEmpty) _cachedBanners = list;
+        return list;
+      });
 }

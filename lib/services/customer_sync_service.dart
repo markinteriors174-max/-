@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'dart:async';
 import 'dart:convert';
+import '../screens/clients/helpers/site_folder_photo_sync_helper.dart';
 import 'package:intl/intl.dart';
 import '../models/quotation.dart';
 import '../models/client_model.dart';
@@ -137,6 +139,7 @@ class CustomerSyncService {
 
     final normalizedUnit = ClientService.normalizeUnitNumber(rawUnit);
     final normalizedQuotation = quotation.copyWith(unitNumber: normalizedUnit);
+    unawaited(SiteFolderPhotoSyncHelper.syncLinkedPhotosFromQuotation(normalizedQuotation));
 
     // Sync exclusively to Firebase Firestore when online/available (no offline loop spam)
     if (!OfflineFirestoreGuard.shouldAttemptCloud()) return;

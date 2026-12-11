@@ -15,7 +15,7 @@ void main() {
     for (int i = 1; i <= 45; i++) {
       await GallerySiteLinkService.attachPhotoToSiteRoom(
         client: client,
-        roomName: i <= 15 ? 'Living Hall' : 'Room $i',
+        roomName: 'Room $i',
         width: 3.0,
         length: 4.0,
         unitLabel: 'm',
@@ -31,14 +31,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: SizedBox(width: 320, child: SiteFolderItemsSection(client: client))))));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('SITE WORK & PHOTO LIST (45)'), findsOneWidget);
-    expect(find.text('COMBINED TOTAL (45)'), findsOneWidget);
+    expect(find.text('SITE WORK & ROOMS (45)'), findsOneWidget);
+    expect(find.text('ROOMS TOTAL (45)'), findsOneWidget);
     expect(find.text('₹45,000.00'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.delete_outline).first);
     await tester.pumpAndSettle();
-    expect(find.text('SITE WORK & PHOTO LIST (44)'), findsOneWidget);
-    expect(find.text('COMBINED TOTAL (44)'), findsOneWidget);
+    expect(find.text('SITE WORK & ROOMS (44)'), findsOneWidget);
+    expect(find.text('ROOMS TOTAL (44)'), findsOneWidget);
     expect(find.text('₹44,000.00'), findsOneWidget);
   });
 }

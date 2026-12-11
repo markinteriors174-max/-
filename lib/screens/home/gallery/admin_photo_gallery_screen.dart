@@ -4,6 +4,7 @@ import 'gallery_catalog_options.dart';
 import 'gallery_data_service.dart';
 import 'gallery_photo_item.dart';
 import 'gallery_rooms_list_view.dart';
+import 'gallery_room_photos_screen.dart';
 import 'gallery_tile_widget.dart';
 import 'gallery_upload_dialog.dart';
 import 'photo_gallery_viewer_screen.dart';
@@ -27,18 +28,13 @@ class _AdminPhotoGalleryScreenState extends State<AdminPhotoGalleryScreen> {
 
   Future<void> _openUpload() => showDialog<bool>(context: context, builder: (_) => const GalleryUploadDialog());
 
-  Widget _buildGrid(List<GalleryPhotoItem> items) {
+  Widget _buildGrid(List<GalleryPhotoItem> items, List<GalleryPhotoItem> all) {
     if (items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.photo_library_outlined, size: 48, color: Colors.black38),
-            const SizedBox(height: 10),
-            Text(_selectedTab == 'All' ? 'No uploaded photos yet.\nTap Upload Photo to add site or room photos.' : 'No uploaded photos in $_selectedTab yet.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontWeight: FontWeight.w600)),
-          ]),
-        ),
-      );
+      return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.photo_library_outlined, size: 48, color: Colors.black38),
+        const SizedBox(height: 10),
+        Text(_selectedTab == 'All' ? 'No uploaded photos yet.\nTap Upload Photo to add site or room photos.' : 'No uploaded photos in $_selectedTab yet.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontWeight: FontWeight.w600)),
+      ])));
     }
     return LayoutBuilder(builder: (_, box) {
       final cols = box.maxWidth >= 900 ? 4 : (box.maxWidth >= 560 ? 3 : 2);
@@ -46,10 +42,16 @@ class _AdminPhotoGalleryScreenState extends State<AdminPhotoGalleryScreen> {
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 80),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 0.9),
         itemCount: items.length,
-        itemBuilder: (_, idx) => GalleryTileWidget(
-          item: items[idx],
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PhotoGalleryViewerScreen(photos: items, initialIndex: idx))),
-        ),
+        itemBuilder: (_, idx) {
+          final item = items[idx];
+          final rName = item.roomName.trim();
+          final roomList = _selectedTab == 'All' && rName.isNotEmpty ? GalleryDataService.photosForRoom(all, rName) : items;
+          return GalleryTileWidget(
+            item: item,
+            roomPhotoCount: _selectedTab == 'All' ? roomList.length : 1,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => (_selectedTab == 'All' && roomList.length > 1) ? GalleryRoomPhotosScreen(roomName: rName) : PhotoGalleryViewerScreen(photos: roomList, initialIndex: _selectedTab == 'All' ? 0 : idx))),
+          );
+        },
       );
     });
   }
@@ -68,7 +70,7 @@ class _AdminPhotoGalleryScreenState extends State<AdminPhotoGalleryScreen> {
           final uploadedRooms = all.map((p) => p.roomName.trim()).where((r) => r.isNotEmpty).toSet().toList();
           final tabs = ['All', 'Rooms', ...uploadedRooms];
           if (!tabs.contains(_selectedTab)) _selectedTab = 'All';
-          final filtered = _selectedTab == 'All' ? all : GalleryDataService.photosForRoom(all, _selectedTab);
+          final filtered = _selectedTab == 'All' ? GalleryDataService.latestPerRoom(all) : GalleryDataService.photosForRoom(all, _selectedTab);
           return Column(children: [
             SizedBox(
               height: 52,
@@ -85,7 +87,7 @@ class _AdminPhotoGalleryScreenState extends State<AdminPhotoGalleryScreen> {
                 },
               ),
             ),
-            Expanded(child: _selectedTab == 'Rooms' ? GalleryRoomsListView(allPhotos: all) : _buildGrid(filtered)),
+            Expanded(child: _selectedTab == 'Rooms' ? GalleryRoomsListView(allPhotos: all) : _buildGrid(filtered, all)),
           ]);
         },
       ),

@@ -17,6 +17,8 @@ import '../../clients/widgets/sheet_quality_dialog_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'calculator_sqft_breakdown_widget.dart';
 import 'calculator_quality_card_widget.dart';
+import 'custom_payment_stages_card.dart';
+import 'inline_signature_pad_card.dart';
 
 import '../../../models/client_model.dart';
 import '../../../services/client_service.dart';
@@ -141,6 +143,7 @@ class CalculatorSummaryWidget extends StatelessWidget {
             ),
           ],
         ),
+        if (ctrl.includeDigitalSignature) const InlineSignaturePadCard(),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -363,6 +366,16 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
           color: const Color(0xFFC084FC),
           icon: Icons.layers_outlined,
           onTap: () => _openSheetQualitySetup(context),
+        ),
+        CustomPaymentStagesCard(
+          payableTotal: ctrl.balanceAmount,
+          stage1Amount: ctrl.customStage1Advance,
+          stage2Amount: ctrl.customStage2Install,
+          onChanged: (s1, s2) {
+            ctrl.customStage1Advance = s1;
+            ctrl.customStage2Install = s2;
+            setState(() {});
+          },
         ),
         const SizedBox(height: 15),
         Row(
@@ -982,6 +995,8 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
             includeWastage: ctrl.includeWastage,
             includeDigitalSignature: ctrl.includeDigitalSignature,
             includeBankDetails: ctrl.includeBankDetails,
+            customAdvanceAmount: ctrl.customStage1Advance,
+            customInstallAmount: ctrl.customStage2Install,
             originalAmount: currentQuota.originalAmount,
             revisionNote: currentQuota.revisionNote,
             approvalSignature: currentQuota.approvalSignature,

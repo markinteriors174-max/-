@@ -2,22 +2,21 @@ import 'package:flutter/material.dart';
 import '../../../models/client_model.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/calculator_utils.dart';
+import '../../../utils/pcm_math_engine.dart';
 import 'gallery_room_design_line.dart';
 import 'gallery_room_target.dart';
 
 class GalleryRoomDesignEditorDialog extends StatefulWidget {
   final Client? client;
   final String roomName;
-  final double width;
-  final double length;
+  final double width, length, initialRate, initialAmount;
   final String unitLabel;
-  final double initialAmount;
   final List<GalleryRoomDesignLine> initialDesigns;
   final int? itemIndex;
 
   const GalleryRoomDesignEditorDialog({
     super.key, this.client, required this.roomName, required this.width, required this.length,
-    required this.unitLabel, required this.initialAmount, this.initialDesigns = const [], this.itemIndex,
+    required this.unitLabel, this.initialRate = 0, required this.initialAmount, this.initialDesigns = const [], this.itemIndex,
   });
 
   @override
@@ -27,7 +26,7 @@ class GalleryRoomDesignEditorDialog extends StatefulWidget {
 class _GalleryRoomDesignEditorDialogState extends State<GalleryRoomDesignEditorDialog> {
   static const List<String> _presets = ['Plain Ceiling', 'Cove Design', 'Center Design'];
   late final Set<String> _selected;
-  late final TextEditingController _amountCtrl;
+  late final TextEditingController _rateCtrl, _amountCtrl;
   final TextEditingController _customCtrl = TextEditingController();
   late final Map<String, GalleryRoomDesignLine> _detailsByLabel;
 
@@ -36,22 +35,28 @@ class _GalleryRoomDesignEditorDialogState extends State<GalleryRoomDesignEditorD
     super.initState();
     _detailsByLabel = {for (final d in widget.initialDesigns) d.label: d};
     _selected = widget.initialDesigns.isNotEmpty ? widget.initialDesigns.map((d) => d.label).toSet() : {'Plain Ceiling'};
+    _rateCtrl = TextEditingController(text: widget.initialRate > 0 ? widget.initialRate.toStringAsFixed(0) : '');
     _amountCtrl = TextEditingController(text: widget.initialAmount > 0 ? widget.initialAmount.toStringAsFixed(0) : '');
   }
 
   @override
-  void dispose() { _amountCtrl.dispose(); _customCtrl.dispose(); super.dispose(); }
+  void dispose() { _rateCtrl.dispose(); _amountCtrl.dispose(); _customCtrl.dispose(); super.dispose(); }
 
-  void _addCustom() {
-    final txt = _customCtrl.text.trim();
-    if (txt.isEmpty) return;
-    setState(() { _selected.add(txt); _detailsByLabel.putIfAbsent(txt, () => GalleryRoomDesignLine(label: txt)); _customCtrl.clear(); });
+  void _recalcFromRate() {
+    final r = double.tryParse(_rateCtrl.text.trim()) ?? 0;
+    if (r > 0 && widget.width > 0 && widget.length > 0) {
+      final unitName = widget.unitLabel.toLowerCase().contains('ft') ? 'Feet' : 'Meter';
+      final sqft = PcmMathEngine.calculateAreaSqFt(length: widget.length, width: widget.width, quantity: 1, unit: unitName);
+      _amountCtrl.text = (sqft * r).toStringAsFixed(0);
+    }
+    setState(() {});
   }
 
   void _submit() {
-    final lines = _selected.map((lbl) => _detailsByLabel[lbl] ?? GalleryRoomDesignLine(label: lbl)).toList();
+    final rate = double.tryParse(_rateCtrl.text.trim()) ?? widget.initialRate;
     final amt = double.tryParse(_amountCtrl.text.trim()) ?? widget.initialAmount;
-    Navigator.pop(context, GalleryRoomTarget(client: widget.client, roomName: widget.roomName, width: widget.width, length: widget.length, unitLabel: widget.unitLabel, amount: amt, itemIndex: widget.itemIndex, designs: lines));
+    final lines = _selected.map((lbl) => _detailsByLabel[lbl] ?? GalleryRoomDesignLine(label: lbl, rate: rate)).toList();
+    Navigator.pop(context, GalleryRoomTarget(client: widget.client, roomName: widget.roomName, width: widget.width, length: widget.length, unitLabel: widget.unitLabel, rate: rate, amount: amt, itemIndex: widget.itemIndex, designs: lines));
   }
 
   @override
@@ -62,27 +67,18 @@ class _GalleryRoomDesignEditorDialogState extends State<GalleryRoomDesignEditorD
       title: Text('${widget.roomName} • Designs', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
       content: SingleChildScrollView(child: SizedBox(width: 340, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('Include ceiling works/designs on photo:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.black54)),
-        const SizedBox(height: 6),
-        ...allLabels.map((lbl) => CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text(lbl, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-              subtitle: (_detailsByLabel[lbl]?.detail ?? '').isNotEmpty ? Text(_detailsByLabel[lbl]!.detail, style: const TextStyle(fontSize: 11)) : null,
-              value: _selected.contains(lbl),
-              onChanged: (v) => setState(() => v == true ? _selected.add(lbl) : _selected.remove(lbl)),
-            )),
+        ...allLabels.map((lbl) => CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(lbl, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)), subtitle: (_detailsByLabel[lbl]?.detail ?? '').isNotEmpty ? Text(_detailsByLabel[lbl]!.detail, style: const TextStyle(fontSize: 11)) : null, value: _selected.contains(lbl), onChanged: (v) => setState(() => v == true ? _selected.add(lbl) : _selected.remove(lbl)))),
         Row(children: [
           Expanded(child: TextField(controller: _customCtrl, decoration: const InputDecoration(hintText: 'Add design (e.g. Louvers)', isDense: true, border: OutlineInputBorder()))),
           const SizedBox(width: 6),
-          IconButton(icon: const Icon(Icons.add_circle, color: AppColors.primaryButton), onPressed: _addCustom),
+          IconButton(icon: const Icon(Icons.add_circle, color: AppColors.primaryButton), onPressed: () { final t = _customCtrl.text.trim(); if (t.isNotEmpty) setState(() { _selected.add(t); _detailsByLabel.putIfAbsent(t, () => GalleryRoomDesignLine(label: t)); _customCtrl.clear(); }); }),
         ]),
         const SizedBox(height: 10),
-        TextField(
-          controller: _amountCtrl,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(labelText: 'Total Amount (₹)', border: const OutlineInputBorder(), isDense: true, suffixText: amtPreview > 0 ? '₹${CalculatorUtils.formatIndianCurrency(amtPreview)}' : null),
-        ),
+        Row(children: [
+          Expanded(child: TextField(controller: _rateCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => _recalcFromRate(), decoration: const InputDecoration(labelText: 'Rate (₹)', border: OutlineInputBorder(), isDense: true))),
+          const SizedBox(width: 8),
+          Expanded(flex: 2, child: TextField(controller: _amountCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: 'Total Amount (₹)', border: const OutlineInputBorder(), isDense: true, suffixText: amtPreview > 0 ? '₹${CalculatorUtils.formatIndianCurrency(amtPreview)}' : null))),
+        ]),
       ]))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('CANCEL')),

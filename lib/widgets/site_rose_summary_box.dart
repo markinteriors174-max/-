@@ -65,7 +65,8 @@ class _SiteRoseSummaryBoxState extends State<SiteRoseSummaryBox> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('ROSE BOX SUMMARY (കടയും വണ്ടി കൂലിയും)', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF9F1239))),
+                const Flexible(child: Text('ROSE BOX SUMMARY (കടയും വണ്ടി കൂലിയും)', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF9F1239)))),
+                const SizedBox(width: 6),
                 const Icon(Icons.edit_note, size: 14, color: Color(0xFFF43F5E)),
               ],
             ),
@@ -83,8 +84,9 @@ class _SiteRoseSummaryBoxState extends State<SiteRoseSummaryBox> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('ടോട്ടൽ സംഖ്യ / Total:', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF881337))),
-                Text('₹${CalculatorUtils.formatIndianCurrency(remaining)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFFF43F5E))),
+                const Flexible(child: Text('ടോട്ടൽ സംഖ്യ / Total:', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF881337)))),
+                const SizedBox(width: 6),
+                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('₹${CalculatorUtils.formatIndianCurrency(remaining)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFFF43F5E))))),
               ],
             ),
           ],

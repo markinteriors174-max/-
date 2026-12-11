@@ -70,6 +70,8 @@ class PdfService {
     bool? isChannelRustProof,
     String? channelAntiRustStatus,
     String? channelBrandQuality,
+    double? customAdvanceAmount,
+    double? customInstallAmount,
   }) {
     return PdfGenerationService.generateQuotation(
       clientName: clientName,
@@ -117,6 +119,8 @@ class PdfService {
       channelAntiRustStatus: channelAntiRustStatus,
       channelBrandQuality: channelBrandQuality,
       selectedTiersList: selectedTiersList,
+      customAdvanceAmount: customAdvanceAmount,
+      customInstallAmount: customInstallAmount,
       rateTiers: rateTiers,
       selectedTierIds: selectedTierIds,
       totalSqFt: totalSqFt,

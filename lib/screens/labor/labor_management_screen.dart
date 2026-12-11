@@ -414,13 +414,16 @@ class _LaborManagementScreenState extends State<LaborManagementScreen> with Sing
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(entry.workerName.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.border)),
-                  Text('SITE: ${entry.siteName.toUpperCase()}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.labelColor)),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(entry.workerName.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.border)),
+                    Text('SITE: ${entry.siteName.toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.labelColor)),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -477,7 +480,8 @@ class _LaborManagementScreenState extends State<LaborManagementScreen> with Sing
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(entry.siteName.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.border)),
+              Expanded(child: Text(entry.siteName.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.border))),
+              const SizedBox(width: 8),
               Text('₹${entry.totalWage}', style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.resultGreen)),
             ],
           ),
@@ -486,8 +490,11 @@ class _LaborManagementScreenState extends State<LaborManagementScreen> with Sing
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Duration: ${entry.totalDurationMinutes ~/ 60}h ${entry.totalDurationMinutes % 60}m | Mode: ${entry.mode.name.toUpperCase()}', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: AppColors.labelColor)),
-              if (entry.travelAllowance > 0) Text('Incl. ₹${entry.travelAllowance.toStringAsFixed(0)} Travel', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.blue)),
+              Expanded(child: Text('Duration: ${entry.totalDurationMinutes ~/ 60}h ${entry.totalDurationMinutes % 60}m | Mode: ${entry.mode.name.toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: AppColors.labelColor))),
+              if (entry.travelAllowance > 0) ...[
+                const SizedBox(width: 6),
+                Text('Incl. ₹${entry.travelAllowance.toStringAsFixed(0)} Travel', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.blue)),
+              ],
             ],
           ),
         ],

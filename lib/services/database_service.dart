@@ -36,11 +36,6 @@ class DatabaseService {
         SET unitNumber = '# PCM-' || TRIM(REPLACE(REPLACE(REPLACE(unitNumber, '#', ''), 'UNIT-', ''), 'UNIT', ''))
         WHERE unitNumber LIKE '%UNIT%';
       ''');
-      await db.execute('''
-        UPDATE quotations 
-        SET clientLocation = 'Arichalil Tea Shop, Eranjanikunnu'
-        WHERE clientLocation LIKE '%Thrissur%' OR clientLocation LIKE '%തൃശൂർ%';
-      ''');
     } catch (_) {}
     return db;
   }

@@ -76,28 +76,34 @@ class SiteMeasurementCeilingGroupWidget extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (totalPlainSqFt > 0)
-                      Text(
-                        '${CalculatorUtils.formatNumber(totalPlainSqFt)} SqFt  ',
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF0284C7)),
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (totalPlainSqFt > 0)
+                        Flexible(
+                          child: Text(
+                            '${CalculatorUtils.formatNumber(totalPlainSqFt)} SqFt  ',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF0284C7)),
+                          ),
+                        ),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0284C7),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                        ),
+                        icon: const Icon(Icons.tune, size: 13),
+                        label: const Text('ബൾക്ക് സെറ്റിംഗ്സ്', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        onPressed: onBulkCeilingDialogRequested,
                       ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0284C7),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                      ),
-                      icon: const Icon(Icons.tune, size: 13),
-                      label: const Text('ബൾക്ക് സെറ്റിംഗ്സ്', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                      onPressed: onBulkCeilingDialogRequested,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

@@ -5,6 +5,8 @@ import '../../../../models/rate_tier.dart';
 import '../../brands/ceiling_board_brands.dart';
 import '../../brands/channel_brands.dart';
 import '../../brands/brand_selector_helper.dart';
+import '../../brands/custom_brand_menu_helper.dart';
+import '../../../../services/brand_service.dart';
 import '../../../../utils/calculator_utils.dart';
 
 class QuickAddMultiRateTiersWidget extends StatefulWidget {
@@ -252,8 +254,8 @@ class _QuickAddMultiRateTiersWidgetState extends State<QuickAddMultiRateTiersWid
       if (tierTotal < ctrl.projectTotalAmount) tierTotal = ctrl.projectTotalAmount;
     }
 
-    final availableChannels = ChannelBrands.getChannelsForCeiling(ctrl.selectedCeilingType);
-    final availableBoards = CeilingBoardBrands.getBrandsForCeiling(ctrl.selectedCeilingType);
+    final availableChannels = <String>{...ChannelBrands.getChannelsForCeiling(ctrl.selectedCeilingType), ...BrandService.instance.customChannelBrands, if (tier.channel.isNotEmpty) tier.channel}.toList();
+    final availableBoards = <String>{...CeilingBoardBrands.getBrandsForCeiling(ctrl.selectedCeilingType), ...BrandService.instance.customBoardBrands, if (tier.board.isNotEmpty) tier.board}.toList();
     
     String currentChannel = tier.channel;
     if (!availableChannels.contains(currentChannel) && currentChannel != 'More' && currentChannel != 'Other' && availableChannels.isNotEmpty) {
@@ -382,20 +384,29 @@ class _QuickAddMultiRateTiersWidgetState extends State<QuickAddMultiRateTiersWid
                 dropdownColor: Colors.white,
                 style: const TextStyle(color: Color(0xFF1E293B), fontSize: 9.5, fontWeight: FontWeight.bold),
                 selectedItemBuilder: (context) {
-                  return availableChannels.map((channel) {
-                    return Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text('Ch: $channel', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1E293B), fontSize: 9.5, fontWeight: FontWeight.bold)),
-                    );
-                  }).toList();
+                  return [
+                    ...availableChannels.map((channel) => Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text('Ch: $channel', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1E293B), fontSize: 9.5, fontWeight: FontWeight.bold)),
+                        )),
+                    if (CustomBrandMenuHelper.isWebOrDesktop)
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text('+ Add Brand', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Color(0xFFB45309), fontSize: 9.5, fontWeight: FontWeight.w900)),
+                      ),
+                  ];
                 },
-                items: availableChannels.map((channel) {
-                  return DropdownMenuItem(
-                    value: channel,
-                    child: Text('Ch: $channel', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1E293B), fontSize: 9.5)),
-                  );
-                }).toList(),
+                items: [
+                  ...availableChannels.map((channel) => DropdownMenuItem(value: channel, child: Text('Ch: $channel', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1E293B), fontSize: 9.5)))),
+                  if (CustomBrandMenuHelper.isWebOrDesktop)
+                    const DropdownMenuItem(value: CustomBrandMenuHelper.addSentinel, child: Text('+ Add Brand', style: TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w900, fontSize: 9.5))),
+                ],
                 onChanged: (newChannel) async {
+                  if (newChannel == CustomBrandMenuHelper.addSentinel) {
+                    final added = await CustomBrandMenuHelper.promptAndSaveCustomBrand(context, isChannel: true);
+                    if (added != null && mounted) { setState(() { tier.channel = added; ctrl.updateTierDetails(tier.id, tier.channel, tier.board); ctrl.notifyUI(); }); }
+                    return;
+                  }
                   if (newChannel != null) {
                     if (newChannel == 'More' || newChannel == 'Other') {
                       final selected = await BrandSelectorHelper.showBrandPicker(
@@ -444,20 +455,29 @@ class _QuickAddMultiRateTiersWidgetState extends State<QuickAddMultiRateTiersWid
                 dropdownColor: Colors.white,
                 style: const TextStyle(color: Color(0xFF1E293B), fontSize: 9.5, fontWeight: FontWeight.bold),
                 selectedItemBuilder: (context) {
-                  return availableBoards.map((board) {
-                    return Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text('Bd: $board', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1E293B), fontSize: 9.5, fontWeight: FontWeight.bold)),
-                    );
-                  }).toList();
+                  return [
+                    ...availableBoards.map((board) => Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text('Bd: $board', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1E293B), fontSize: 9.5, fontWeight: FontWeight.bold)),
+                        )),
+                    if (CustomBrandMenuHelper.isWebOrDesktop)
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text('+ Add Brand', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Color(0xFFB45309), fontSize: 9.5, fontWeight: FontWeight.w900)),
+                      ),
+                  ];
                 },
-                items: availableBoards.map((board) {
-                  return DropdownMenuItem(
-                    value: board,
-                    child: Text('Bd: $board', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1E293B), fontSize: 9.5)),
-                  );
-                }).toList(),
+                items: [
+                  ...availableBoards.map((board) => DropdownMenuItem(value: board, child: Text('Bd: $board', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1E293B), fontSize: 9.5)))),
+                  if (CustomBrandMenuHelper.isWebOrDesktop)
+                    const DropdownMenuItem(value: CustomBrandMenuHelper.addSentinel, child: Text('+ Add Brand', style: TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w900, fontSize: 9.5))),
+                ],
                 onChanged: (newBoard) async {
+                  if (newBoard == CustomBrandMenuHelper.addSentinel) {
+                    final added = await CustomBrandMenuHelper.promptAndSaveCustomBrand(context, isChannel: false);
+                    if (added != null && mounted) { setState(() { tier.board = added; ctrl.updateTierDetails(tier.id, tier.channel, tier.board); ctrl.notifyUI(); }); }
+                    return;
+                  }
                   if (newBoard != null) {
                     if (newBoard == 'More' || newBoard == 'Other') {
                       final selected = await BrandSelectorHelper.showBrandPicker(

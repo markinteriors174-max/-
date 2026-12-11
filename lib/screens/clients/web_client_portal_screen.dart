@@ -471,9 +471,13 @@ class _WebClientPortalScreenState extends State<WebClientPortalScreen> {
                                                 child: const Text('LIVE PORTAL', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.blue)),
                                               ),
                                               const SizedBox(width: 8),
-                                              Text(
-                                                '₹${client.totalContractAmount.toStringAsFixed(2)}',
-                                                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 12),
+                                              Flexible(
+                                                child: Text(
+                                                  '₹${client.totalContractAmount.toStringAsFixed(2)}',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 12),
+                                                ),
                                               ),
                                             ],
                                           ),

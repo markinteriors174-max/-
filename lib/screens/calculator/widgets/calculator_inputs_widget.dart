@@ -7,6 +7,8 @@ import 'quick_add_bottom_sheet.dart';
 import '../helpers/room_selector_helper.dart';
 import '../../../../models/rate_tier.dart';
 import '../brands/ceiling_board_brands.dart';
+import '../brands/custom_brand_menu_helper.dart';
+import 'custom_catalog_plus_add_row.dart';
 import '../brands/channel_brands.dart';
 import '../brands/brand_selector_helper.dart';
 
@@ -246,14 +248,16 @@ class _CalculatorInputsWidgetState extends State<CalculatorInputsWidget> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'BRAND SELECTION',
-              style: TextStyle(
-                color: Colors.black,
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.0,
-              ),
+            CustomCatalogPlusAddRow(
+              label: 'BRAND SELECTION',
+              onAdd: () async {
+                final added = await CustomBrandMenuHelper.promptAndSaveCustomBrand(context, isChannel: false);
+                if (added != null) {
+                  ctrl.updateActiveBrand(added);
+                  ctrl.triggerAutoSave();
+                  onStateChanged();
+                }
+              },
             ),
             const SizedBox(height: 6),
             InkWell(
@@ -334,14 +338,16 @@ class _CalculatorInputsWidgetState extends State<CalculatorInputsWidget> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'CHANNEL SELECTION (ചാനൽ)',
-              style: TextStyle(
-                color: Colors.black,
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.0,
-              ),
+            CustomCatalogPlusAddRow(
+              label: 'CHANNEL SELECTION (ചാനൽ)',
+              onAdd: () async {
+                final added = await CustomBrandMenuHelper.promptAndSaveCustomBrand(context, isChannel: true);
+                if (added != null) {
+                  ctrl.updateActiveChannel(added);
+                  ctrl.triggerAutoSave();
+                  onStateChanged();
+                }
+              },
             ),
             const SizedBox(height: 6),
             InkWell(

@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
+import 'dart:async';
+import '../screens/clients/helpers/site_folder_photo_sync_helper.dart';
 import 'package:intl/intl.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'database_service.dart';
 import 'customer_sync_service.dart';
 import 'client_service.dart';
+import 'frozen_quotation_snapshot_service.dart';
 import 'site_folder_stream_service.dart';
 import 'web_quotation_cache_helper.dart';
 import '../models/quotation.dart';
@@ -17,6 +20,8 @@ class QuotationDbService {
   Future<Database> get _db => DatabaseService.instance.database;
 
   Future<int> saveFullQuotation(Quotation q, {bool syncCloud = true}) async {
+    FrozenQuotationSnapshotService.saveSnapshot(q, syncCloud: syncCloud);
+    unawaited(SiteFolderPhotoSyncHelper.syncLinkedPhotosFromQuotation(q));
     if (kIsWeb) {
       await WebQuotationCacheHelper.upsert(q);
       if (syncCloud) {
@@ -175,6 +180,7 @@ class QuotationDbService {
   }
 
   Future<int> updateQuotation(Quotation q) async {
+    unawaited(SiteFolderPhotoSyncHelper.syncLinkedPhotosFromQuotation(q));
     if (kIsWeb) {
       await WebQuotationCacheHelper.upsert(q);
       try {
@@ -274,8 +280,8 @@ class QuotationDbService {
       if (digitsQuery.isNotEmpty && digitsQuery.length >= 3 && digitsQ == digitsQuery) return true;
       if (digitsAlt.isNotEmpty && digitsAlt.length >= 3 && digitsQ == digitsAlt) return true;
 
-      // Phone check
-      if (cleanPhone.isNotEmpty && cleanPhone.length >= 6) {
+      // Phone check only when neither side has a distinct PCM siteId
+      if (cleanPhone.isNotEmpty && cleanPhone.length >= 6 && normQ == normQuery) {
         final qPhone = q.clientPhone.replaceAll(RegExp(r'\D'), '');
         if (qPhone.isNotEmpty && (qPhone.contains(cleanPhone) || cleanPhone.contains(qPhone))) return true;
       }

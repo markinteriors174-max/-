@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/pcm_photo_qr_contact_strip.dart';
 import 'gallery_delete_helper.dart';
 import 'gallery_image_widget.dart';
 import 'gallery_photo_item.dart';
@@ -41,16 +42,12 @@ class _PhotoGalleryViewerScreenState extends State<PhotoGalleryViewerScreen> {
     if (!deleted || !mounted) return;
     setState(() {
       _items.removeAt(_currentIndex);
-      if (_items.isEmpty) {
-        Navigator.pop(context);
-      } else {
-        _currentIndex = _currentIndex.clamp(0, _items.length - 1);
-      }
+      if (_items.isEmpty) { Navigator.pop(context); } else { _currentIndex = _currentIndex.clamp(0, _items.length - 1); }
     });
   }
 
   Widget _navArrow({required bool isLeft}) => Positioned(
-        left: isLeft ? 8 : null, right: isLeft ? null : 8, top: 0, bottom: 80,
+        left: isLeft ? 8 : null, right: isLeft ? null : 8, top: 0, bottom: 90,
         child: Center(child: IconButton.filled(style: IconButton.styleFrom(backgroundColor: Colors.black54, foregroundColor: Colors.white), icon: Icon(isLeft ? Icons.chevron_left : Icons.chevron_right, size: 28), onPressed: () => _goTo(_currentIndex + (isLeft ? -1 : 1)))),
       );
 
@@ -59,7 +56,7 @@ class _PhotoGalleryViewerScreenState extends State<PhotoGalleryViewerScreen> {
     if (_items.isEmpty) return const SizedBox.shrink();
     final item = _items[_currentIndex];
     final heading = item.roomName.isNotEmpty ? item.roomName : item.title;
-    final details = [if (item.hasMeters) item.meterSummary, if (item.boardName.isNotEmpty) 'Board: ${item.boardName}', if (item.subtitle.isNotEmpty) item.subtitle];
+    final details = [if (item.hasMeters) item.meterSummary, if (item.rate > 0) item.rateText, if (item.amount > 0) item.priceText, if (item.boardName.isNotEmpty) 'Board: ${item.boardName}', if (item.subtitle.isNotEmpty) item.subtitle];
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -76,18 +73,22 @@ class _PhotoGalleryViewerScreenState extends State<PhotoGalleryViewerScreen> {
           onPageChanged: (i) => setState(() => _currentIndex = i),
           itemBuilder: (_, i) => InteractiveViewer(
             minScale: 0.8, maxScale: 4.0,
-            child: Stack(fit: StackFit.expand, children: [
-              Center(child: GalleryImageWidget(source: _items[i].source, isAsset: _items[i].isAsset, fit: BoxFit.contain, iconSize: 64)),
-              const GalleryWatermarkOverlay(compact: false),
-            ]),
+            child: Stack(fit: StackFit.expand, children: [Center(child: GalleryImageWidget(source: _items[i].source, isAsset: _items[i].isAsset, fit: BoxFit.contain, iconSize: 64)), const GalleryWatermarkOverlay(compact: false)]),
           ),
         ),
         if (_currentIndex > 0) _navArrow(isLeft: true),
         if (_currentIndex < _items.length - 1) _navArrow(isLeft: false),
-        Positioned(left: 0, right: 0, bottom: 0, child: Container(color: Colors.black.withValues(alpha: 0.72), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(heading, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-          if (details.isNotEmpty) ...[const SizedBox(height: 3), Text(details.join(' • '), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.amber, fontSize: 12))],
-        ])))),
+        Positioned(
+          left: 0, right: 0, bottom: 0,
+          child: Container(
+            color: Colors.black.withValues(alpha: 0.8), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(heading, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+              if (details.isNotEmpty) ...[const SizedBox(height: 2), Text(details.join(' • '), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.amber, fontSize: 12))],
+              const SizedBox(height: 6), const PcmPhotoQrContactStrip(compact: false),
+            ])),
+          ),
+        ),
       ]),
     );
   }

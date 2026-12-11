@@ -125,15 +125,6 @@ class DatabaseSchema {
         ''');
       } catch (_) {}
     }
-    if (oldV < 30) {
-      try {
-        await db.execute('''
-          UPDATE quotations 
-          SET clientLocation = 'Arichalil Tea Shop, Eranjanikunnu'
-          WHERE clientLocation LIKE '%Thrissur%' OR clientLocation LIKE '%തൃശൂർ%';
-        ''');
-      } catch (_) {}
-    }
     if (oldV < 31) {
       try { await db.execute('ALTER TABLE quotations ADD COLUMN partnerName TEXT'); } catch (_) {}
       try { await db.execute('ALTER TABLE quotations ADD COLUMN partnerPhone TEXT'); } catch (_) {}

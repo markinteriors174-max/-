@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../theme/app_theme.dart';
+import 'project_hub_photo_tile.dart';
 
 class ProjectHubPhotosTab extends StatelessWidget {
   final List<String> photos;
@@ -45,59 +46,7 @@ class ProjectHubPhotosTab extends StatelessWidget {
                   itemCount: photos.length,
                   itemBuilder: (context, index) {
                     final url = photos[index];
-                    final isGalleryRef = url.toLowerCase().contains('/gallery_');
-                    final isSelfie = url.toLowerCase().contains('/profile_');
-                    
-                    return GestureDetector(
-                      onTap: () => onViewImage(url),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          color: Colors.white,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Image.network(
-                                url,
-                                fit: BoxFit.cover,
-                                loadingBuilder: (context, child, progress) {
-                                  if (progress == null) return child;
-                                  return const Center(
-                                    child: SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.border),
-                                    ),
-                                  );
-                                },
-                                errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image, color: Colors.grey),
-                              ),
-                              Positioned(
-                                top: 4,
-                                right: 4,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black54,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    isSelfie
-                                        ? 'SELFIE'
-                                        : (isGalleryRef ? 'REF' : 'SITE'),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 7.5,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
+                    return ProjectHubPhotoTile(url: url, onTap: () => onViewImage(url));
                   },
                 ),
               ),

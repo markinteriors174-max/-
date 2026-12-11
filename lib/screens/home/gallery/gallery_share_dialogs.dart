@@ -10,7 +10,7 @@ class GalleryShareDialogs {
     final choice = await showDialog<dynamic>(context: context, builder: (_) => _ClientPickerDialog(photo: photo));
     if (choice == null || !context.mounted) return null;
     if (choice == 'DIRECT') {
-      return GalleryRoomTarget(roomName: photo.roomName.isNotEmpty ? photo.roomName : photo.title, width: photo.widthM ?? 0, length: photo.lengthM ?? 0, unitLabel: 'm', amount: 0);
+      return GalleryRoomTarget(roomName: photo.roomName.isNotEmpty ? photo.roomName : photo.title, width: photo.widthM ?? 0, length: photo.lengthM ?? 0, unitLabel: photo.unitLabel, rate: photo.rate, amount: photo.amount);
     }
     if (choice is Client) {
       return showDialog<GalleryRoomTarget>(context: context, builder: (_) => GalleryRoomEntryPicker(client: choice, photo: photo));

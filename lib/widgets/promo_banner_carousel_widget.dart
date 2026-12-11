@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/promo_banner_model.dart';
 import 'brand_logo_overlay_widget.dart';
+import 'pcm_photo_qr_contact_strip.dart';
 
 class PromoBannerCarouselWidget extends StatefulWidget {
   final bool isAdminMode;
@@ -313,7 +314,7 @@ class _PromoBannerCarouselWidgetState extends State<PromoBannerCarouselWidget> {
         ),
         const SizedBox(height: 6),
         SizedBox(
-          height: 115,
+          height: 148,
           child: PageView.builder(
             controller: _pageController,
             itemCount: displayList.length,
@@ -322,9 +323,11 @@ class _PromoBannerCarouselWidgetState extends State<PromoBannerCarouselWidget> {
               final banner = displayList[index];
               return BrandLogoOverlayWidget(
                 brandText: 'PCM WAYANAD',
+                showQrStrip: false,
+                logoAlignment: Alignment.topRight,
                 child: Container(
                   margin: const EdgeInsets.symmetric(horizontal: 2),
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFF1E3A8A), Color(0xFF0F172A)],
@@ -341,37 +344,38 @@ class _PromoBannerCarouselWidgetState extends State<PromoBannerCarouselWidget> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF38BDF8).withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: const Color(0xFF38BDF8), width: 0.8),
-                            ),
-                            child: Text(
-                              banner.tag.toUpperCase(),
-                              style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 8.5, fontWeight: FontWeight.w900),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 68),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF38BDF8).withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: const Color(0xFF38BDF8), width: 0.8),
                           ),
-                        ],
+                          child: Text(
+                            banner.tag.toUpperCase(),
+                            style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 8.5, fontWeight: FontWeight.w900),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
                         banner.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12.5),
                       ),
                       Text(
                         banner.subtitle,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5),
+                        style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10),
                       ),
+                      const SizedBox(height: 4),
+                      const PcmPhotoQrContactStrip(compact: true, ultraCompact: true),
                     ],
                   ),
                 ),

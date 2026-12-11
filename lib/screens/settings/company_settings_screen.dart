@@ -2,6 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
+import 'company_branding_cloud_helper.dart';
+import 'notification_sound_settings_card.dart';
+import '../../services/auth_service.dart';
+import '../../services/company_bank_settings_service.dart';
+import '../../services/pcm_photo_branding_data.dart';
 import '../../theme/app_theme.dart';
 
 class CompanySettingsScreen extends StatefulWidget {
@@ -15,6 +20,8 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
   final _formKey = GlobalKey<FormState>();
   
   final _companyNameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   final _taglineController = TextEditingController();
   final _aboutUsController = TextEditingController();
   final _disclaimerController = TextEditingController();
@@ -47,6 +54,8 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
 
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
+    final bank = await CompanyBankSettingsService.loadAndSync();
+    if (!mounted) return;
     setState(() {
       _companyNameController.text = prefs.getString('company_name') ?? 'PCM WAYANAD';
       _taglineController.text = prefs.getString('company_tagline') ?? 'Magic of Interiors';
@@ -54,20 +63,24 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
       _disclaimerController.text = prefs.getString('company_disclaimer') ?? 'Please note: This quotation is for ceiling works only. Painting and electrical works are not included.';
       _termsController.text = prefs.getString('company_terms') ?? '1. Quotation is valid for 30 days.\n2. 50% advance payment required before work commences.\n3. Final payment due immediately upon completion.';
       
-      _bankNameController.text = prefs.getString('bank_name') ?? '';
-      _accountNameController.text = prefs.getString('bank_account_name') ?? '';
-      _accountNumberController.text = prefs.getString('bank_account_number') ?? '';
-      _ifscController.text = prefs.getString('bank_ifsc') ?? '';
-      _upiIdController.text = prefs.getString('bank_upi_id') ?? '';
+      _bankNameController.text = bank.bankName;
+      _accountNameController.text = bank.accountName;
+      _accountNumberController.text = bank.accountNumber;
+      _ifscController.text = bank.ifsc;
+      _upiIdController.text = bank.upiId;
       _profitMarginController.text = (prefs.getDouble('profit_margin') ?? 42.09).toStringAsFixed(2);
       _securityPinController.text = prefs.getString('security_pin') ?? '2025';
       
-      _youtubeUrlController.text = prefs.getString('social_youtube_url') ?? 'https://www.youtube.com/@Perimeteceilingmasters';
+      _youtubeUrlController.text = PcmPhotoBrandingData.normalizeYoutube(prefs.getString('social_youtube_url'));
       _youtubeEnabled = prefs.getBool('social_youtube_enabled') ?? true;
-      _facebookUrlController.text = prefs.getString('social_facebook_url') ?? 'https://www.facebook.com/share/1A8m5yFFt6/';
+      _facebookUrlController.text = PcmPhotoBrandingData.normalizeFacebook(prefs.getString('social_facebook_url'));
       _facebookEnabled = prefs.getBool('social_facebook_enabled') ?? true;
-      _instagramUrlController.text = prefs.getString('social_instagram_url') ?? 'https://www.instagram.com/premiumceilingmasters?avpt=bXd6c3dpNGpnamZn';
+      _instagramUrlController.text = PcmPhotoBrandingData.normalizeInstagram(prefs.getString('social_instagram_url'));
       _instagramEnabled = prefs.getBool('social_instagram_enabled') ?? true;
+      final savedPhone = prefs.getString('company_phone')?.trim() ?? '';
+      _phoneController.text = savedPhone.isNotEmpty ? savedPhone : (AuthService.instance.userData?.phone ?? PcmPhotoBrandingData.defaultPhone);
+      final savedEmail = prefs.getString('company_email')?.trim() ?? '';
+      _emailController.text = savedEmail.isNotEmpty ? savedEmail : PcmPhotoBrandingData.defaultEmail;
       
       _signaturePath = prefs.getString('signature_path');
       _sealPath = prefs.getString('seal_path');
@@ -86,11 +99,13 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
     await prefs.setString('company_disclaimer', _disclaimerController.text.trim());
     await prefs.setString('company_terms', _termsController.text.trim());
     
-    await prefs.setString('bank_name', _bankNameController.text.trim());
-    await prefs.setString('bank_account_name', _accountNameController.text.trim());
-    await prefs.setString('bank_account_number', _accountNumberController.text.trim());
-    await prefs.setString('bank_ifsc', _ifscController.text.trim().toUpperCase());
-    await prefs.setString('bank_upi_id', _upiIdController.text.trim());
+    await CompanyBankSettingsService.save(
+      bankName: _bankNameController.text.trim(),
+      accountName: _accountNameController.text.trim(),
+      accountNumber: _accountNumberController.text.trim(),
+      ifsc: _ifscController.text.trim().toUpperCase(),
+      upiId: _upiIdController.text.trim(),
+    );
     await prefs.setString('security_pin', _securityPinController.text.trim());
     
     final margin = double.tryParse(_profitMarginController.text.trim()) ?? 42.09;
@@ -102,6 +117,17 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
     await prefs.setBool('social_facebook_enabled', _facebookEnabled);
     await prefs.setString('social_instagram_url', _instagramUrlController.text.trim());
     await prefs.setBool('social_instagram_enabled', _instagramEnabled);
+    await CompanyBrandingCloudHelper.saveBranding(
+      companyName: _companyNameController.text,
+      phoneNumber: _phoneController.text,
+      email: _emailController.text,
+      youtubeEnabled: _youtubeEnabled,
+      youtubeUrl: _youtubeUrlController.text,
+      facebookEnabled: _facebookEnabled,
+      facebookUrl: _facebookUrlController.text,
+      instagramEnabled: _instagramEnabled,
+      instagramUrl: _instagramUrlController.text,
+    );
     
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -133,6 +159,8 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
             children: [
               _buildSectionTitle('BRANDING & COMPANY'),
               _buildTextField('Company Name', _companyNameController, required: true),
+              _buildTextField('Company Phone Number (On Photos & QR)', _phoneController, keyboardType: TextInputType.phone),
+              _buildTextField('Company Email (Profile & Branding)', _emailController, keyboardType: TextInputType.emailAddress),
               _buildTextField('Tagline / Subtitle', _taglineController),
               _buildTextField('About Us / Vision (10 Years Exp)', _aboutUsController, maxLines: 3),
               
@@ -190,6 +218,10 @@ class _CompanySettingsScreenState extends State<CompanySettingsScreen> {
                 onChanged: (v) => setState(() => _instagramEnabled = v),
               ),
               _buildTextField('Instagram URL', _instagramUrlController),
+
+              const SizedBox(height: 30),
+              _buildSectionTitle('NOTIFICATIONS & ARRIVAL SOUND'),
+              const NotificationSoundSettingsCard(),
 
               const SizedBox(height: 30),
               _buildSectionTitle('SIGNATURE & COMPANY SEAL'),

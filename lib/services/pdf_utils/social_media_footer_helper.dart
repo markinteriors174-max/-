@@ -6,7 +6,7 @@ class SocialMediaFooterHelper {
     required pw.Font font,
     required pw.Font boldFont,
     bool ytEnabled = true,
-    String ytUrl = 'https://www.youtube.com/@Perimeteceilingmasters',
+    String ytUrl = 'https://www.youtube.com/@PerimeteCeilingmasters',
     bool fbEnabled = true,
     String fbUrl = 'https://www.facebook.com/share/1A8m5yFFt6/',
     bool igEnabled = true,

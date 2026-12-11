@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'offline_firestore_guard.dart';
 
 class BrandService {
   static final BrandService instance = BrandService._();
@@ -146,11 +148,13 @@ class BrandService {
       debugPrint('Error loading local brands: $e');
     }
 
-    try {
-      final doc = await FirebaseFirestore.instance
-          .collection('settings')
-          .doc('master_brands')
-          .get();
+    if (Firebase.apps.isNotEmpty && OfflineFirestoreGuard.shouldAttemptCloud()) {
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('settings')
+            .doc('master_brands')
+            .get()
+            .timeout(const Duration(seconds: 4));
       if (doc.exists && doc.data() != null) {
         final data = doc.data()!;
         if (data['customChannelBrands'] is List) {
@@ -165,9 +169,11 @@ class BrandService {
             if (!customBoardBrands.contains(b)) customBoardBrands.add(b);
           }
         }
+        }
+        OfflineFirestoreGuard.recordSuccess();
+      } catch (e) {
+        OfflineFirestoreGuard.recordError('BrandService.load', e);
       }
-    } catch (e) {
-      debugPrint('Firestore brand sync notice: $e');
     }
   }
 
@@ -183,17 +189,20 @@ class BrandService {
       debugPrint('Error saving local brands: $e');
     }
 
-    try {
-      await FirebaseFirestore.instance
-          .collection('settings')
-          .doc('master_brands')
-          .set({
-        'customChannelBrands': customChannelBrands,
-        'customBoardBrands': customBoardBrands,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (e) {
-      debugPrint('Error saving cloud brands: $e');
+    if (Firebase.apps.isNotEmpty && OfflineFirestoreGuard.shouldAttemptCloud()) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('settings')
+            .doc('master_brands')
+            .set({
+          'customChannelBrands': customChannelBrands,
+          'customBoardBrands': customBoardBrands,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true)).timeout(const Duration(seconds: 5));
+        OfflineFirestoreGuard.recordSuccess();
+      } catch (e) {
+        OfflineFirestoreGuard.recordError('BrandService.save', e);
+      }
     }
   }
 

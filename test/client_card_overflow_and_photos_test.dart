@@ -79,7 +79,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Room 2 - Common Bathroom'), findsOneWidget);
     expect(find.textContaining('2.00m × L: 3.00m'), findsOneWidget);
-    expect(find.textContaining('8,500.00'), findsOneWidget);
+    expect(find.text('Total: ₹8,500.00'), findsOneWidget);
     expect(find.byType(GalleryWatermarkOverlay), findsWidgets);
   });
 }

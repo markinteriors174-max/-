@@ -143,6 +143,8 @@ class CalculatorController extends ChangeNotifier {
   String? selectedCeilingType;
   String? selectedBrand = 'Gyproc';
   String? selectedChannel = 'Gyproc';
+  double? customStage1Advance;
+  double? customStage2Install;
   String? selectedDesign;
   
   final List<String> rooms = RoomSelectorHelper.masterRoomOptions;
@@ -766,6 +768,31 @@ class CalculatorController extends ChangeNotifier {
         rateTiers = quotation.rateTiers.map((map) => RateTier.fromMap(map)).toList();
       } catch (e) {
         debugPrint('Error restoring quotation rate tiers: $e');
+      }
+    }
+    if (quotation.items.isNotEmpty) {
+      final firstItem = quotation.items.first;
+      final ch = (firstItem.channelBrand ?? '').trim();
+      final bd = (firstItem.brandName ?? '').trim();
+      if (ch.isNotEmpty) selectedChannel = ch;
+      if (bd.isNotEmpty) selectedBrand = bd;
+      if (firstItem.ceilingType.trim().isNotEmpty) selectedCeilingType = firstItem.ceilingType.trim();
+      if (firstItem.rate > 0) {
+        rateController.text = firstItem.rate % 1 == 0 ? firstItem.rate.toInt().toString() : firstItem.rate.toStringAsFixed(2);
+        final activeIdx = rateTiers.indexWhere((t) => t.isSelected);
+        final idx = activeIdx >= 0 ? activeIdx : 0;
+        if (idx < rateTiers.length) {
+          rateTiers[idx].rate = firstItem.rate;
+          if (ch.isNotEmpty) rateTiers[idx].channel = ch;
+          if (bd.isNotEmpty) rateTiers[idx].board = bd;
+        }
+      }
+    } else if (rateTiers.isNotEmpty) {
+      final active = rateTiers.firstWhere((t) => t.isSelected, orElse: () => rateTiers.first);
+      if (active.channel.trim().isNotEmpty) selectedChannel = active.channel.trim();
+      if (active.board.trim().isNotEmpty) selectedBrand = active.board.trim();
+      if (active.rate > 0) {
+        rateController.text = active.rate % 1 == 0 ? active.rate.toInt().toString() : active.rate.toStringAsFixed(2);
       }
     }
 

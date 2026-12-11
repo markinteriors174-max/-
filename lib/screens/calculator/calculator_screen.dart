@@ -414,52 +414,59 @@ class CalculatorScreenState extends State<CalculatorScreen> with SingleTickerPro
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFD4AF37).withValues(alpha: 0.25),
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.5)),
-                              ),
-                              child: const Text(
-                                'OVERALL GRAND TOTAL',
-                                style: TextStyle(
-                                  color: Color(0xFFD4AF37),
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 9.5,
-                                  letterSpacing: 0.8,
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFD4AF37).withValues(alpha: 0.25),
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.5)),
+                                ),
+                                child: const Text(
+                                  'OVERALL GRAND TOTAL',
+                                  style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.w900, fontSize: 9.5, letterSpacing: 0.8),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '(${_ctrl.currentItems.length} Entries)',
-                              style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          hasEntries
-                              ? '${_ctrl.projectTotalAreaSqFt.toStringAsFixed(2)} SQFT • ആകെ മൊത്തം തുക'
-                              : '0.00 SQFT • ഇതുവരെയുള്ള എല്ലാ എൻട്രികളും',
-                          style: const TextStyle(color: Colors.white60, fontSize: 11),
-                        ),
-                      ],
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  '(${_ctrl.currentItems.length} Entries)',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            hasEntries
+                                ? '${_ctrl.projectTotalAreaSqFt.toStringAsFixed(2)} SQFT • ആകെ മൊത്തം തുക'
+                                : '0.00 SQFT • ഇതുവരെയുള്ള എല്ലാ എൻട്രികളും',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white60, fontSize: 11),
+                          ),
+                        ],
+                      ),
                     ),
-                    Text(
-                      '₹${CalculatorUtils.formatIndianCurrency(_ctrl.projectTotalAmount)}',
-                      style: const TextStyle(
-                        color: Color(0xFF4ADE80), // Vibrant Mint Green
-                        fontWeight: FontWeight.w900,
-                        fontSize: 21,
-                        letterSpacing: 0.4,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 2,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          '₹${CalculatorUtils.formatIndianCurrency(_ctrl.projectTotalAmount)}',
+                          style: const TextStyle(color: Color(0xFF4ADE80), fontWeight: FontWeight.w900, fontSize: 21, letterSpacing: 0.4),
+                        ),
                       ),
                     ),
                   ],

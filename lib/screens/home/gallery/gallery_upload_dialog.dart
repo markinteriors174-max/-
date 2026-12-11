@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/pcm_math_engine.dart';
 import 'gallery_catalog_options.dart';
 import 'gallery_room_picker_dialog.dart';
 import 'gallery_storage_helper.dart';
@@ -17,6 +18,7 @@ class GalleryUploadDialog extends StatefulWidget {
 class _GalleryUploadDialogState extends State<GalleryUploadDialog> {
   final _widthCtrl = TextEditingController(text: '4.0');
   final _lengthCtrl = TextEditingController(text: '3.0');
+  final _rateCtrl = TextEditingController();
   late String _roomName;
   late String _boardName;
   Uint8List? _pickedBytes;
@@ -32,7 +34,7 @@ class _GalleryUploadDialogState extends State<GalleryUploadDialog> {
   }
 
   @override
-  void dispose() { _widthCtrl.dispose(); _lengthCtrl.dispose(); super.dispose(); }
+  void dispose() { _widthCtrl.dispose(); _lengthCtrl.dispose(); _rateCtrl.dispose(); super.dispose(); }
 
   Future<void> _pickPhoto() async {
     try {
@@ -55,16 +57,18 @@ class _GalleryUploadDialogState extends State<GalleryUploadDialog> {
       return;
     }
     setState(() { _saving = true; _errorMsg = null; });
-    final w = double.tryParse(_widthCtrl.text.trim()) ?? 0.0;
-    final l = double.tryParse(_lengthCtrl.text.trim()) ?? 0.0;
-    await GalleryStorageHelper.saveUpload(roomName: _roomName, widthM: w > 0 ? w : 4.0, lengthM: l > 0 ? l : 3.0, boardName: _boardName, imageBytes: _pickedBytes!);
+    final w = (double.tryParse(_widthCtrl.text.trim()) ?? 0.0) > 0 ? double.parse(_widthCtrl.text.trim()) : 4.0;
+    final l = (double.tryParse(_lengthCtrl.text.trim()) ?? 0.0) > 0 ? double.parse(_lengthCtrl.text.trim()) : 3.0;
+    final rate = double.tryParse(_rateCtrl.text.trim()) ?? 0.0;
+    final amount = rate > 0 ? PcmMathEngine.calculateAmount(areaSqFt: PcmMathEngine.calculateAreaSqFt(length: l, width: w, quantity: 1, unit: 'Meter'), rate: rate) : 0.0;
+    await GalleryStorageHelper.saveUpload(roomName: _roomName, widthM: w, lengthM: l, boardName: _boardName, imageBytes: _pickedBytes!, rate: rate, amount: amount);
     if (mounted) Navigator.pop(context, true);
   }
 
   InputDecoration _dec(String label, [IconData? suffix]) =>
       InputDecoration(labelText: label, border: const OutlineInputBorder(), isDense: true, suffixIcon: suffix == null ? null : Icon(suffix));
 
-  Widget _dimField(String label, TextEditingController ctrl) => Expanded(
+  Widget _numField(String label, TextEditingController ctrl) => Expanded(
         child: TextField(controller: ctrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: _dec(label)),
       );
 
@@ -79,15 +83,9 @@ class _GalleryUploadDialogState extends State<GalleryUploadDialog> {
         const SizedBox(height: 10),
         InkWell(onTap: _chooseRoom, child: InputDecorator(decoration: _dec('Room Name (150+ Rooms)', Icons.arrow_drop_down), child: Text(_roomName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)))),
         const SizedBox(height: 10),
-        Row(children: [_dimField('Width (m)', _widthCtrl), const SizedBox(width: 8), _dimField('Length (m)', _lengthCtrl)]),
+        Row(children: [_numField('Width (m)', _widthCtrl), const SizedBox(width: 6), _numField('Length (m)', _lengthCtrl), const SizedBox(width: 6), _numField('Rate (₹)', _rateCtrl)]),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          initialValue: boards.contains(_boardName) ? _boardName : boards.first,
-          isExpanded: true,
-          decoration: _dec('Board Name'),
-          items: boards.map((b) => DropdownMenuItem(value: b, child: Text(b, maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
-          onChanged: (v) { if (v != null) setState(() => _boardName = v); },
-        ),
+        DropdownButtonFormField<String>(initialValue: boards.contains(_boardName) ? _boardName : boards.first, isExpanded: true, decoration: _dec('Board Name'), items: boards.map((b) => DropdownMenuItem(value: b, child: Text(b, maxLines: 1, overflow: TextOverflow.ellipsis))).toList(), onChanged: (v) { if (v != null) setState(() => _boardName = v); }),
       ]))),
       actions: [
         TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('CANCEL')),

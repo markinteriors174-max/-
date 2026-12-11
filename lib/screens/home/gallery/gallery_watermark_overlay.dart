@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../services/pdf_utils/pdf_asset_cache_helper.dart';
+import '../../../widgets/pcm_photo_qr_contact_strip.dart';
 
 class GalleryWatermarkOverlay extends StatefulWidget {
   final bool compact;
-  const GalleryWatermarkOverlay({super.key, this.compact = false});
+  final bool showQrContact;
+  const GalleryWatermarkOverlay({super.key, this.compact = false, this.showQrContact = false});
 
   @override
   State<GalleryWatermarkOverlay> createState() => _GalleryWatermarkOverlayState();
@@ -34,62 +36,58 @@ class _GalleryWatermarkOverlayState extends State<GalleryWatermarkOverlay> {
           borderRadius: BorderRadius.circular(6),
           border: Border.all(color: Colors.amber.withValues(alpha: 0.55), width: 0.8),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.layers_rounded, color: Colors.amber.shade300, size: widget.compact ? 11 : 13),
-            const SizedBox(width: 4),
-            Text('PCM', style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: widget.compact ? 8 : 9.5, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
-          ],
-        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.layers_rounded, color: Colors.amber.shade300, size: widget.compact ? 11 : 13),
+          const SizedBox(width: 4),
+          Text('PCM', style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: widget.compact ? 8 : 9.5, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+        ]),
       );
 
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: Stack(fit: StackFit.expand, children: [
-        CustomPaint(painter: _PcmUndergroundPainter(compact: widget.compact)),
-        Positioned(
-          top: widget.compact ? 6 : 12,
-          right: widget.compact ? 6 : 12,
-          child: _pcmLogoPath != null
-              ? Opacity(
-                  opacity: 0.82,
-                  child: ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.asset(_pcmLogoPath!, height: widget.compact ? 22 : 34, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _pcmFallbackBadge())),
-                )
-              : _pcmFallbackBadge(),
-        ),
-      ]),
+      child: LayoutBuilder(builder: (_, box) {
+        final canQr = widget.showQrContact && box.maxWidth >= 130 && box.maxHeight >= 110;
+        return Stack(fit: StackFit.expand, children: [
+          CustomPaint(painter: PcmUndergroundPainter(compact: widget.compact)),
+          Positioned(
+            top: widget.compact ? 6 : 12,
+            right: widget.compact ? 6 : 12,
+            child: _pcmLogoPath != null
+                ? Opacity(opacity: 0.82, child: ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.asset(_pcmLogoPath!, height: widget.compact ? 22 : 34, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _pcmFallbackBadge())))
+                : _pcmFallbackBadge(),
+          ),
+          if (canQr)
+            Positioned(
+              left: 6, right: 6, bottom: 6,
+              child: PcmPhotoQrContactStrip(compact: widget.compact || box.maxWidth < 260, ultraCompact: box.maxWidth < 190),
+            ),
+        ]);
+      }),
     );
   }
 }
 
-class _PcmUndergroundPainter extends CustomPainter {
+class PcmUndergroundPainter extends CustomPainter {
   final bool compact;
-  _PcmUndergroundPainter({required this.compact});
+  PcmUndergroundPainter({required this.compact});
 
   @override
   void paint(Canvas canvas, Size size) {
     final tp = TextPainter(
-      text: TextSpan(
-        text: 'PCM WAYANAD',
-        style: TextStyle(color: Colors.white.withValues(alpha: 0.065), fontSize: compact ? 10 : 14, fontWeight: FontWeight.w800, letterSpacing: 2.2),
-      ),
+      text: TextSpan(text: 'PCM WAYANAD', style: TextStyle(color: Colors.white.withValues(alpha: 0.065), fontSize: compact ? 10 : 14, fontWeight: FontWeight.w800, letterSpacing: 2.2)),
       textDirection: TextDirection.ltr,
     )..layout();
-    final stepX = tp.width + (compact ? 26 : 44);
-    final stepY = tp.height + (compact ? 24 : 38);
+    final stepX = tp.width + (compact ? 26 : 44), stepY = tp.height + (compact ? 24 : 38);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.rotate(-math.pi / 7);
     for (double y = -size.height; y < size.height; y += stepY) {
-      for (double x = -size.width; x < size.width; x += stepX) {
-        tp.paint(canvas, Offset(x, y));
-      }
+      for (double x = -size.width; x < size.width; x += stepX) { tp.paint(canvas, Offset(x, y)); }
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _PcmUndergroundPainter old) => old.compact != compact;
+  bool shouldRepaint(covariant PcmUndergroundPainter old) => old.compact != compact;
 }

@@ -103,15 +103,21 @@ class SiteExpenseDialogHelper {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: const [
-                        Icon(Icons.receipt_long, color: Color(0xFFDC2626), size: 22),
-                        SizedBox(width: 8),
-                        Text(
-                          'SITE EXPENSES (ചെലവ് കണക്ക്)',
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: AppColors.labelColor),
-                        ),
-                      ],
+                    const Expanded(
+                      child: Row(
+                        children: [
+                          Icon(Icons.receipt_long, color: Color(0xFFDC2626), size: 22),
+                          SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'SITE EXPENSES (ചെലവ് കണക്ക്)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: AppColors.labelColor),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close, size: 20, color: Colors.grey),

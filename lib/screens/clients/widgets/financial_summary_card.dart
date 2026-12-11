@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/calculator_utils.dart';
+import '../../../widgets/payment_terms_three_stage_card.dart';
 
 class FinancialSummaryCard extends StatelessWidget {
   final double totalContract;
@@ -18,20 +19,20 @@ class FinancialSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 2.8,
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 12,
-      children: [
-        _buildFinanceItem('TOTAL CONTRACT', totalContract, AppColors.border),
-        _buildFinanceItem('TOTAL RECEIVED', advanceReceived, AppColors.resultGreen),
-        _buildFinanceItem('TOTAL LABOR COST', totalLaborCost, Colors.blueGrey),
-        _buildFinanceItem('BALANCE DUE', balanceDue, balanceDue > 0 ? AppColors.alertRed : AppColors.resultGreen, isBalance: true),
-      ],
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      GridView.count(
+        crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+        childAspectRatio: 2.8, mainAxisSpacing: 8, crossAxisSpacing: 12,
+        children: [
+          _buildFinanceItem('TOTAL CONTRACT', totalContract, AppColors.border),
+          _buildFinanceItem('TOTAL RECEIVED', advanceReceived, AppColors.resultGreen),
+          _buildFinanceItem('TOTAL LABOR COST', totalLaborCost, Colors.blueGrey),
+          _buildFinanceItem('BALANCE DUE', balanceDue, balanceDue > 0 ? AppColors.alertRed : AppColors.resultGreen, isBalance: true),
+        ],
+      ),
+      const SizedBox(height: 8),
+      PaymentTermsThreeStageCard(quotationTotal: totalContract, totalPaid: advanceReceived),
+    ]);
   }
 
   Widget _buildFinanceItem(String label, double amount, Color amountColor, {bool isBalance = false}) {

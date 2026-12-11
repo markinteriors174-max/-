@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:pcm_wayanad/models/banner_ad_item.dart';
 import 'package:pcm_wayanad/services/banner_ad_service.dart';
+import '../settings/notification_sound_settings_card.dart';
 import 'widgets/admin_banner_section.dart';
 
 class PcmAdminHubScreen extends StatefulWidget {
@@ -57,6 +58,8 @@ class _PcmAdminHubScreenState extends State<PcmAdminHubScreen> {
             onAddBanner: _handleAdd,
             onDeleteBanner: _handleDelete,
           ),
+          const SizedBox(height: 12),
+          const NotificationSoundSettingsCard(),
         ],
       ),
     );

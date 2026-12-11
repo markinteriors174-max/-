@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../services/brand_service.dart';
+import '../../brands/custom_brand_menu_helper.dart';
 
 class MultiRateCardWidget extends StatefulWidget {
   final String cardTitle;
@@ -66,6 +68,65 @@ class _MultiRateCardWidgetState extends State<MultiRateCardWidget> {
   void dispose() {
     _rateController.dispose();
     super.dispose();
+  }
+
+  Widget _buildBrandDropdown({
+    required String? selected,
+    required List<String> available,
+    required List<String> custom,
+    required bool isChannel,
+    required ValueChanged<String>? onChanged,
+  }) {
+    final opts = <String>{
+      for (final b in [...available, ...custom, if (selected != null) selected])
+        if (b.trim().isNotEmpty && b != CustomBrandMenuHelper.addSentinel) b.trim(),
+    }.toList();
+    final trimmedSel = selected?.trim();
+    final display = (trimmedSel != null && trimmedSel.isNotEmpty)
+        ? trimmedSel
+        : (opts.isNotEmpty ? opts.first : 'Select');
+    return PopupMenuButton<String>(
+      color: const Color(0xFF1E293B),
+      padding: EdgeInsets.zero,
+      tooltip: '',
+      itemBuilder: (_) => [
+        ...opts.map((b) => PopupMenuItem<String>(
+              value: b,
+              height: 32,
+              child: Text(b, style: const TextStyle(color: Colors.white, fontSize: 11), overflow: TextOverflow.ellipsis),
+            )),
+        if (CustomBrandMenuHelper.isWebOrDesktop)
+          const PopupMenuItem<String>(
+            value: CustomBrandMenuHelper.addSentinel,
+            height: 32,
+            child: Text('+ Add Brand', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.amberAccent)),
+          ),
+      ],
+      onSelected: (val) async {
+        if (val == CustomBrandMenuHelper.addSentinel) {
+          final added = await CustomBrandMenuHelper.promptAndSaveCustomBrand(context, isChannel: isChannel);
+          if (added != null && onChanged != null) {
+            onChanged(added);
+            if (mounted) setState(() {});
+          }
+          return;
+        }
+        if (onChanged != null) onChanged(val);
+      },
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              display,
+              style: const TextStyle(color: Colors.white, fontSize: 9.5),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+            ),
+          ),
+          const Icon(Icons.arrow_drop_down, color: Colors.white70, size: 16),
+        ],
+      ),
+    );
   }
 
   @override
@@ -235,25 +296,12 @@ class _MultiRateCardWidgetState extends State<MultiRateCardWidget> {
               borderRadius: BorderRadius.circular(4),
               border: Border.all(color: Colors.white24, width: 0.8),
             ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                isExpanded: true,
-                dropdownColor: const Color(0xFF1E293B),
-                value: (widget.selectedBoard != null && widget.availableBoards.contains(widget.selectedBoard))
-                    ? widget.selectedBoard
-                    : (widget.availableBoards.isNotEmpty ? widget.availableBoards.first : null),
-                style: const TextStyle(color: Colors.white, fontSize: 9.5),
-                isDense: true,
-                items: widget.availableBoards.map((b) => DropdownMenuItem(
-                  value: b,
-                  child: Text(b, style: const TextStyle(fontSize: 9.5), overflow: TextOverflow.ellipsis, maxLines: 1),
-                )).toList(),
-                onChanged: (val) {
-                  if (val != null && widget.onBoardChanged != null) {
-                    widget.onBoardChanged!(val);
-                  }
-                },
-              ),
+            child: _buildBrandDropdown(
+              selected: widget.selectedBoard,
+              available: widget.availableBoards,
+              custom: BrandService.instance.customBoardBrands,
+              isChannel: false,
+              onChanged: widget.onBoardChanged,
             ),
           ),
           const SizedBox(height: 5),
@@ -272,25 +320,12 @@ class _MultiRateCardWidgetState extends State<MultiRateCardWidget> {
               borderRadius: BorderRadius.circular(4),
               border: Border.all(color: Colors.white24, width: 0.8),
             ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                isExpanded: true,
-                dropdownColor: const Color(0xFF1E293B),
-                value: (widget.selectedChannel != null && widget.availableChannels.contains(widget.selectedChannel))
-                    ? widget.selectedChannel
-                    : (widget.availableChannels.isNotEmpty ? widget.availableChannels.first : null),
-                style: const TextStyle(color: Colors.white, fontSize: 9.5),
-                isDense: true,
-                items: widget.availableChannels.map((c) => DropdownMenuItem(
-                  value: c,
-                  child: Text(c, style: const TextStyle(fontSize: 9.5), overflow: TextOverflow.ellipsis, maxLines: 1),
-                )).toList(),
-                onChanged: (val) {
-                  if (val != null && widget.onChannelChanged != null) {
-                    widget.onChannelChanged!(val);
-                  }
-                },
-              ),
+            child: _buildBrandDropdown(
+              selected: widget.selectedChannel,
+              available: widget.availableChannels,
+              custom: BrandService.instance.customChannelBrands,
+              isChannel: true,
+              onChanged: widget.onChannelChanged,
             ),
           ),
           const SizedBox(height: 8),

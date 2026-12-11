@@ -5,12 +5,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/quotation.dart';
 import '../../utils/calculator_utils.dart';
 import 'pdf_asset_cache_helper.dart';
+import 'pdf_client_photo_loader.dart';
+import 'pdf_client_photo_widgets.dart';
 import 'pdf_financial_summary_helper.dart';
 import 'pdf_image_helper.dart';
 import 'pdf_pricing_helper.dart';
+import '../company_bank_settings_service.dart';
+import 'pdf_signature_and_bank_helper.dart';
+import 'pdf_advance_stage_helper.dart';
 import 'pdf_rooms_summary_helper.dart';
 import 'pdf_text_helper.dart';
 import 'social_media_footer_helper.dart';
+import '../pcm_photo_branding_data.dart';
 
 class QuotationBuilder {
   static Future<Uint8List> generate({
@@ -29,6 +35,8 @@ class QuotationBuilder {
     bool includeDigitalSignature = true,
     bool includeBankDetails = false,
     String? revisionNote,
+    double? customAdvanceAmount,
+    double? customInstallAmount,
     double? originalAmount,
     String? approvalSignature,
     bool isMaterialList = false,
@@ -63,6 +71,8 @@ class QuotationBuilder {
     bool? isChannelRustProof,
     String? channelAntiRustStatus,
     String? channelBrandQuality,
+    String? clientPhotoSource,
+    List<String> extraPhotoSources = const [],
   }) async {
     // Load bundled fonts (including Malayalam support) and apply global fallback theme
     final fonts = await PdfImageHelper.loadFonts();
@@ -99,16 +109,23 @@ class QuotationBuilder {
     final signatureImageAsset = await PdfAssetCacheHelper.loadMemoryImage('assets/images/my_signature.png');
     pw.MemoryImage? signatureImage;
     if (includeDigitalSignature) {
-      signatureImage = signatureImageAsset;
+      signatureImage = await PdfSignatureAndBankHelper.loadSavedSignature() ?? signatureImageAsset;
     }
+    final bankDetails = includeBankDetails ? await CompanyBankSettingsService.loadAndSync() : null;
+    final clientPhotoBundle = await PdfClientPhotoLoader.resolveForQuotation(
+      unitNumber: unitNumber,
+      clientPhone: clientPhone,
+      clientPhotoSource: clientPhotoSource,
+      extraPhotoSources: extraPhotoSources,
+    );
 
     final prefs = await SharedPreferences.getInstance();
     final bool ytEnabled = prefs.getBool('social_youtube_enabled') ?? true;
-    final String ytUrl = prefs.getString('social_youtube_url') ?? 'https://www.youtube.com/@Perimeteceilingmasters';
+    final String ytUrl = PcmPhotoBrandingData.normalizeYoutube(prefs.getString('social_youtube_url'));
     final bool fbEnabled = prefs.getBool('social_facebook_enabled') ?? true;
-    final String fbUrl = prefs.getString('social_facebook_url') ?? 'https://www.facebook.com/share/1A8m5yFFt6/';
+    final String fbUrl = PcmPhotoBrandingData.normalizeFacebook(prefs.getString('social_facebook_url'));
     final bool igEnabled = prefs.getBool('social_instagram_enabled') ?? true;
-    final String igUrl = prefs.getString('social_instagram_url') ?? 'https://www.instagram.com/premiumceilingmasters?avpt=bXd6c3dpNGpnamZn';
+    final String igUrl = PcmPhotoBrandingData.normalizeInstagram(prefs.getString('social_instagram_url'));
 
     final socialWidget = await SocialMediaFooterHelper.buildSocialMediaRow(
       font: fonts.regular,
@@ -142,39 +159,26 @@ class QuotationBuilder {
         ? (grandTotal - totalPaidAmount)
         : 0.0;
 
-    // ഓരോ സ്റ്റേജിന്റെയും തുക (55% Advance, 40% Installation, 5% Final Finishing) summing to grandTotal exactly
-    final double advanceStageAmt = double.parse((grandTotal * 0.55).toStringAsFixed(2));
-    final double installationStageAmt = double.parse((grandTotal * 0.40).toStringAsFixed(2));
-    final double finalStageAmt = double.parse((grandTotal - advanceStageAmt - installationStageAmt).toStringAsFixed(2));
-
-    final double dynamicInstallAmt = installationStageAmt;
-
-    // Payment stage status & amounts calculation
-    final bool isAdvancePaid = totalPaidAmount >= advanceStageAmt - 0.01 && advanceStageAmt > 0;
-    final bool isInstallationPaid = totalPaidAmount >= (advanceStageAmt + dynamicInstallAmt - 0.01) && dynamicInstallAmt > 0;
-    final bool isFinalPaid = remainingTotal <= 0.01;
-
-    final double advanceDue = isAdvancePaid
-        ? 0.0
-        : ((advanceStageAmt - totalPaidAmount) > 0 ? (advanceStageAmt - totalPaidAmount) : 0.0);
-    final double advancePayable = advanceDue > 0 ? advanceDue : advanceStageAmt;
-    final double advanceUpiAmt = advancePayable > remainingTotal ? remainingTotal : advancePayable;
-
-    final double paidTowardsInstall = (totalPaidAmount - advanceStageAmt) > 0
-        ? (totalPaidAmount - advanceStageAmt)
-        : 0.0;
-    final double installDue = isInstallationPaid
-        ? 0.0
-        : ((dynamicInstallAmt - paidTowardsInstall) > 0 ? (dynamicInstallAmt - paidTowardsInstall) : 0.0);
-    final double installPayable = installDue > 0 ? installDue : dynamicInstallAmt;
-    final double installUpiAmt = installPayable > remainingTotal ? remainingTotal : installPayable;
-
-    final double finalPayable = remainingTotal > 0 ? remainingTotal : finalStageAmt;
-    final double finalUpiAmt = finalPayable;
-
-    final bool showAdvanceQr = !isAdvancePaid && remainingTotal > 0.01;
-    final bool showInstallQr = isAdvancePaid && !isInstallationPaid && remainingTotal > 0.01;
-    final bool showFinalQr = isAdvancePaid && isInstallationPaid && !isFinalPaid && remainingTotal > 0.01;
+    // 55% Auto Advance or Custom Higher Advance
+    final adv = PdfAdvanceStageData.compute(
+      grandTotal: grandTotal,
+      totalPaidAmount: totalPaidAmount,
+      remainingTotal: remainingTotal,
+      customAdvanceAmount: customAdvanceAmount,
+      customInstallAmount: customInstallAmount,
+    );
+    final double advanceStageAmt = adv.effectiveAdvanceAmt;
+    final double dynamicInstallAmt = adv.installationStageAmt;
+    final double finalStageAmt = adv.finalStageAmt;
+    final bool isAdvancePaid = adv.isAdvancePaid;
+    final bool isInstallationPaid = adv.isInstallationPaid;
+    final bool isFinalPaid = adv.isFinalPaid;
+    final double advanceUpiAmt = adv.advanceUpiAmt;
+    final double installUpiAmt = adv.installUpiAmt;
+    final double finalUpiAmt = adv.finalUpiAmt;
+    final bool showAdvanceQr = adv.showAdvanceQr;
+    final bool showInstallQr = adv.showInstallQr;
+    final bool showFinalQr = adv.showFinalQr;
 
     // Calculate total area from items across all rooms
     final double rawItemsArea = items.where((i) => !i.isHidden).fold(0.0, (sum, i) => sum + (i.area > 0 ? i.area : (i.length * i.width)));
@@ -519,7 +523,11 @@ class QuotationBuilder {
                         ],
                       ),
                     ),
-                    pw.SizedBox(width: 12),
+                    pw.SizedBox(width: 8),
+                    if (clientPhotoBundle.profilePhoto != null) ...[
+                      PdfClientPhotoWidgets.buildProfileThumbnail(clientPhotoBundle.profilePhoto)!,
+                      pw.SizedBox(width: 8),
+                    ],
                     pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.end,
                       children: [
@@ -952,21 +960,21 @@ class QuotationBuilder {
               ),
               pw.SizedBox(height: 4),
 
-              // 1. Advance Payment (55%)
+              // 1. Advance Payment (Auto 55% or Custom Higher)
               buildPaymentRowWithQR(
                 title: '1. Advance Payment (Required at start / dispatch)',
-                percentage: '55%',
-                amount: isAdvancePaid ? advanceStageAmt : (totalPaidAmount > 0 ? totalPaidAmount : advanceStageAmt),
+                percentage: adv.advancePercentLabel,
+                amount: advanceStageAmt,
                 payableAmount: advanceUpiAmt,
                 showQrCode: showAdvanceQr,
                 isPaid: isAdvancePaid,
                 upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${advanceUpiAmt.toStringAsFixed(2)}&tn=Advance%20Payment',
               ),
 
-              // 2. Sheet Installation Payment (40%)
+              // 2. Sheet Installation Payment
               buildPaymentRowWithQR(
                 title: '2. Sheet Installation (When work is underway)',
-                percentage: '40%',
+                percentage: adv.installPercentLabel,
                 amount: dynamicInstallAmt,
                 payableAmount: installUpiAmt,
                 showQrCode: showInstallQr,
@@ -974,10 +982,10 @@ class QuotationBuilder {
                 upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${installUpiAmt.toStringAsFixed(2)}&tn=Installation%20Payment',
               ),
 
-              // 3. Final 5% Finishing Stage
+              // 3. Final Finishing Stage
               buildPaymentRowWithQR(
-                title: '3. Final 5% Finishing (Upon project completion)',
-                percentage: '5%',
+                title: '3. Final ${adv.finalPercentLabel} Finishing (Upon project completion)',
+                percentage: adv.finalPercentLabel,
                 amount: finalStageAmt,
                 payableAmount: finalUpiAmt,
                 showQrCode: showFinalQr,
@@ -1062,6 +1070,8 @@ class QuotationBuilder {
                   ],
                 ),
               ),
+              if (clientPhotoBundle.sitePhotos.isNotEmpty)
+                PdfClientPhotoWidgets.buildSitePhotosSection(clientPhotoBundle.sitePhotos, fonts)!,
 
               pw.Spacer(),
 
@@ -1080,6 +1090,10 @@ class QuotationBuilder {
                     ),
                   ),
 
+                  if (bankDetails != null) ...[
+                    PdfSignatureAndBankHelper.buildBankDetailsBox(bankDetails, fonts.regular, fonts.bold, goldColor, primaryBlack),
+                    pw.SizedBox(height: 8),
+                  ],
                   // വലതുവശത്ത് ഒപ്പും പങ്കാളിയുടെ വിവരങ്ങളും (Digital Signature Toggle)
                   if (includeDigitalSignature)
                     pw.Column(
@@ -1153,6 +1167,8 @@ class QuotationBuilder {
     bool includeDigitalSignature = true,
     bool includeBankDetails = false,
     String? revisionNote,
+    double? customAdvanceAmount,
+    double? customInstallAmount,
     double? originalAmount,
     String? approvalSignature,
     bool isMaterialList = false,

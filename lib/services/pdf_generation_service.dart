@@ -57,6 +57,8 @@ class PdfGenerationService {
     bool includeDigitalSignature = false,
     bool includeBankDetails = false,
     String? revisionNote,
+    double? customAdvanceAmount,
+    double? customInstallAmount,
     double? originalAmount,
     String? approvalSignature,
     bool isMaterialList = false,
@@ -91,6 +93,8 @@ class PdfGenerationService {
     bool? isChannelRustProof,
     String? channelAntiRustStatus,
     String? channelBrandQuality,
+    String? clientPhotoSource,
+    List<String> extraPhotoSources = const [],
   }) async {
     final bytes = await QuotationBuilder.generate(
       clientName: clientName,
@@ -108,6 +112,8 @@ class PdfGenerationService {
       includeDigitalSignature: includeDigitalSignature,
       includeBankDetails: includeBankDetails,
       revisionNote: revisionNote,
+      customAdvanceAmount: customAdvanceAmount,
+      customInstallAmount: customInstallAmount,
       originalAmount: originalAmount,
       approvalSignature: approvalSignature,
       isMaterialList: isMaterialList,
@@ -142,6 +148,8 @@ class PdfGenerationService {
       isChannelRustProof: isChannelRustProof,
       channelAntiRustStatus: channelAntiRustStatus,
       channelBrandQuality: channelBrandQuality,
+      clientPhotoSource: clientPhotoSource,
+      extraPhotoSources: extraPhotoSources,
     );
     if (bytes.isNotEmpty) {
       return bytes;

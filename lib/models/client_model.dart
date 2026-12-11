@@ -56,7 +56,7 @@ class Client {
       'phone_number': phoneNumber,
       'site_location': siteLocation,
       'unitNumber': _cleanUnitNumber(unitNumber),
-      'client_selfie': clientSelfie,
+      if (clientSelfie.trim().isNotEmpty) 'client_selfie': clientSelfie,
       'total_contract_amount': totalContractAmount,
       'advance_received': advanceReceived,
       'total_labor_cost': totalLaborCost,
@@ -92,6 +92,26 @@ class Client {
     return '# PCM-$clean';
   }
 
+  static String extractPhotoUrl(Map<String, dynamic> data) {
+    const keys = [
+      'client_selfie', 'selfieUrl', 'photoUrl', 'photo_url', 'profilePhoto',
+      'profile_photo', 'sitePhoto', 'site_photo', 'imageUrl', 'image_url',
+      'avatarUrl', 'avatar_url', 'photo', 'selfie', 'image',
+    ];
+    for (final k in keys) {
+      final v = data[k]?.toString().trim() ?? '';
+      if (v.isNotEmpty && !v.startsWith('blob:')) return v;
+    }
+    final list = data['photos'] ?? data['images'] ?? data['uploadedPhotos'];
+    if (list is List) {
+      for (final item in list) {
+        final s = item is Map ? (item['url'] ?? item['source'] ?? '').toString().trim() : item.toString().trim();
+        if (s.isNotEmpty && !s.startsWith('blob:')) return s;
+      }
+    }
+    return '';
+  }
+
   static DateTime _parseDate(dynamic val) {
     if (val == null) return DateTime.now();
     if (val is DateTime) return val;
@@ -116,7 +136,7 @@ class Client {
       if (extraNameFromPhone.isNotEmpty) {
         rawName = extraNameFromPhone;
       } else {
-        rawName = 'PCM SITE';
+        rawName = '';
       }
     }
 
@@ -133,7 +153,7 @@ class Client {
       phoneNumber: cleanPhone,
       siteLocation: loc,
       unitNumber: _cleanUnitNumber(rawUnit.toString()),
-      clientSelfie: data['client_selfie'] ?? data['selfieUrl'] ?? '',
+      clientSelfie: extractPhotoUrl(data),
       totalContractAmount: (data['total_contract_amount'] ?? data['totalContractAmount'] ?? data['total_amount'] ?? data['totalAmount'] ?? 0.0).toDouble(),
       advanceReceived: (data['advance_received'] ?? data['advanceReceived'] ?? data['paid_amount'] ?? data['paidAmount'] ?? 0.0).toDouble(),
       totalLaborCost: (data['total_labor_cost'] ?? data['totalLaborCost'] ?? 0.0).toDouble(),

@@ -35,24 +35,21 @@ class _GalleryRoomEntryPickerState extends State<GalleryRoomEntryPicker> {
   }
 
   Future<void> _editAndAttach(GroupedRoomWork g) async {
-    final res = await showDialog<GalleryRoomTarget>(context: context, builder: (_) => GalleryRoomDesignEditorDialog(client: widget.client, roomName: g.roomTitle, width: g.width, length: g.length, unitLabel: g.unitLabel, initialAmount: g.totalAmount, initialDesigns: g.designs, itemIndex: g.firstIndex));
+    final res = await showDialog<GalleryRoomTarget>(context: context, builder: (_) => GalleryRoomDesignEditorDialog(client: widget.client, roomName: g.roomTitle, width: g.width, length: g.length, unitLabel: g.unitLabel, initialRate: g.rate, initialAmount: g.totalAmount, initialDesigns: g.designs, itemIndex: g.firstIndex));
     if (res != null && mounted) Navigator.pop(context, res);
   }
 
   Future<void> _pickCustomRoom() async {
     final chosen = await showDialog<String>(context: context, builder: (_) => GalleryRoomPickerDialog(selectedRoom: widget.photo.roomName.isNotEmpty ? widget.photo.roomName : 'Living Room'));
     if (chosen == null || !mounted) return;
-    final res = await showDialog<GalleryRoomTarget>(context: context, builder: (_) => GalleryRoomDesignEditorDialog(client: widget.client, roomName: chosen, width: widget.photo.widthM ?? 0, length: widget.photo.lengthM ?? 0, unitLabel: 'm', initialAmount: 0));
+    final res = await showDialog<GalleryRoomTarget>(context: context, builder: (_) => GalleryRoomDesignEditorDialog(client: widget.client, roomName: chosen, width: widget.photo.widthM ?? 0, length: widget.photo.lengthM ?? 0, unitLabel: 'm', initialRate: 0, initialAmount: 0));
     if (res != null && mounted) Navigator.pop(context, res);
   }
 
   void _attachCombined(List<GroupedRoomWork> groups) {
     final chosen = _checked.map((i) => groups[i]).toList();
-    final combinedDesigns = GalleryRoomDesignLine.mergeAll(chosen.expand((g) => g.designs));
-    final total = chosen.fold<double>(0, (s, g) => s + g.totalAmount);
     final first = chosen.first;
-    final names = chosen.map((g) => g.roomTitle).toSet().join(' + ');
-    Navigator.pop(context, GalleryRoomTarget(client: widget.client, roomName: names, width: first.width, length: first.length, unitLabel: first.unitLabel, amount: total, itemIndex: first.firstIndex, designs: combinedDesigns));
+    Navigator.pop(context, GalleryRoomTarget(client: widget.client, roomName: chosen.map((g) => g.roomTitle).toSet().join(' + '), width: first.width, length: first.length, unitLabel: first.unitLabel, rate: first.rate, amount: chosen.fold(0.0, (s, g) => s + g.totalAmount), itemIndex: first.firstIndex, designs: GalleryRoomDesignLine.mergeAll(chosen.expand((g) => g.designs))));
   }
 
   @override
@@ -71,13 +68,14 @@ class _GalleryRoomEntryPickerState extends State<GalleryRoomEntryPicker> {
             itemBuilder: (_, i) {
               final g = groups[i];
               final price = '₹${CalculatorUtils.formatIndianCurrency(g.totalAmount)}';
+              final rateStr = g.rate > 0 ? ' • @₹${g.rate.toStringAsFixed(0)}' : '';
               return ListTile(
                 dense: true,
                 leading: Checkbox(value: _checked.contains(i), onChanged: (v) => setState(() => v == true ? _checked.add(i) : _checked.remove(i))),
                 title: Text(g.roomTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                subtitle: Text('${g.designsSummary} • ${g.width.toStringAsFixed(2)}×${g.length.toStringAsFixed(2)} ${g.unitLabel} • $price', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w700, fontSize: 11)),
-                trailing: IconButton(icon: const Icon(Icons.tune, size: 18, color: AppColors.border), tooltip: 'Edit Designs & Price', onPressed: () => _editAndAttach(g)),
-                onTap: () => Navigator.pop(context, GalleryRoomTarget(client: widget.client, roomName: g.roomTitle, width: g.width, length: g.length, unitLabel: g.unitLabel, amount: g.totalAmount, itemIndex: g.firstIndex, designs: g.designs)),
+                subtitle: Text('${g.designsSummary} • ${g.width.toStringAsFixed(2)}×${g.length.toStringAsFixed(2)} ${g.unitLabel}$rateStr • $price', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w700, fontSize: 11)),
+                trailing: IconButton(icon: const Icon(Icons.tune, size: 18, color: AppColors.border), tooltip: 'Edit Designs & Rate', onPressed: () => _editAndAttach(g)),
+                onTap: () => Navigator.pop(context, GalleryRoomTarget(client: widget.client, roomName: g.roomTitle, width: g.width, length: g.length, unitLabel: g.unitLabel, rate: g.rate, amount: g.totalAmount, itemIndex: g.firstIndex, designs: g.designs)),
               );
             },
           )),
@@ -86,11 +84,7 @@ class _GalleryRoomEntryPickerState extends State<GalleryRoomEntryPicker> {
       ])),
       actions: [
         if (_checked.isNotEmpty)
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF15803D), foregroundColor: Colors.white),
-            onPressed: () => _attachCombined(groups),
-            child: Text('ATTACH (${_checked.length}) • ₹${CalculatorUtils.formatIndianCurrency(selTotal)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
-          ),
+          ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF15803D), foregroundColor: Colors.white), onPressed: () => _attachCombined(groups), child: Text('ATTACH (${_checked.length}) • ₹${CalculatorUtils.formatIndianCurrency(selTotal)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900))),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('CANCEL')),
       ],
     );

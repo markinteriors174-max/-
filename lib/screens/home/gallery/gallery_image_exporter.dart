@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../../../services/offline_firestore_guard.dart';
+import '../../../services/pcm_photo_branding_service.dart';
 import '../../../services/pdf_utils/pdf_asset_cache_helper.dart';
 import 'gallery_export_painter_helper.dart';
 import 'gallery_room_design_line.dart';
@@ -44,16 +45,18 @@ class GalleryImageExporter {
     required double width,
     required double length,
     required String unitLabel,
+    double rate = 0,
     required double amount,
     String clientName = '',
     String boardName = '',
     List<GalleryRoomDesignLine> designs = const [],
   }) async {
+    final branding = await PcmPhotoBrandingService.ensureLoaded();
     final photo = await _decodeBytes(await _loadSourceBytes(source));
     final pcmPath = await PdfAssetCacheHelper.resolveExistingAssetPath(['assets/images/pcm_logo.png', 'assets/images/logo.png']);
     final pcmLogo = pcmPath == null ? null : await _decodeBytes((await rootBundle.load(pcmPath)).buffer.asUint8List());
     final double w = photo == null ? 900 : math.min(1200, math.max(800, photo.width)).toDouble();
-    final double h = photo == null ? 650 : (w * photo.height / math.max(1, photo.width));
+    final double h = photo == null ? 650 : math.max(420.0, w * photo.height / math.max(1, photo.width));
     final rec = ui.PictureRecorder();
     final canvas = Canvas(rec, Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF1F1914));
@@ -62,7 +65,7 @@ class GalleryImageExporter {
     }
     GalleryExportPainterHelper.drawUndergroundWatermark(canvas, w, h);
     GalleryExportPainterHelper.drawCornerLogo(canvas, w, pcmLogo);
-    GalleryExportPainterHelper.drawMetadataFooter(canvas, w, h, roomName: roomName, width: width, length: length, unitLabel: unitLabel, amount: amount, clientName: clientName, boardName: boardName, designs: designs);
+    GalleryExportPainterHelper.drawMetadataFooter(canvas, w, h, roomName: roomName, width: width, length: length, unitLabel: unitLabel, rate: rate, amount: amount, clientName: clientName, boardName: boardName, designs: designs, branding: branding);
     final outImg = await rec.endRecording().toImage(w.round(), h.round());
     final data = await outImg.toByteData(format: ui.ImageByteFormat.png);
     return data?.buffer.asUint8List() ?? Uint8List(0);

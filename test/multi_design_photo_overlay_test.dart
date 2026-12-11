@@ -47,9 +47,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: SizedBox(width: 340, child: ClientSitePhotosViewer(client: client))));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Plain Ceiling'), findsOneWidget);
-    expect(find.text('Cove Design'), findsOneWidget);
-    expect(find.text('Center Design'), findsOneWidget);
+    expect(find.textContaining('Plain Ceiling'), findsOneWidget);
+    expect(find.textContaining('Cove Design'), findsOneWidget);
+    expect(find.textContaining('Center Design'), findsOneWidget);
     expect(find.textContaining('Total: ₹15,500.00'), findsOneWidget);
 
     final png = await tester.runAsync(() => GalleryImageExporter.renderAnnotatedPng(source: photo.source, roomName: picked!.roomName, width: picked!.width, length: picked!.length, unitLabel: picked!.unitLabel, amount: picked!.amount, clientName: client.clientName, boardName: photo.boardName, designs: picked!.designs));

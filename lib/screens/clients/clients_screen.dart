@@ -1,11 +1,14 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../models/client_model.dart';
 import '../../services/client_service.dart';
+import '../../services/site_folder_focus_helper.dart';
 import '../../services/site_folder_stream_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../theme/app_theme.dart';
+import 'widgets/profile_avatar_preview_dialog.dart';
 import 'widgets/quotation_builder.dart';
+import '../home/gallery/gallery_image_widget.dart';
+import 'widgets/register_client_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/photo_notification_service.dart';
 import '../call_screen.dart';
@@ -34,12 +37,18 @@ class _ClientsScreenState extends State<ClientsScreen> {
     super.initState();
     // Start polling for rich push notifications for uploaded photos
     PhotoNotificationService.instance.startPolling();
+    SiteFolderFocusHelper.pendingUnit.addListener(_onPendingFocusChanged);
 
     _projectsStream ??= SiteFolderStreamService.instance.stream;
   }
 
+  void _onPendingFocusChanged() {
+    if (mounted && SiteFolderFocusHelper.pendingUnit.value != null) setState(() {});
+  }
+
   @override
   void dispose() {
+    SiteFolderFocusHelper.pendingUnit.removeListener(_onPendingFocusChanged);
     _scrollController.dispose();
     _searchController.dispose();
     PhotoNotificationService.instance.stopPolling();
@@ -131,106 +140,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
   void _showAddClientDialog() {
     _playClickSound();
-    final nameController = TextEditingController();
-    final phoneController = TextEditingController();
-    final locationController = TextEditingController();
-    final emailController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.background,
-        shape: RoundedRectangleBorder(
-          side: const BorderSide(color: AppColors.border, width: 2),
-          borderRadius: BorderRadius.circular(15),
-        ),
-        title: const Text(
-          'Register New Client',
-          style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.border),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: AppStyles.inputDecoration('Client Name'),
-                textCapitalization: TextCapitalization.words,
-              ),
-              const SizedBox(height: 15),
-              TextField(
-                controller: phoneController,
-                decoration: AppStyles.inputDecoration('Phone Number'),
-                keyboardType: TextInputType.phone,
-              ),
-              const SizedBox(height: 15),
-              TextField(
-                controller: locationController,
-                decoration: AppStyles.inputDecoration('Site Location / Address'),
-                textCapitalization: TextCapitalization.words,
-              ),
-              const SizedBox(height: 15),
-              TextField(
-                controller: emailController,
-                decoration: AppStyles.inputDecoration('Email Address'),
-                keyboardType: TextInputType.emailAddress,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('CANCEL', style: TextStyle(color: Colors.black45, fontWeight: FontWeight.bold)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryButton,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () async {
-              final name = nameController.text.trim();
-              final phone = phoneController.text.trim();
-              final loc = locationController.text.trim();
-              final email = emailController.text.trim();
-
-              if (name.isEmpty || phone.isEmpty || loc.isEmpty || email.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please fill in all registration fields.'),
-                    backgroundColor: AppColors.alertRed,
-                  ),
-                );
-                return;
-              }
-
-              // Auto-generate Project Site ID in format: pcm-ms-XXXX (4-digit number)
-              final randomCode = (1000 + Random().nextInt(9000)).toString();
-              final unit = 'pcm-ms-$randomCode';
-
-              final client = Client(
-                id: unit,
-                clientName: name,
-                phoneNumber: phone,
-                siteLocation: loc,
-                unitNumber: unit,
-                clientSelfie: '',
-                totalContractAmount: 0.0,
-                advanceReceived: 0.0,
-                totalLaborCost: 0.0,
-                createdAt: DateTime.now(),
-                email: email,
-              );
-
-              await ClientService.instance.addClient(client);
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: const Text('REGISTER'),
-          ),
-        ],
-      ),
-    );
+    RegisterClientDialog.show(context);
   }
 
   Future<void> _forceCloudFetch() async {
@@ -305,6 +215,19 @@ class _ClientsScreenState extends State<ClientsScreen> {
           }
 
           final allClients = List<Client>.from(snapshot.data ?? []);
+
+          // Auto-select focused client when opened from notification banner/push
+          final pendingUnit = SiteFolderFocusHelper.pendingUnit.value;
+          if (pendingUnit != null && pendingUnit.isNotEmpty && allClients.isNotEmpty) {
+            final cleanTarget = ClientService.normalizeUnitNumber(pendingUnit).toLowerCase();
+            final hit = allClients.where((c) => ClientService.normalizeUnitNumber(c.unitNumber).toLowerCase() == cleanTarget || c.id.toLowerCase() == cleanTarget).firstOrNull;
+            if (hit != null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                SiteFolderFocusHelper.clear();
+                if (mounted) setState(() => _selectedClient = hit);
+              });
+            }
+          }
 
           // Sort by createdAt descending
           allClients.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -677,13 +600,26 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     });
                   },
                 ),
-                CircleAvatar(
-                  backgroundColor: AppColors.border,
-                  radius: 18,
-                  child: Text(
-                    client.clientName.isNotEmpty ? client.clientName[0].toUpperCase() : 'M',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16),
-                  ),
+                GestureDetector(
+                  onTap: client.clientSelfie.trim().isEmpty
+                      ? null
+                      : () => ProfileAvatarPreviewDialog.show(context, source: client.clientSelfie, title: client.clientName),
+                  child: client.clientSelfie.trim().isNotEmpty
+                      ? ClipOval(
+                          child: SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: GalleryImageWidget(source: client.clientSelfie, fit: BoxFit.cover, iconSize: 18, cacheWidth: 120),
+                          ),
+                        )
+                      : CircleAvatar(
+                          backgroundColor: AppColors.border,
+                          radius: 18,
+                          child: Text(
+                            client.clientName.isNotEmpty ? client.clientName[0].toUpperCase() : 'M',
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16),
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

@@ -39,9 +39,14 @@ class _SafePdfPreviewBoxState extends State<SafePdfPreviewBox> {
       _cachedBytes = widget.prebuiltBytes;
       _pdfFuture = Future.value(widget.prebuiltBytes);
     } else if (widget.asyncBuilder != null) {
-      _pdfFuture = widget.asyncBuilder!().then((bytes) {
+      _pdfFuture = widget.asyncBuilder!()
+          .timeout(const Duration(seconds: 12))
+          .then((bytes) {
         _cachedBytes = bytes;
         return bytes;
+      }).catchError((_) {
+        if (mounted) setState(() => _hasError = true);
+        return Uint8List(0);
       });
     } else {
       _pdfFuture = Future.value(Uint8List(0));

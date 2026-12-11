@@ -13,6 +13,9 @@ import '../helpers/site_expense_dialog_helper.dart';
 import '../helpers/rental_days_dialog_helper.dart';
 import '../helpers/site_wages_dialog_helper.dart';
 import '../helpers/site_profit_dialog_helper.dart';
+import '../helpers/agent_commission_dialog.dart';
+import '../helpers/worker_company_share_dialog.dart';
+import '../helpers/site_internal_share_service.dart';
 import 'progress_carousel.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -911,25 +914,39 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
               const SizedBox(height: 10),
               SiteFolderItemsSection(client: widget.client),
               const SizedBox(height: 15),
-              ActionButtonsBar(
-                hasPin: widget.client.latitude != null, isPinning: _isPinning, onPinLocation: _pinLocation,
-                onOpenCalculator: _openCalculator,
-                onLiveUpdate: _handleLiveUpdate,
-                onOpenChat: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => ProjectHubPage(client: widget.client, initialTabIndex: 1)),
-                  );
-                },
-                onVoipCall: _showCallOptionDialog,
-                onOpenAttendance: _showAttendanceDialog,
-                onOpenSheetQuality: _showSheetQualityDialog,
-                onOpenQrHistory: _showQrHistoryDialog,
-                onOpenExpenses: _showExpensesDialog,
-                onOpenRentalDays: _showRentalDaysDialog,
-                onOpenWages: _showWagesDialog,
-                onOpenProfit: _showProfitDialog,
-                onDelete: _deleteProfile,
+              ValueListenableBuilder<int>(
+                valueListenable: SiteInternalShareService.revision,
+                builder: (_, __, ___) => FutureBuilder<Map<String, dynamic>>(
+                  future: SiteInternalShareService.loadRaw(widget.client),
+                  builder: (_, snap) {
+                    final acPaid = SiteInternalShareService.isAllAgentsPaid(snap.data);
+                    final wsPaid = SiteInternalShareService.isAllWorkersPaid(snap.data);
+                    return ActionButtonsBar(
+                      hasPin: widget.client.latitude != null, isPinning: _isPinning, onPinLocation: _pinLocation,
+                      onOpenCalculator: _openCalculator,
+                      onLiveUpdate: _handleLiveUpdate,
+                      onOpenChat: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => ProjectHubPage(client: widget.client, initialTabIndex: 1)),
+                        );
+                      },
+                      onVoipCall: _showCallOptionDialog,
+                      onOpenAttendance: _showAttendanceDialog,
+                      onOpenSheetQuality: _showSheetQualityDialog,
+                      onOpenQrHistory: _showQrHistoryDialog,
+                      onOpenExpenses: _showExpensesDialog,
+                      onOpenRentalDays: _showRentalDaysDialog,
+                      onOpenWages: _showWagesDialog,
+                      onOpenProfit: _showProfitDialog,
+                      agentCommissionPaid: acPaid,
+                      workerSharePaid: wsPaid,
+                      onOpenAgentCommission: () async { await AgentCommissionDialog.show(context, widget.client); if (mounted) setState(() {}); },
+                      onOpenWorkerShare: () async { await WorkerCompanyShareDialog.show(context, widget.client); if (mounted) setState(() {}); },
+                      onDelete: _deleteProfile,
+                    );
+                  },
+                ),
               ),
             ],
           ),

@@ -18,8 +18,10 @@ import 'gallery_room_design_line.dart';
 
 class GallerySiteLinkService {
   static int _seq = 0;
-  static String roomLinkKey(String unit) =>
-      'pcm_site_room_photos_${ClientService.normalizeUnitNumber(unit).replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '')}';
+  static String roomLinkKey(String unit) {
+    final cleaned = ClientService.normalizeUnitNumber(unit).replaceAll(RegExp(r'[^a-zA-Z0-9-]'), '');
+    return (cleaned.isEmpty || cleaned == 'PCM-') ? 'pcm_site_room_photos_unscoped' : 'pcm_site_room_photos_$cleaned';
+  }
   static const String _pendingKey = 'pcm_site_room_pending_v1';
 
   static Map<String, dynamic> toRef(Map<String, dynamic> r) => {'entryId': r['entryId'], 'photoId': r['photoId'], 'roomName': r['roomName'], 'width': r['width'], 'length': r['length'], 'unit': r['unit'], 'rate': r['rate'], 'amount': r['amount'], 'boardName': r['boardName'], 'designs': r['designs'], 'attachedAt': r['attachedAt']};
@@ -48,7 +50,7 @@ class GallerySiteLinkService {
     try {
       final hits = (await WebQuotationCacheHelper.loadAll()).where((q) {
         final u = ClientService.normalizeUnitNumber(q.unitNumber);
-        return u == norm || u == alt || (client.phoneNumber.length >= 6 && q.clientPhone.contains(client.phoneNumber));
+        return (norm.isNotEmpty && u == norm) || (alt.isNotEmpty && u == alt);
       }).toList()..sort((a, b) => b.items.length.compareTo(a.items.length));
       if (hits.isNotEmpty && (best == null || hits.first.items.length > best.items.length)) best = hits.first;
     } catch (_) {}
@@ -91,4 +93,7 @@ class GallerySiteLinkService {
     final hasMatch = (entryId ?? '').trim().isNotEmpty && existing.any((r) => (r['entryId'] ?? '') == eid);
     final updated = hasMatch ? existing.map((r) => (r['entryId'] ?? '') == eid ? record : r).toList() : [record, ...existing];
     await GalleryLocalCacheHelper.writeListSafe(roomLinkKey(normUnit), updated);
-    if (!await ClientSitePhotosCloudHelper.pushRoomPhoto(client, record, updated.map(toRef).toList())) await GalleryLocalCacheHelper.writeListSafe(_pendingKey, [record, ...(await GalleryLocalCacheHelper.readList(_pendingKey)).where((r) =
+    if (!await ClientSitePhotosCloudHelper.pushRoomPhoto(client, record, updated.map(toRef).toList())) await GalleryLocalCacheHelper.writeListSafe(_pendingKey, [record, ...(await GalleryLocalCacheHelper.readList(_pendingKey)).where((r) => r['entryId'] != eid)]);
+    ClientSitePhotosService.notifyChanged();
+  }
+}

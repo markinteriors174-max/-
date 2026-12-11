@@ -98,14 +98,22 @@ class _HistoryScreenState extends State<HistoryScreen> with AutomaticKeepAliveCl
                         title: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: BorderRadius.circular(6)),
-                              child: Text('VERSION V$versionNum', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11)),
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: BorderRadius.circular(6)),
+                                child: Text('VERSION V$versionNum', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11)),
+                              ),
                             ),
-                            Text(
-                              '₹${CalculatorUtils.formatIndianCurrency(q.totalAmount)}',
-                              style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.resultGreen, fontSize: 15),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  '₹${CalculatorUtils.formatIndianCurrency(q.totalAmount)}',
+                                  style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.resultGreen, fontSize: 15),
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -203,17 +211,20 @@ class _HistoryScreenState extends State<HistoryScreen> with AutomaticKeepAliveCl
                       title: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Expanded(child: Text(displayName, style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.labelColor, fontSize: 13.5, letterSpacing: 0.5))),
-                          Text('₹${CalculatorUtils.formatIndianCurrency(latest.totalAmount)}', style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.resultGreen, fontSize: 15)),
+                          Expanded(child: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.labelColor, fontSize: 13.5, letterSpacing: 0.5))),
+                          const SizedBox(width: 6),
+                          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('₹${CalculatorUtils.formatIndianCurrency(latest.totalAmount)}', style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.resultGreen, fontSize: 15)))),
                         ],
                       ),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const SizedBox(height: 4),
-                          Text('PHONE: $displayPhone • SITE: ${latest.clientLocation}', style: const TextStyle(fontSize: 10.5, color: Colors.blueGrey, fontWeight: FontWeight.bold)),
+                          Text('PHONE: $displayPhone • SITE: ${latest.clientLocation}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.blueGrey, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 6),
-                          Row(
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
                             children: [
                               _buildMiniBadge(Icons.history, '${versions.length} ${versions.length == 1 ? 'VERSION' : 'VERSIONS'} (LATEST V${QuotationVersionHelper.extractVersionNumber(latest.unitNumber)})', Colors.indigo),
                             ],

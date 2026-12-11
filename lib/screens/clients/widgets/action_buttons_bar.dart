@@ -16,6 +16,10 @@ class ActionButtonsBar extends StatelessWidget {
   final VoidCallback onOpenRentalDays;
   final VoidCallback onOpenWages;
   final VoidCallback onOpenProfit;
+  final VoidCallback? onOpenAgentCommission;
+  final VoidCallback? onOpenWorkerShare;
+  final bool? agentCommissionPaid;
+  final bool? workerSharePaid;
   final VoidCallback onDelete;
 
   const ActionButtonsBar({
@@ -34,6 +38,10 @@ class ActionButtonsBar extends StatelessWidget {
     required this.onOpenRentalDays,
     required this.onOpenWages,
     required this.onOpenProfit,
+    this.onOpenAgentCommission,
+    this.onOpenWorkerShare,
+    this.agentCommissionPaid,
+    this.workerSharePaid,
     required this.onDelete,
   });
 
@@ -144,6 +152,22 @@ class ActionButtonsBar extends StatelessWidget {
                 bgColor: const Color(0xFFD97706),
                 textColor: Colors.white,
               ),
+              if (onOpenAgentCommission != null)
+                _buildActionButton(
+                  icon: agentCommissionPaid == true ? Icons.check_circle : Icons.handshake_outlined,
+                  label: agentCommissionPaid == null ? 'AGENT COMMISSION' : (agentCommissionPaid! ? 'AGENT COMMISSION ✓' : 'AGENT COMMISSION • DUE'),
+                  onTap: onOpenAgentCommission!,
+                  bgColor: const Color(0xFF4F46E5),
+                  textColor: Colors.white,
+                ),
+              if (onOpenWorkerShare != null)
+                _buildActionButton(
+                  icon: workerSharePaid == true ? Icons.verified : Icons.business_center_outlined,
+                  label: workerSharePaid == null ? 'WORKER SITE SHARE' : (workerSharePaid! ? 'WORKER SHARE ✓' : 'WORKER SHARE • DUE'),
+                  onTap: onOpenWorkerShare!,
+                  bgColor: const Color(0xFF0F766E),
+                  textColor: Colors.white,
+                ),
             ],
           ),
         ),

@@ -2662,7 +2662,7 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('PAYMENT HISTORY', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13)),
+                      const Flexible(child: Text('PAYMENT HISTORY', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13))),
                       TextButton.icon(
                         onPressed: _showAddPaymentDialog,
                         icon: const Icon(Icons.add_circle, color: Colors.greenAccent, size: 16),
@@ -2801,33 +2801,48 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.amber.shade100,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                ClientService.normalizeUnitNumber(q.unitNumber),
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.brown),
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.shade100,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  ClientService.normalizeUnitNumber(q.unitNumber),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.brown),
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Text(q.date, style: const TextStyle(fontSize: 11, color: Colors.black54)),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Text(q.clientName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87)),
+                        Text(q.clientName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87)),
                         const SizedBox(height: 8),
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              '${q.items.length} റൂമുകൾ',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.brown),
+                            Flexible(
+                              child: Text(
+                                '${q.items.length} റൂമുകൾ',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.brown),
+                              ),
                             ),
-                            const Spacer(),
-                            Text(
-                              '₹${CalculatorUtils.formatIndianCurrency(q.totalAmount)}',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.green[800]),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  '₹${CalculatorUtils.formatIndianCurrency(q.totalAmount)}',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.green[800]),
+                                ),
+                              ),
                             ),
                           ],
                         ),

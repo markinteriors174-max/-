@@ -19,6 +19,7 @@ import '../../models/user_model.dart';
 import 'widgets/project_hub/project_hub_header.dart';
 import 'widgets/project_hub/project_hub_chat_tab.dart';
 import 'widgets/project_hub/project_hub_photos_tab.dart';
+import 'widgets/project_hub/project_hub_photo_tile.dart';
 import 'widgets/project_hub/project_hub_overview_tab.dart';
 import 'widgets/project_hub/project_hub_worker_rating.dart';
 import 'package:flutter/services.dart';
@@ -528,7 +529,7 @@ class _ProjectHubPageState extends State<ProjectHubPage> with SingleTickerProvid
   }
 
   void _viewImageFullScreen(String url) {
-    showDialog(context: context, builder: (context) => Dialog(backgroundColor: Colors.transparent, insetPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10), child: Stack(alignment: Alignment.center, children: [InteractiveViewer(panEnabled: true, minScale: 0.5, maxScale: 4.0, child: ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.network(url, fit: BoxFit.contain))), Positioned(top: 10, right: 10, child: CircleAvatar(backgroundColor: Colors.black45, child: IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Navigator.pop(context))))])));
+    ProjectHubPhotoTile.showFullscreen(context, url);
   }
 
   @override

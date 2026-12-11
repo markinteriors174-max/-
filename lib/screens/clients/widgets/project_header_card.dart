@@ -3,6 +3,7 @@ import '../../../models/client_model.dart';
 import '../../../theme/app_theme.dart';
 import '../../home/gallery/gallery_image_widget.dart';
 import 'client_photos_badge.dart';
+import 'profile_avatar_preview_dialog.dart';
 import 'project_header_call_sheet.dart';
 import 'project_header_top_bar.dart';
 
@@ -23,9 +24,18 @@ class ProjectHeaderCard extends StatelessWidget {
     required this.onToggleEdit, required this.isSaving,
   });
 
-  Widget _buildAvatar() => client.clientSelfie.trim().isEmpty
-      ? const CircleAvatar(radius: 20, child: Icon(Icons.person, color: AppColors.border))
-      : ClipOval(child: SizedBox(width: 40, height: 40, child: GalleryImageWidget(source: client.clientSelfie, iconSize: 20, cacheWidth: 120)));
+  Widget _buildAvatar(BuildContext context) {
+    final src = client.clientSelfie.trim();
+    if (src.isEmpty) {
+      return const CircleAvatar(radius: 20, child: Icon(Icons.person, color: AppColors.border));
+    }
+    return GestureDetector(
+      onTap: () => ProfileAvatarPreviewDialog.show(context, source: src, title: client.clientName),
+      child: ClipOval(
+        child: SizedBox(width: 40, height: 40, child: GalleryImageWidget(source: src, iconSize: 20, cacheWidth: 120)),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +45,7 @@ class ProjectHeaderCard extends StatelessWidget {
       ProjectHeaderTopBar(unitNumber: client.unitNumber, status: status, hasPin: hasPin, isEditing: isEditing, isSaving: isSaving, onStatusChanged: onStatusChanged, onToggleEdit: onToggleEdit),
       const SizedBox(height: 10),
       Row(children: [
-        _buildAvatar(),
+        _buildAvatar(context),
         const SizedBox(width: 12),
         Expanded(
           child: isEditing

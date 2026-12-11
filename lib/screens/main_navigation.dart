@@ -18,7 +18,10 @@ import 'clients/deleted_sites_screen.dart';
 import 'labor/labor_management_screen.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/notification_channel_service.dart';
+import '../services/site_folder_focus_helper.dart';
 import '../services/web_update_service.dart';
+import '../widgets/site_arrival_banner_listener.dart';
 
 class RoleNavigationShell extends StatefulWidget {
   static final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
@@ -57,6 +60,16 @@ class _RoleNavigationShellState extends State<RoleNavigationShell> with WidgetsB
         WebUpdateService.instance.init(context);
       });
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      NotificationChannelService.instance.initChannels(
+        onSiteTap: (unitNumber) {
+          if (!mounted) return;
+          SiteFolderFocusHelper.focusUnit(unitNumber);
+          _navigationProvider.setTab(1);
+        },
+      );
+    });
   }
 
   @override
@@ -173,9 +186,11 @@ class _RoleNavigationShellState extends State<RoleNavigationShell> with WidgetsB
         drawer: _buildDrawer(lang, nav, auth),
         drawerEnableOpenDragGesture: false,
         drawerEdgeDragWidth: 0,
-        body: IndexedStack(
-          index: nav.selectedIndex.clamp(0, screens.length - 1),
-          children: screens,
+        body: SiteArrivalBannerListener(
+          child: IndexedStack(
+            index: nav.selectedIndex.clamp(0, screens.length - 1),
+            children: screens,
+          ),
         ),
         bottomNavigationBar: Container(
           decoration: BoxDecoration(
@@ -256,66 +271,72 @@ class _RoleNavigationShellState extends State<RoleNavigationShell> with WidgetsB
             accountEmail: Text(user?.email ?? 'No email', style: const TextStyle(color: Colors.white70)),
           ),
 
-          if (!kIsWeb && role == UserRole.admin) ...[
-            _buildDrawerItem(Icons.dashboard_outlined, 'ADMIN DASHBOARD', () {
-              Navigator.pop(context);
-              nav.openAdminDashboard();
-            }),
-            _buildDrawerItem(Icons.calculate_outlined, lang.translate('CALCULATOR'), () { Navigator.pop(context); nav.setTab(2); }),
-            _buildDrawerItem(Icons.inventory_2_outlined, lang.isMalayalam ? 'മെറ്റീരിയൽസ്' : 'MATERIALS', () { Navigator.pop(context); nav.setTab(3); }),
-            _buildDrawerItem(Icons.history_outlined, lang.translate('FOLDERS'), () { Navigator.pop(context); nav.setTab(1); }),
-            _buildDrawerItem(Icons.people_alt_outlined, lang.isMalayalam ? 'ക്ലയന്റുകൾ' : 'CLIENTS', () {
-              Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientsScreen()));
-            }),
-            _buildDrawerItem(Icons.engineering_outlined, lang.isMalayalam ? 'തൊഴിലാളികൾ' : 'WORKERS', () {
-              Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const LaborManagementScreen()));
-            }),
-            _buildDrawerItem(Icons.delete_sweep_outlined, 'DELETED SITES / TRASH', () {
-              Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const DeletedSitesScreen()));
-            }),
-          ],
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                if (role == UserRole.admin) ...[
+                  _buildDrawerItem(Icons.dashboard_outlined, 'ADMIN DASHBOARD', () {
+                    Navigator.pop(context);
+                    nav.openAdminDashboard();
+                  }),
+                  _buildDrawerItem(Icons.calculate_outlined, lang.translate('CALCULATOR'), () { Navigator.pop(context); nav.setTab(2); }),
+                  _buildDrawerItem(Icons.inventory_2_outlined, lang.isMalayalam ? 'മെറ്റീരിയൽസ്' : 'MATERIALS', () { Navigator.pop(context); nav.setTab(3); }),
+                  _buildDrawerItem(Icons.history_outlined, lang.translate('FOLDERS'), () { Navigator.pop(context); nav.setTab(1); }),
+                  _buildDrawerItem(Icons.people_alt_outlined, lang.isMalayalam ? 'ക്ലയന്റുകൾ' : 'CLIENTS', () {
+                    Navigator.pop(context);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientsScreen()));
+                  }),
+                  _buildDrawerItem(Icons.engineering_outlined, lang.isMalayalam ? 'തൊഴിലാളികൾ' : 'WORKERS', () {
+                    Navigator.pop(context);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const LaborManagementScreen()));
+                  }),
+                  _buildDrawerItem(Icons.delete_sweep_outlined, 'DELETED SITES / TRASH', () {
+                    Navigator.pop(context);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const DeletedSitesScreen()));
+                  }),
+                ],
 
-          if (!kIsWeb && role == UserRole.worker) ...[
-            _buildDrawerItem(Icons.punch_clock_outlined, 'PUNCHING HUB', () { Navigator.pop(context); nav.setTab(1); }),
-            _buildDrawerItem(Icons.history, 'ATTENDANCE LOG', () {
-               Navigator.pop(context);
-               Navigator.push(context, MaterialPageRoute(builder: (_) => const LaborManagementScreen()));
-            }),
-          ],
+                if (role == UserRole.worker) ...[
+                  _buildDrawerItem(Icons.punch_clock_outlined, 'PUNCHING HUB', () { Navigator.pop(context); nav.setTab(1); }),
+                  _buildDrawerItem(Icons.history, 'ATTENDANCE LOG', () {
+                    Navigator.pop(context);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const LaborManagementScreen()));
+                  }),
+                ],
 
-          if (!kIsWeb)
-            _buildDrawerItem(Icons.qr_code_scanner, 'Scan QR Code', () async {
-              Navigator.pop(context);
-              final scanned = await Navigator.push<String>(
-                context,
-                MaterialPageRoute(builder: (_) => const QRScannerScreen()),
-              );
-              if (scanned != null && scanned.isNotEmpty && mounted) {
-                ProjectEditController.handleScannedQRCode(context, scanned);
-              }
-            }),
+                if (role == UserRole.admin)
+                  _buildDrawerItem(Icons.qr_code_scanner, 'Scan QR Code', () async {
+                    Navigator.pop(context);
+                    final scanned = await Navigator.push<String>(
+                      context,
+                      MaterialPageRoute(builder: (_) => const QRScannerScreen()),
+                    );
+                    if (scanned != null && scanned.isNotEmpty && mounted) {
+                      ProjectEditController.handleScannedQRCode(context, scanned);
+                    }
+                  }),
 
-          const Divider(),
-          if (!kIsWeb)
-            _buildDrawerItem(Icons.settings, 'Company Settings', () {
-              Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const CompanySettingsScreen()));
-            }),
-          _buildDrawerItem(Icons.language, lang.isMalayalam ? 'English-ലേക്ക് മാറുക' : 'Switch to Malayalam', () {
-            lang.setLanguage(lang.isMalayalam ? AppLanguage.english : AppLanguage.malayalam);
-            Navigator.pop(context);
-          }),
-          _buildDrawerItem(Icons.logout, 'Logout', () {
-            auth.logout();
-            Navigator.pop(context);
-          }),
-          const Spacer(),
+                const Divider(),
+                if (role == UserRole.admin)
+                  _buildDrawerItem(Icons.settings, 'Company & Bank Settings', () {
+                    Navigator.pop(context);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const CompanySettingsScreen()));
+                  }),
+                _buildDrawerItem(Icons.language, lang.isMalayalam ? 'English-ലേക്ക് മാറുക' : 'Switch to Malayalam', () {
+                  lang.setLanguage(lang.isMalayalam ? AppLanguage.english : AppLanguage.malayalam);
+                  Navigator.pop(context);
+                }),
+                _buildDrawerItem(Icons.logout, 'Logout', () {
+                  auth.logout();
+                  Navigator.pop(context);
+                }),
+              ],
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.all(16.0),
-            child: Text(kIsWeb ? 'PCM CLIENT PORTAL v4.8' : 'PCM ADMIN TOOLS v4.8', style: const TextStyle(color: Colors.grey, fontSize: 10)),
+            child: Text(role == UserRole.admin ? 'PCM ADMIN TOOLS v4.8' : 'PCM CLIENT PORTAL v4.8', style: const TextStyle(color: Colors.grey, fontSize: 10)),
           ),
         ],
       ),
