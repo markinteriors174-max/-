@@ -1,14 +1,14 @@
 class PcmMathEngine {
   static double getUnitConversionFactor(String unit) {
     final u = unit.trim().toLowerCase();
-    if (u == 'meters' || u == 'meter' || u == 'sqm' || u == 'm') {
+    if (u == 'meters' || u == 'meter' || u == 'sqm' || u == 'm' || u == 'rmt') {
       return 10.7639104;
-    } else if (u == 'inches' || u == 'inch' || u == 'in') {
+    } else if (u == 'inches' || u == 'inch' || u == 'in' || u == 'sqin') {
       return 1.0 / 144.0;
-    } else if (u == 'mm') {
+    } else if (u == 'mm' || u == 'sq mm') {
       return 10.7639104 / 1000000.0;
-    } else if (u == 'cm') {
-      return 1.0 / (30.48 * 30.48);
+    } else if (u == 'cm' || u == 'sq cm') {
+      return 10.7639104 / 10000.0;
     }
     return 1.0;
   }
@@ -46,7 +46,13 @@ class PcmMathEngine {
     bool isAreaUnit = true,
     double extraSum = 0.0,
   }) {
-    final base = calculateAreaSqFt(length: length, width: width, quantity: quantity, unit: unit, isAreaUnit: isAreaUnit);
+    final base = calculateAreaSqFt(
+      length: length,
+      width: width,
+      quantity: quantity,
+      unit: unit,
+      isAreaUnit: isAreaUnit,
+    );
     return base + extraSum;
   }
 
@@ -66,7 +72,13 @@ class PcmMathEngine {
     required double quantity,
     required String unit,
   }) {
-    return calculateAreaSqFt(length: length, width: width, quantity: quantity, unit: unit, isAreaUnit: true);
+    return calculateAreaSqFt(
+      length: length,
+      width: width,
+      quantity: quantity,
+      unit: unit,
+      isAreaUnit: true,
+    );
   }
 
   static double calculateRoundCenterAreaSqFt({
@@ -75,12 +87,27 @@ class PcmMathEngine {
     required String unit,
     double extraRowsSum = 0.0,
   }) {
-    final factor = getUnitConversionFactor(unit);
-    final fullCircleAreaM2 = 3.1415926535 * radius * radius;
-    final fullCircleSqFt = fullCircleAreaM2 * factor;
-    final deductionAreaM2 = 3.1415926535 * deductionRadius * deductionRadius;
-    final deductionCircleSqFt = deductionAreaM2 * factor;
-    final netSqFt = deductionRadius > 0 ? (fullCircleSqFt - deductionCircleSqFt) : fullCircleSqFt;
+    final u = unit.trim().toLowerCase();
+    double rInMeters = radius;
+    double dInMeters = deductionRadius;
+    if (u == 'cm') {
+      rInMeters = radius / 100.0;
+      dInMeters = deductionRadius / 100.0;
+    } else if (u == 'mm') {
+      rInMeters = radius / 1000.0;
+      dInMeters = deductionRadius / 1000.0;
+    } else if (u == 'feet' || u == 'ft' || u == 'sqft') {
+      rInMeters = radius / 3.28084;
+      dInMeters = deductionRadius / 3.28084;
+    } else if (u.contains('inch')) {
+      rInMeters = radius * 0.0254;
+      dInMeters = deductionRadius * 0.0254;
+    }
+
+    final fullCircleM2 = 3.1415926535 * rInMeters * rInMeters;
+    final deductionM2 = 3.1415926535 * dInMeters * dInMeters;
+    final netM2 = dInMeters > 0 ? (fullCircleM2 - deductionM2) : fullCircleM2;
+    final netSqFt = netM2 * 10.7639104;
     return (radius > 0 ? netSqFt : 0.0) + extraRowsSum;
   }
 }

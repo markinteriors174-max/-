@@ -95,6 +95,9 @@ class QuickAddUnitRateSelector extends StatelessWidget {
               }
             },
             onChanged: (val) {
+              if (rateController == ctrl.rateController) {
+                ctrl.syncDesignRatesWithMainRate(val);
+              }
               ctrl.updateLivePreview();
               ctrl.triggerAutoSave();
             },

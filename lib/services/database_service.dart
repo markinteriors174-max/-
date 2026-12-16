@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/quotation.dart';
+import 'database_migration_helper.dart';
 import 'database_schema.dart';
 import 'quotation_db_service.dart';
 import 'material_db_service.dart';
@@ -25,11 +26,12 @@ class DatabaseService {
     final dbPath = await getDatabasesPath();
     final db = await openDatabase(
       join(dbPath, filePath),
-      version: 31,
+      version: 32,
       onConfigure: (db) async => await db.execute('PRAGMA foreign_keys = ON'),
       onCreate: DatabaseSchema.createDB,
       onUpgrade: DatabaseSchema.onUpgrade,
     );
+    await DatabaseMigrationHelper.ensureColumns(db);
     try {
       await db.execute('''
         UPDATE quotations 

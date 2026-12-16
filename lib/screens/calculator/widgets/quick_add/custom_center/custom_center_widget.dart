@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pcm_wayanad/screens/calculator/calculator_controller.dart';
 import 'package:pcm_wayanad/screens/calculator/units/calculator_unit_helper.dart';
+import 'package:pcm_wayanad/utils/pcm_math_engine.dart';
 import 'custom_center_type_selector.dart';
 import 'custom_center_cove_arch_box.dart';
 import 'custom_center_rows_widget.dart';
@@ -64,32 +65,7 @@ class _CustomCenterWidgetState extends State<CustomCenterWidget> {
     final deductionVal = double.tryParse(ctrl.customCenterDeductionController.text.replaceAll(',', '.')) ?? 0.0;
     final unit = CalculatorUnitHelper.availableUnits.contains(ctrl.customCenterUnit) ? ctrl.customCenterUnit : 'Meter';
 
-    double areaFactor = 1.0;
-    switch (unit.toLowerCase()) {
-      case 'cm':
-        areaFactor = 1.0 / (30.48 * 30.48);
-        break;
-      case 'meters':
-      case 'meter':
-      case 'sqm':
-      case 'm':
-        areaFactor = 10.7639104;
-        break;
-      case 'inches':
-      case 'inch':
-      case 'in':
-        areaFactor = 1.0 / 144.0;
-        break;
-      case 'mm':
-        areaFactor = 10.7639104 / 1000000.0;
-        break;
-      case 'feet':
-      case 'sqft':
-      case 'ft':
-      default:
-        areaFactor = 1.0;
-        break;
-    }
+    final double areaFactor = PcmMathEngine.getUnitConversionFactor(unit);
 
     final mainCircumference = 2 * 3.1415926535 * rVal;
     final deductionCircumference = 2 * 3.1415926535 * deductionVal;

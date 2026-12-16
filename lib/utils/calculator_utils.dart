@@ -46,14 +46,17 @@ class CalculatorUtils {
   static double getNormalizedAreaSqFt(dynamic item) {
     final double rawArea = (item.area ?? 0.0).toDouble();
     if (rawArea <= 0.0) return 0.0;
-
-    final u = (item.unit ?? '').trim().toLowerCase();
-    if (u.contains('meter') || u == 'sqm' || u == 'm') {
-      if (rawArea > 50.0) {
-        return double.parse((rawArea / 10.7639104).toStringAsFixed(2));
-      }
-    }
     return double.parse(rawArea.toStringAsFixed(2));
+  }
+
+  static String formatAreaDisplay(double areaSqFt, String unit) {
+    final u = unit.trim().toLowerCase();
+    final isMetric = u.contains('meter') || u == 'm' || u == 'sqm' || u == 'cm' || u == 'mm';
+    if (isMetric) {
+      final areaM2 = areaSqFt / 10.7639104;
+      return '${formatNumber(areaM2)} m² (${formatNumber(areaSqFt)} SQFT)';
+    }
+    return '${formatNumber(areaSqFt)} SQFT';
   }
 
   static String sanitizeBrandName(String? raw) {
@@ -113,7 +116,7 @@ class PcmBackendResult {
     for (final item in items) {
       if (item.isHidden) continue;
       final area = CalculatorUtils.getNormalizedAreaSqFt(item);
-      final amt = item.amount > 0 ? item.amount : (area * (item.unit.toLowerCase().contains('meter') ? 10.7639104 : 1.0) * item.rate);
+      final amt = item.amount > 0 ? item.amount : (area * item.rate);
       final dName = item.designName.toLowerCase();
       if (dName.contains('cove')) {
         coveSqFt += area;

@@ -20,6 +20,8 @@ class ActionButtonsBar extends StatelessWidget {
   final VoidCallback? onOpenWorkerShare;
   final bool? agentCommissionPaid;
   final bool? workerSharePaid;
+  final VoidCallback? onToggleFinished;
+  final bool isFinished;
   final VoidCallback onDelete;
 
   const ActionButtonsBar({
@@ -42,6 +44,8 @@ class ActionButtonsBar extends StatelessWidget {
     this.onOpenWorkerShare,
     this.agentCommissionPaid,
     this.workerSharePaid,
+    this.onToggleFinished,
+    this.isFinished = false,
     required this.onDelete,
   });
 
@@ -166,6 +170,14 @@ class ActionButtonsBar extends StatelessWidget {
                   label: workerSharePaid == null ? 'WORKER SITE SHARE' : (workerSharePaid! ? 'WORKER SHARE ✓' : 'WORKER SHARE • DUE'),
                   onTap: onOpenWorkerShare!,
                   bgColor: const Color(0xFF0F766E),
+                  textColor: Colors.white,
+                ),
+              if (onToggleFinished != null)
+                _buildActionButton(
+                  icon: isFinished ? Icons.folder_open : Icons.check_circle_outline,
+                  label: isFinished ? 'SITE FOLDER' : 'FINISHING',
+                  onTap: onToggleFinished!,
+                  bgColor: isFinished ? const Color(0xFF4338CA) : const Color(0xFF0F766E),
                   textColor: Colors.white,
                 ),
             ],

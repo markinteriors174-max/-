@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../models/client_model.dart';
 import '../utils/calculator_utils.dart';
 import 'client_push_sender.dart';
+import 'firebase_boot_helper.dart';
 import 'offline_firestore_guard.dart';
 import 'shared_firestore_streams.dart';
 import 'site_folder_stream_service.dart';
@@ -92,6 +93,7 @@ class ClientService {
       return;
     }
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       final normalizedUnit = normalizeUnitNumber(client.unitNumber);
       final docId = normalizedUnit.replaceAll('#', '').trim();
       final normalizedClient = client.copyWith(
@@ -148,6 +150,7 @@ class ClientService {
 
   Future<void> updateClient(Client client) async {
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       final normalizedUnit = normalizeUnitNumber(client.unitNumber);
       final docId = normalizedUnit.replaceAll('#', '').trim();
       final normalizedClient = client.copyWith(
@@ -172,6 +175,7 @@ class ClientService {
 
   Future<void> softDeleteClient(String clientId, {String? unitNumber, Client? client}) async {
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       final String effectiveUnit = unitNumber ?? (client?.unitNumber ?? clientId);
       final String cleanUnit = normalizeUnitNumber(effectiveUnit);
 
@@ -243,6 +247,7 @@ class ClientService {
 
   Future<void> deleteClient(String clientId, {String? unitNumber}) async {
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       final Set<String> targetIds = {
         clientId,
         if (unitNumber != null && unitNumber.isNotEmpty) unitNumber,

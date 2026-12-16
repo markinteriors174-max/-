@@ -9,6 +9,7 @@ import '../../services/database_service.dart';
 import '../../services/customer_sync_service.dart';
 import '../../services/client_service.dart';
 import '../clients/helpers/sheet_quality_storage_helper.dart';
+import '../clients/helpers/site_quotation_hydrator.dart';
 import 'calculator_screen.dart';
 
 class ProjectEditController extends ChangeNotifier {
@@ -80,12 +81,26 @@ class ProjectEditController extends ChangeNotifier {
       effectiveProjectId = effectiveSiteData;
     }
 
-    // Check if quotation items are empty; if so, fetch saved rooms and entries from DatabaseService
+    // Check if quotation items are empty; if so, hydrate saved rooms from local cache + Firestore
     if (effectiveQuotation == null || effectiveQuotation.items.isEmpty) {
+      if (effectiveClient != null) {
+        try {
+          effectiveQuotation = await SiteQuotationHydrator.hydrateForClient(
+            effectiveClient,
+            initialQuotation: effectiveQuotation,
+          );
+          if (effectiveQuotation.items.isNotEmpty) {
+            effectiveSiteData = effectiveQuotation;
+            if (effectiveProjectId.isEmpty) effectiveProjectId = effectiveQuotation.unitNumber;
+          }
+        } catch (e) {
+          debugPrint('Notice hydrating quotation for client: $e');
+        }
+      }
       final queryId = effectiveProjectId.isNotEmpty
           ? effectiveProjectId
           : (effectiveClient?.unitNumber ?? effectiveClient?.id ?? '');
-      if (queryId.isNotEmpty) {
+      if ((effectiveQuotation == null || effectiveQuotation.items.isEmpty) && queryId.isNotEmpty) {
         try {
           final q = await DatabaseService.instance.getQuotationByProjectIdOrUnit(
             queryId,

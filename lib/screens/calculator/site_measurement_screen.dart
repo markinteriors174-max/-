@@ -36,6 +36,8 @@ import 'widgets/site_measurement/site_measurement_cove_group_widget.dart';
 import 'widgets/site_measurement/site_measurement_center_group_widget.dart';
 import 'widgets/site_measurement/site_measurement_ceiling_group_widget.dart';
 import 'widgets/site_measurement/site_measurement_summary_widget.dart';
+import 'widgets/quick_add_bottom_sheet.dart';
+import 'calculator_controller.dart';
 
 class SiteMeasurementScreen extends StatefulWidget {
   final String? initialScannedProjectId;
@@ -381,7 +383,7 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
     final widthCtrl = TextEditingController();
     final lengthCtrl = TextEditingController();
     String sheetFloor = 'Ground Floor';
-    String sheetUnit = 'Feet';
+    String sheetUnit = 'Meter';
     String sheetCeiling = 'Plain Ceiling';
 
     showModalBottomSheet(
@@ -493,9 +495,9 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
                         isDense: true,
                       ),
                       items: const [
+                        DropdownMenuItem(value: 'Meter', child: Text('Meter', style: TextStyle(fontSize: 12))),
                         DropdownMenuItem(value: 'SqFt', child: Text('SqFt', style: TextStyle(fontSize: 12))),
                         DropdownMenuItem(value: 'Feet', child: Text('Feet', style: TextStyle(fontSize: 12))),
-                        DropdownMenuItem(value: 'Meters', child: Text('Meter', style: TextStyle(fontSize: 12))),
                         DropdownMenuItem(value: 'Inches', child: Text('Inches', style: TextStyle(fontSize: 12))),
                       ],
                       onChanged: (val) {
@@ -1016,6 +1018,79 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
     }
   }
 
+  void _openFullMeasurementEditor(int roomIndex) {
+    if (roomIndex < 0 || roomIndex >= rooms.length) return;
+    final r = rooms[roomIndex];
+    final roomQty = r.roomCount > 0 ? r.roomCount.toDouble() : 1.0;
+    final roomNum = r.roomNumberController.text.trim().isNotEmpty
+        ? r.roomNumberController.text.trim()
+        : (r.roomNumber.isNotEmpty ? r.roomNumber : '${roomIndex + 1}');
+
+    final qItem = QuotationItem(
+      roomName: r.roomName,
+      ceilingType: r.ceilingType,
+      roomNumber: roomNum,
+      floor: r.floor,
+      unit: r.unit.isNotEmpty ? r.unit : 'Meter',
+      width: r.effectiveWidth,
+      length: r.effectiveLength,
+      height: 0.0,
+      quantity: roomQty,
+      area: r.singleRoomNativeArea * roomQty,
+      rate: r.customRate ?? double.tryParse(_rateController.text) ?? 105.0,
+      amount: r.calculatedSqFt * (r.customRate ?? double.tryParse(_rateController.text) ?? 105.0),
+      brandName: r.customBoard ?? '',
+      designName: r.hasPlainCeiling ? 'Plain Ceiling' : (r.hasCove ? 'Cove Light' : 'Center Design'),
+      isCeilingDesign: r.hasPlainCeiling,
+      hasCentralDesign: r.hasCenterDesign,
+      centralArea: r.centerSqFt,
+      centralLength: r.effectiveCenterLength,
+      centralWidth: r.effectiveCenterWidth,
+      centralQuantity: r.effectiveCenterQty.toDouble(),
+      centralUnit: r.unit.isNotEmpty ? r.unit : 'Meter',
+      hasCove: r.hasCove,
+      coveRft: r.coveSqFt,
+      coveLength: r.effectiveCoveLength,
+      coveWidth: r.effectiveCoveWidth,
+      coveQuantity: r.effectiveCoveSides.toDouble(),
+      coveUnit: r.unit.isNotEmpty ? r.unit : 'Meter',
+      colorPattern: r.colorPattern,
+    );
+
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
+    final ctrl = CalculatorController();
+
+    ctrl.currentItems.clear();
+    ctrl.currentItems.add(qItem);
+    ctrl.loadItemIntoControllers(qItem);
+
+    ctrl.unit = r.unit.isNotEmpty ? r.unit : 'Meter';
+    ctrl.coveUnit = ctrl.unit;
+    ctrl.centralUnit = ctrl.unit;
+    ctrl.customCenterUnit = ctrl.unit;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (cx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(cx).viewInsets.bottom),
+        child: QuickAddBottomSheet(
+          ctrl: ctrl,
+          lang: lang,
+          existingItem: qItem,
+          existingIndex: 0,
+        ),
+      ),
+    ).then((_) {
+      if (ctrl.currentItems.isNotEmpty) {
+        setState(() {
+          rooms[roomIndex] = _roomFromQuotationItem(ctrl.currentItems.first);
+        });
+      }
+    });
+  }
+
   void _showPdfSelectionDialog({int? targetRoomIndex}) {
     final availableRooms = (targetRoomIndex != null && targetRoomIndex >= 0 && targetRoomIndex < rooms.length)
         ? [rooms[targetRoomIndex]]
@@ -1160,7 +1235,7 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
 
     room.width = effW;
     room.length = effL;
-    room.unit = item.unit.isNotEmpty ? item.unit : 'Feet';
+    room.unit = item.unit.isNotEmpty ? item.unit : 'Meter';
     room.ceilingType = item.designName.isNotEmpty ? (item.designName == 'Plain' ? 'Plain Ceiling' : item.designName) : 'Plain Ceiling';
     room.floor = item.floor.isNotEmpty ? item.floor : 'Ground Floor';
     room.roomNumber = item.roomNumber.isNotEmpty ? item.roomNumber : '${rooms.length + 1}';
@@ -1212,7 +1287,7 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
 
     room.width = effW;
     room.length = effL;
-    room.unit = (item['unit'] ?? 'Feet').toString();
+    room.unit = (item['unit'] ?? 'Meter').toString();
     room.ceilingType = (item['ceilingType'] ?? item['designName'] ?? 'Plain Ceiling').toString();
     room.floor = (item['floor'] ?? 'Ground Floor').toString();
     room.roomNumber = (item['roomNumber'] ?? item['room_number'] ?? '${rooms.length + 1}').toString();
@@ -2485,6 +2560,7 @@ class _SiteMeasurementScreenState extends State<SiteMeasurementScreen> {
                       availableUnits: availableUnits,
                       onChanged: () => setState(() {}),
                       onPdfDialogRequested: (i) => _showPdfSelectionDialog(targetRoomIndex: i),
+                      onEditRequested: (i) => _openFullMeasurementEditor(i),
                       onRemoveRequested: (i) => _removeRoom(i),
                       onApplyFloorToAll: () {
                         setState(() {

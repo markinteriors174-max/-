@@ -32,7 +32,7 @@ class _SavedQuotationsScreenState extends State<SavedQuotationsScreen> {
       query: _searchController.text,
     );
     setState(() {
-      _quotations = data;
+      _quotations = data.where((q) => !q.isFinished && !q.isDeleted).toList();
       _isLoading = false;
     });
   }
@@ -395,6 +395,13 @@ class _SavedQuotationsScreenState extends State<SavedQuotationsScreen> {
                   onTap: () => _pinLocation(quotation),
                   isAccent: !hasPin,
                 ),
+                const SizedBox(width: 8),
+                _buildActionLabel(
+                  icon: Icons.check_circle_outline, 
+                  label: 'FINISH', 
+                  onTap: () => _markSiteFinished(quotation),
+                  isAccent: false,
+                ),
                 const Spacer(),
                 _buildSmallActionIcon(Icons.edit, () {
                   _playClickSound();
@@ -408,6 +415,52 @@ class _SavedQuotationsScreenState extends State<SavedQuotationsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _markSiteFinished(Quotation quotation) async {
+    _playClickSound();
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mark Site as Finished?', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Text('Mark ${quotation.clientName} (${quotation.unitNumber}) as Finished & Paid?\nIt will move to Finished Sites.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCEL'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF166534), foregroundColor: Colors.white),
+            icon: const Icon(Icons.check_circle, size: 18),
+            label: const Text('FINISH SITE'),
+            onPressed: () => Navigator.pop(ctx, true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      final updated = quotation.copyWith(
+        isFinished: true,
+        finishedAt: DateTime.now(),
+        projectStatus: 'Completed',
+      );
+      await DatabaseService.instance.updateQuotation(updated);
+      try {
+        await CustomerSyncService.instance.saveQuotationToCloud(updated);
+      } catch (e) {
+        debugPrint('Error syncing finished site to cloud: $e');
+      }
+      _loadQuotations();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('✓ ${quotation.clientName} marked as Finished & moved to Finished Sites.'),
+            backgroundColor: const Color(0xFF166534),
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildActionLabel({required IconData icon, required String label, required VoidCallback onTap, bool isAccent = false}) {

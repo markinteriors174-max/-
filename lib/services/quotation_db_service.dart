@@ -9,6 +9,7 @@ import 'customer_sync_service.dart';
 import 'client_service.dart';
 import 'frozen_quotation_snapshot_service.dart';
 import 'site_folder_stream_service.dart';
+import 'sqlite_row_sanitizer.dart';
 import 'web_quotation_cache_helper.dart';
 import '../models/quotation.dart';
 import '../models/rental_model.dart';
@@ -22,8 +23,8 @@ class QuotationDbService {
   Future<int> saveFullQuotation(Quotation q, {bool syncCloud = true}) async {
     FrozenQuotationSnapshotService.saveSnapshot(q, syncCloud: syncCloud);
     unawaited(SiteFolderPhotoSyncHelper.syncLinkedPhotosFromQuotation(q));
+    await WebQuotationCacheHelper.upsert(q);
     if (kIsWeb) {
-      await WebQuotationCacheHelper.upsert(q);
       if (syncCloud) {
         try {
           await CustomerSyncService.instance
@@ -53,7 +54,7 @@ class QuotationDbService {
       int id;
       if (existing.isNotEmpty) {
         id = existing.first['id'] as int;
-        await txn.update('quotations', q.toMap(), where: 'id = ?', whereArgs: [id]);
+        await txn.update('quotations', SqliteRowSanitizer.sanitize(q.toMap(), forUpdate: true), where: 'id = ?', whereArgs: [id]);
 
         final existingItemCount = Sqflite.firstIntValue(await txn.rawQuery(
           'SELECT COUNT(*) FROM quotation_items WHERE quotationId = ?', [id]
@@ -62,7 +63,7 @@ class QuotationDbService {
         if (q.items.isNotEmpty || existingItemCount == 0) {
           await txn.delete('quotation_items', where: 'quotationId = ?', whereArgs: [id]);
           for (var item in q.items) {
-            await txn.insert('quotation_items', item.toMap(id));
+            await txn.insert('quotation_items', SqliteRowSanitizer.sanitize(item.toMap(id)));
           }
         }
         if (q.materials.isNotEmpty) {
@@ -88,9 +89,9 @@ class QuotationDbService {
           }
         }
       } else {
-        id = await txn.insert('quotations', q.toMap());
+        id = await txn.insert('quotations', SqliteRowSanitizer.sanitize(q.toMap()));
         for (var item in q.items) {
-          await txn.insert('quotation_items', item.toMap(id));
+          await txn.insert('quotation_items', SqliteRowSanitizer.sanitize(item.toMap(id)));
         }
         for (var mat in q.materials) {
           await txn.insert('quotation_materials', mat.toMap(id));
@@ -181,8 +182,8 @@ class QuotationDbService {
 
   Future<int> updateQuotation(Quotation q) async {
     unawaited(SiteFolderPhotoSyncHelper.syncLinkedPhotosFromQuotation(q));
+    await WebQuotationCacheHelper.upsert(q);
     if (kIsWeb) {
-      await WebQuotationCacheHelper.upsert(q);
       try {
         await CustomerSyncService.instance
             .saveQuotationToCloud(q)
@@ -196,7 +197,7 @@ class QuotationDbService {
 
     final db = await _db;
     return await db.transaction((txn) async {
-      await txn.update('quotations', q.toMap(), where: 'id = ?', whereArgs: [q.id]);
+      await txn.update('quotations', SqliteRowSanitizer.sanitize(q.toMap(), forUpdate: true), where: 'id = ?', whereArgs: [q.id]);
       
       final existingItemCount = Sqflite.firstIntValue(await txn.rawQuery(
         'SELECT COUNT(*) FROM quotation_items WHERE quotationId = ?', [q.id]
@@ -205,7 +206,7 @@ class QuotationDbService {
       if (q.items.isNotEmpty || existingItemCount == 0) {
         await txn.delete('quotation_items', where: 'quotationId = ?', whereArgs: [q.id]);
         for (var item in q.items) {
-          await txn.insert('quotation_items', item.toMap(q.id!));
+          await txn.insert('quotation_items', SqliteRowSanitizer.sanitize(item.toMap(q.id!)));
         }
       }
       if (q.materials.isNotEmpty) {
@@ -303,6 +304,16 @@ class QuotationDbService {
     if (bestMatch != null) {
       return bestMatch;
     }
+
+    // 2b. Check SharedPreferences local cache (covers cross-version & non-SQLite saves)
+    try {
+      final cachedAll = await WebQuotationCacheHelper.loadAll();
+      final cachedHits = cachedAll.where((q) => matches(q) && q.items.isNotEmpty).toList()
+        ..sort((a, b) => b.items.length.compareTo(a.items.length));
+      if (cachedHits.isNotEmpty) {
+        return cachedHits.first;
+      }
+    } catch (_) {}
 
     // 3. Direct SQLite query on quotation_items table
     if (!kIsWeb) {

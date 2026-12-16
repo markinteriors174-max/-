@@ -6,6 +6,7 @@ import '../../../models/client_model.dart';
 import '../../../models/user_model.dart';
 import '../../../services/client_push_sender.dart';
 import '../../../services/client_service.dart';
+import '../../../services/firebase_boot_helper.dart';
 import '../../../services/offline_firestore_guard.dart';
 import '../../../services/safe_preferences.dart';
 import '../../../services/site_folder_merge_helper.dart';
@@ -85,6 +86,7 @@ class ClientProfilePortalService {
     SiteFolderMergeHelper.mergeClient(map, client, docId, preferFinancial: false); map[docId] = client;
     await SiteFolderMergeHelper.saveCachedClients(map.values.toList());
     if (Firebase.apps.isNotEmpty && OfflineFirestoreGuard.shouldAttemptCloud()) {
+      await FirebaseBootHelper.ensureAuthSession();
       final cloudMap = {...client.toMap(), 'uid': effectiveUid, 'name': cleanName, 'phone': cleanPhone, 'location': cleanLoc, 'clientName': cleanName, 'phoneNumber': cleanPhone, 'siteLocation': cleanLoc, 'photoUrl': photo, 'source': 'web_portal', 'updatedAtIso': nowIso, 'updatedAt': FieldValue.serverTimestamp()};
       for (final col in _cols) { try { await FirebaseFirestore.instance.collection(col).doc(docId).set(cloudMap, SetOptions(merge: true)).timeout(const Duration(seconds: 5)); } catch (_) {} }
       await ClientPushSender.sendNewProfileAlert(clientName: cleanName, phone: cleanPhone, unitNumber: unit, siteLocation: cleanLoc);
@@ -101,6 +103,7 @@ class ClientProfilePortalService {
     await SiteFolderMergeHelper.saveCachedClients((await SiteFolderMergeHelper.loadCachedClients()).where((c) => c.id != profile.id && c.unitNumber != profile.unitNumber).toList());
     SiteFolderStreamService.instance.invalidateDeletedUnit(profile.unitNumber);
     if (Firebase.apps.isNotEmpty && OfflineFirestoreGuard.shouldAttemptCloud()) {
+      await FirebaseBootHelper.ensureAuthSession();
       for (final col in _cols) { try { await FirebaseFirestore.instance.collection(col).doc(profile.id).set({'isDeleted': true, 'deletedAt': DateTime.now().toIso8601String(), 'photoUrl': ''}, SetOptions(merge: true)).timeout(const Duration(seconds: 5)); } catch (_) {} }
     }
     await clearSubmitted(scopeUid: profile.uid);

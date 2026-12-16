@@ -11,6 +11,7 @@ import '../../../services/customer_sync_service.dart';
 import '../../../services/client_service.dart';
 import '../../../models/client_model.dart';
 import '../../../utils/calculator_utils.dart';
+import '../../clients/helpers/site_quotation_hydrator.dart';
 import '../calculator_controller.dart';
 import 'quotation_version_helper.dart';
 import 'quotation_comparison_helper.dart';
@@ -45,6 +46,13 @@ class CalculatorDatabaseHelper {
           final newId = await DatabaseService.instance.saveFullQuotation(cloudQ, syncCloud: false);
           quotation = cloudQ.copyWith(id: newId);
         }
+      }
+
+      if ((quotation == null || quotation.items.isEmpty) && client != null) {
+        quotation = await SiteQuotationHydrator.hydrateForClient(
+          client,
+          initialQuotation: quotation ?? fallbackQuotation,
+        );
       }
 
       // If items are still empty, explicitly query DatabaseService for saved room items
@@ -524,11 +532,15 @@ class CalculatorDatabaseHelper {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('ui_unitNumber', normalizedUnit);
 
-      if (ctrl.activeProjectId != null) {
-        await DatabaseService.instance.updateQuotation(quota);
-      } else { 
-        ctrl.activeProjectId = await DatabaseService.instance.saveFullQuotation(quota); 
-        ctrl.notifyUI();
+      try {
+        if (ctrl.activeProjectId != null) {
+          await DatabaseService.instance.updateQuotation(quota);
+        } else {
+          ctrl.activeProjectId = await DatabaseService.instance.saveFullQuotation(quota);
+          ctrl.notifyUI();
+        }
+      } catch (e) {
+        debugPrint('Local SQLite save notice (continuing cloud sync): $e');
       }
 
       // PRODUCTION-GRADE MIRRORING: Sync local data to Firebase in the background

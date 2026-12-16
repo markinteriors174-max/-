@@ -146,7 +146,8 @@ class CalculatorScreenState extends State<CalculatorScreen> with SingleTickerPro
   }
 
   void _handleProjectEditRequest() {
-    if (widget.isSheet && widget.quotation != null && _ctrl.currentItems.isNotEmpty) {
+    if (widget.isSheet && widget.quotation != null) {
+      ProjectEditController.instance.clearRequest();
       return;
     }
 

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
@@ -49,6 +50,31 @@ class FirebaseBootHelper {
           if (kDebugMode) debugPrint('PCM App: Firestore enableNetwork notice: $e');
         });
       } catch (_) {}
+    }
+
+    await ensureAuthSession();
+  }
+
+  static Future<void>? _authInFlight;
+
+  static Future<void> ensureAuthSession() async {
+    if (Firebase.apps.isEmpty) return;
+    try {
+      final auth = FirebaseAuth.instance;
+      if (auth.currentUser != null) return;
+      _authInFlight ??= auth
+          .signInAnonymously()
+          .timeout(const Duration(seconds: 6))
+          .then((_) {
+            if (kDebugMode) {
+              debugPrint('PCM App: Active Firebase Auth session established (Anonymous)');
+            }
+          })
+          .whenComplete(() => _authInFlight = null);
+      await _authInFlight;
+    } catch (e) {
+      _authInFlight = null;
+      if (kDebugMode) debugPrint('PCM App: Auth session notice: $e');
     }
   }
 }

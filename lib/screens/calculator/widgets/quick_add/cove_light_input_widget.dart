@@ -45,6 +45,11 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
     final initialW = double.tryParse(widget.ctrl.coveLength2Controller.text.replaceAll(',', '.')) ?? 0.0;
     _userEnteredWidth = initialW > 0 ? initialW : 0.0;
 
+    if (widget.ctrl.coveLengthController.text.trim().isEmpty &&
+        widget.ctrl.coveLength2Controller.text.trim().isEmpty &&
+        widget.ctrl.extraCoveRows.isEmpty) {
+      widget.ctrl.coveUnit = widget.ctrl.unit.isNotEmpty ? widget.ctrl.unit : 'Meter';
+    }
     if (widget.ctrl.coveRateController.text.trim().isEmpty) {
       final mainR = widget.ctrl.rateController.text.trim();
       widget.ctrl.coveRateController.text = mainR.isNotEmpty ? mainR : '105';
@@ -88,40 +93,17 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
   }
   double get _widthRowSqft => CoveCalculationHelper.getWidthRowSqft(widget.ctrl);
   double _extraRowSqft(CoveLightRow row) => CoveCalculationHelper.getExtraRowSqft(row, widget.ctrl);
+  double get _lengthRowNative => CoveCalculationHelper.getLengthRowNative(widget.ctrl);
+  double get _widthRowNative => CoveCalculationHelper.getWidthRowNative(widget.ctrl);
+  double _extraRowNative(CoveLightRow row) => CoveCalculationHelper.getExtraRowNative(row, widget.ctrl);
   double get _extraRowsTotalSqft => CoveCalculationHelper.getExtraRowsTotalSqft(widget.ctrl);
   double get _curveSqft => _curveQty * _singleCurveSqft;
-  double get _totalCoveSqft => _lengthRowSqft + _widthRowSqft + _extraRowsTotalSqft + _curveSqft;
   double get _customRate => CoveCalculationHelper.getCustomRate(widget.ctrl);
-  double get _grandTotal => _totalCoveSqft * _customRate;
+  double get _grandTotal => CoveCalculationHelper.getCoveAmount(widget.ctrl);
+  double get _totalAreaInRoomUnit => CoveCalculationHelper.getTotalAreaInRoomUnit(widget.ctrl);
 
-  String get _areaUnitLabel {
-    final u = widget.ctrl.unit.trim().toLowerCase();
-    if (u.contains('meter') || u == 'sqm' || u == 'm') {
-      return 'm²';
-    }
-    return 'SQFT';
-  }
-
-  double get _normalizedTotalCoveArea {
-    final u = widget.ctrl.unit.trim().toLowerCase();
-    final raw = _totalCoveSqft;
-    if (u.contains('meter') || u == 'sqm' || u == 'm') {
-      if (raw > 50.0) {
-        return raw / 10.7639104;
-      }
-    }
-    return raw;
-  }
-
-  double _toDisplayArea(double raw) {
-    final u = widget.ctrl.unit.trim().toLowerCase();
-    if (u.contains('meter') || u == 'sqm' || u == 'm') {
-      if (raw > 50.0) {
-        return raw / 10.7639104;
-      }
-    }
-    return raw;
-  }
+  String get _areaUnitLabel =>
+      CoveCalculationHelper.isMeterUnit(widget.ctrl.unit) ? 'm²' : 'SQFT';
 
   void _syncDeduction() {
     final wText = widget.ctrl.coveLength2Controller.text.trim();
@@ -132,7 +114,8 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
   }
 
   void _syncValuesToController() {
-    widget.ctrl.coveRftController.text = _normalizedTotalCoveArea.toStringAsFixed(2);
+    widget.ctrl.coveCurveSqft = _curveSqft;
+    widget.ctrl.coveRftController.text = _totalAreaInRoomUnit.toStringAsFixed(2);
     widget.ctrl.updateLivePreview();
     widget.ctrl.triggerAutoSave();
   }
@@ -467,7 +450,9 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                 ),
                 box4: _buildDisplayBox(
                   label: _areaUnitLabel,
-                  value: _toDisplayArea(_lengthRowSqft) > 0 ? _toDisplayArea(_lengthRowSqft).toStringAsFixed(2) : '0.00',
+                  value: CoveCalculationHelper.getDisplayArea(_lengthRowNative, _lengthRowSqft, widget.ctrl) > 0
+                      ? CoveCalculationHelper.getDisplayArea(_lengthRowNative, _lengthRowSqft, widget.ctrl).toStringAsFixed(2)
+                      : '0.00',
                   borderColor: amberTheme,
                 ),
                 onDelete: () {
@@ -520,7 +505,9 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                     ),
                     box4: _buildDisplayBox(
                       label: _areaUnitLabel,
-                      value: _toDisplayArea(_widthRowSqft) > 0 ? _toDisplayArea(_widthRowSqft).toStringAsFixed(2) : '0.00',
+                      value: CoveCalculationHelper.getDisplayArea(_widthRowNative, _widthRowSqft, widget.ctrl) > 0
+                          ? CoveCalculationHelper.getDisplayArea(_widthRowNative, _widthRowSqft, widget.ctrl).toStringAsFixed(2)
+                          : '0.00',
                       borderColor: amberTheme,
                     ),
                     onDelete: () {
@@ -583,8 +570,17 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                   ),
                   box4: _buildDisplayBox(
                     label: _areaUnitLabel,
-                    value: _toDisplayArea(_extraRowSqft(widget.ctrl.extraCoveRows[i])) > 0
-                        ? _toDisplayArea(_extraRowSqft(widget.ctrl.extraCoveRows[i])).toStringAsFixed(2)
+                    value: CoveCalculationHelper.getDisplayArea(
+                              _extraRowNative(widget.ctrl.extraCoveRows[i]),
+                              _extraRowSqft(widget.ctrl.extraCoveRows[i]),
+                              widget.ctrl,
+                            ) >
+                            0
+                        ? CoveCalculationHelper.getDisplayArea(
+                            _extraRowNative(widget.ctrl.extraCoveRows[i]),
+                            _extraRowSqft(widget.ctrl.extraCoveRows[i]),
+                            widget.ctrl,
+                          ).toStringAsFixed(2)
                         : '0.00',
                     borderColor: amberTheme,
                   ),
@@ -701,7 +697,7 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                     flex: 8,
                     child: _buildDisplayBox(
                       label: _areaUnitLabel == 'm²' ? 'm² (AUTO)' : 'SQFT (AUTO)',
-                      value: _normalizedTotalCoveArea.toStringAsFixed(2),
+                      value: _totalAreaInRoomUnit.toStringAsFixed(2),
                       borderColor: amberTheme,
                     ),
                   ),
@@ -713,7 +709,11 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                       controller: widget.ctrl.coveRateController,
                       label: 'RATE (₹)',
                       borderColor: amberTheme,
-                      onChanged: (_) => setState(() {}),
+                      onChanged: (_) {
+                        widget.ctrl.isCoveRateCustomized = true;
+                        widget.ctrl.updateLivePreview();
+                        setState(() {});
+                      },
                     ),
                   ),
                 ],
@@ -765,20 +765,25 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
                       children: [
                         const Icon(Icons.lightbulb_outline, size: 16, color: Color(0xFFB45309)),
                         const SizedBox(width: 6),
-                        Text(
-                          'COVE DESIGN TOTAL: ₹${CalculatorUtils.formatIndianCurrency(_grandTotal)}',
-                          style: const TextStyle(
-                            color: Color(0xFFB45309),
-                            fontWeight: FontWeight.w900,
-                            fontSize: 15.5,
-                            letterSpacing: 0.3,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'COVE DESIGN TOTAL: ₹${CalculatorUtils.formatIndianCurrency(_grandTotal)}',
+                              style: const TextStyle(
+                                color: Color(0xFFB45309),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 15.5,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'COVE AREA: ${CalculatorUtils.formatNumber(_normalizedTotalCoveArea)} $_areaUnitLabel  •  (ഈ കോവ് ഡിസൈൻ മാത്രമുള്ള തുക)',
+                      'COVE AREA: ${CalculatorUtils.formatNumber(_totalAreaInRoomUnit)} $_areaUnitLabel  •  (ഈ കോവ് ഡിസൈൻ മാത്രമുള്ള തുക)',
                       style: const TextStyle(
                         color: Color(0xFF92400E),
                         fontWeight: FontWeight.bold,

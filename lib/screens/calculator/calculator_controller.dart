@@ -137,8 +137,26 @@ class CalculatorController extends ChangeNotifier {
   String unit = 'Meter';
   String centralUnit = 'Meter';
   String coveUnit = 'Meter';
-  bool get isMetric => unit == 'Meters' || unit == 'SqM' || unit == 'RMT' || unit == 'cm' || unit == 'mm' || unit == 'CM';
+  String curtainBoxUnit = 'Meter';
+  bool hasCurtainBox = false;
+  bool isCurtainBoxOn = false;
+  bool curtainBoxHasCoveLip = false;
+  int curtainBoxSideEndsCount = 2; // 2 (Both), 1 (1 Side), 0 (None)
+  final curtainBoxRateController = TextEditingController(text: '105.0');
+  final curtainBoxLengthController = TextEditingController();
+  final curtainBoxTopController = TextEditingController();
+  final curtainBoxWidthController = TextEditingController();
+  final curtainBoxQuantityController = TextEditingController(text: '1');
+  final curtainBoxAreaController = TextEditingController();
+  final curtainBoxLipWidthController = TextEditingController();
+  final List<CurtainBoxRow> extraCurtainBoxRows = [];
+
+  bool get isMetric => unit == 'Meter' || unit == 'Meters' || unit == 'SqM' || unit == 'RMT' || unit == 'm' || unit == 'cm' || unit == 'mm' || unit == 'CM';
   bool get isAreaUnit => unit == 'SqFt' || unit == 'SqM' || unit == 'Meters' || unit == 'Meter' || unit == 'Inches' || unit == 'mm' || unit == 'Feet' || unit == 'CM' || unit == 'cm';
+  bool get isCoveEnabled => hasCove || isCoveCeilingOn;
+  bool get isCenterEnabled => hasCentralDesign || isCenterCeilingOn;
+  bool get isCurtainBoxEnabled => hasCurtainBox || isCurtainBoxOn;
+  bool get isPlainEnabled => isPlainCeilingOn || (isCeilingDesign && !isCoveEnabled && !isCenterEnabled && !isCurtainBoxEnabled);
   String? selectedRoom;
   String? selectedCeilingType;
   String? selectedBrand = 'Gyproc';
@@ -198,6 +216,7 @@ class CalculatorController extends ChangeNotifier {
 
   // Track if cove rate has been manually customized by user
   bool isCoveRateCustomized = false;
+  double coveCurveSqft = 0.0;
 
   void syncDesignRatesWithMainRate(String newRate, {bool force = false}) {
     final trimmedRate = newRate.trim();
@@ -514,6 +533,13 @@ class CalculatorController extends ChangeNotifier {
     coveLength2Controller.dispose();
     coveWidth2Controller.dispose();
     coveQuantity2Controller.dispose();
+    curtainBoxRateController.dispose();
+    curtainBoxLengthController.dispose();
+    curtainBoxTopController.dispose();
+    curtainBoxWidthController.dispose();
+    curtainBoxQuantityController.dispose();
+    curtainBoxAreaController.dispose();
+    curtainBoxLipWidthController.dispose();
     for (var r in extraCentralRows) {
       r.lengthController.dispose();
       r.widthController.dispose();
@@ -530,6 +556,9 @@ class CalculatorController extends ChangeNotifier {
       r.lengthController.dispose();
       r.widthController.dispose();
       r.quantityController.dispose();
+    }
+    for (var r in extraCurtainBoxRows) {
+      r.dispose();
     }
     headerNameController.dispose();
     headerPhoneController.dispose();
@@ -708,32 +737,6 @@ class CalculatorController extends ChangeNotifier {
     
     currentItems.clear();
     for (var item in quotation.items) {
-      if ((item.unit == 'Meters' || item.unit == 'SqM') && (item.hasCove || item.designName == 'Cove Light')) {
-        const factor = 10.764;
-        double rftVal = item.coveRft.isFinite ? item.coveRft : 0.0;
-        double l1 = item.coveLength > 0 ? item.coveLength : item.length;
-        double w1 = item.coveWidth > 0 ? item.coveWidth : item.width;
-        double q1 = item.coveQuantity > 0 ? item.coveQuantity : 1.0;
-        double l2 = item.coveLength2;
-        double w2 = item.coveWidth2 > 0 ? item.coveWidth2 : w1;
-        double q2 = item.coveQuantity2 > 0 ? item.coveQuantity2 : 0.0;
-        double nativeCalc = (l1 * w1 * q1) + (l2 * w2 * q2);
-        if (nativeCalc > 0 && (rftVal - (nativeCalc * factor)).abs() < (rftVal - nativeCalc).abs()) {
-          rftVal = rftVal / factor;
-        }
-        final q = item.quantity.isFinite && item.quantity > 0 ? item.quantity : 1.0;
-        final rate = item.coveRate > 0 ? item.coveRate : item.rate;
-        final trueTotalSqFt = rftVal * q * factor;
-        final trueAmount = trueTotalSqFt * rate;
-        if (trueAmount > 0 && item.amount > trueAmount * 2) {
-          currentItems.add(item.copyWith(
-            coveRft: rftVal,
-            area: rftVal * q,
-            amount: trueAmount,
-          ));
-          continue;
-        }
-      }
       currentItems.add(item);
     }
     
@@ -1001,12 +1004,12 @@ class CalculatorController extends ChangeNotifier {
     double totalSelectedUnit = (mainArea + cove1 + cove2) * item.quantity;
 
     double factor = 1.0;
-    if (item.unit == 'Meters' || item.unit == 'SqM') {
-      factor = 10.764;
-    } else if (item.unit == 'Inches') {
+    if (item.unit == 'Inches' || item.unit == 'Inch' || item.unit == 'in') {
       factor = 1.0 / 144.0;
     } else if (item.unit == 'mm') {
-      factor = 10.764 / 1000000.0;
+      factor = 1.0 / 1000000.0;
+    } else if (item.unit == 'cm' || item.unit == 'CM') {
+      factor = 1.0 / 10000.0;
     }
     double itemAmount = totalSelectedUnit * factor * item.rate;
 
@@ -1073,4 +1076,21 @@ class CoveLightRow {
   final TextEditingController lengthController = TextEditingController();
   final TextEditingController widthController = TextEditingController(); // Height
   final TextEditingController quantityController = TextEditingController(text: '1');
+}
+
+class CurtainBoxRow {
+  final TextEditingController lengthController = TextEditingController();
+  final TextEditingController topController = TextEditingController();
+  final TextEditingController dropController = TextEditingController();
+  final TextEditingController quantityController = TextEditingController(text: '1');
+  final TextEditingController areaController = TextEditingController();
+  int sideEndsCount = 2; // 2 (Both), 1 (1 Side), 0 (None)
+
+  void dispose() {
+    lengthController.dispose();
+    topController.dispose();
+    dropController.dispose();
+    quantityController.dispose();
+    areaController.dispose();
+  }
 }

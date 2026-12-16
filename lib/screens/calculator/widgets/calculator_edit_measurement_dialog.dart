@@ -37,7 +37,7 @@ class _CalculatorEditMeasurementDialogState extends State<CalculatorEditMeasurem
     _widCtrl = TextEditingController(text: widget.item.width.toString());
     _qtyCtrl = TextEditingController(text: widget.item.quantity.toString());
     _rateCtrl = TextEditingController(text: widget.item.rate.toString());
-    _selectedUnit = widget.item.unit.isNotEmpty ? widget.item.unit : 'Feet';
+    _selectedUnit = widget.item.unit.isNotEmpty ? widget.item.unit : 'Meter';
   }
 
   @override
@@ -76,9 +76,9 @@ class _CalculatorEditMeasurementDialogState extends State<CalculatorEditMeasurem
             TextField(controller: _rateCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rate per SQFT (₹)'), onChanged: (_) => setState(() {})),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              initialValue: CalculatorUnitHelper.availableUnits.contains(_selectedUnit) ? _selectedUnit : 'Feet',
+              initialValue: CalculatorUnitHelper.availableUnits.contains(_selectedUnit) ? _selectedUnit : 'Meter',
               items: CalculatorUnitHelper.availableUnits.map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
-              onChanged: (v) => setState(() => _selectedUnit = v ?? 'Feet'),
+              onChanged: (v) => setState(() => _selectedUnit = v ?? 'Meter'),
               decoration: const InputDecoration(labelText: 'Unit'),
             ),
           ],

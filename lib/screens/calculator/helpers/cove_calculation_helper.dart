@@ -1,127 +1,86 @@
 import '../calculator_controller.dart';
+import '../../../utils/pcm_math_engine.dart';
+import 'cove_curve_helper.dart';
 
 class CoveCalculationHelper {
-  static double parseNum(String? val) {
-    if (val == null) return 0.0;
-    return double.tryParse(val.trim().replaceAll(',', '.')) ?? 0.0;
+  static const double _sqftPerSqm = 10.7639104;
+
+  static double parseNum(String? val) => CoveCurveHelper.parseNum(val);
+
+  static String effectiveUnit(CalculatorController ctrl) =>
+      ctrl.coveUnit.isNotEmpty ? ctrl.coveUnit : ctrl.unit;
+
+  static bool isMeterUnit(String unit) {
+    final u = unit.trim().toLowerCase();
+    return u == 'meters' || u == 'meter' || u == 'sqm' || u == 'm';
   }
 
-  static double getConversionFactor(CalculatorController ctrl) {
-    final u = ctrl.coveUnit.isNotEmpty ? ctrl.coveUnit : ctrl.unit;
-    switch (u.toLowerCase()) {
-      case 'cm':
-        return 1.0 / (30.48 * 30.48);
-      case 'meters':
-      case 'meter':
-      case 'sqm':
-      case 'm':
-        return 10.7639104;
-      case 'inches':
-      case 'inch':
-      case 'in':
-        return 1.0 / 144.0;
-      case 'mm':
-        return 10.7639104 / 1000000.0;
-      case 'feet':
-      case 'sqft':
-      case 'ft':
-      default:
-        return 1.0;
-    }
-  }
+  static double getConversionFactor(CalculatorController ctrl) =>
+      PcmMathEngine.getUnitConversionFactor(effectiveUnit(ctrl));
 
-  static double toFeet(double val, String unit) {
-    switch (unit.toLowerCase()) {
-      case 'cm':
-        return val / 30.48;
-      case 'meters':
-      case 'meter':
-      case 'm':
-        return val * 3.28084;
-      case 'inches':
-      case 'inch':
-      case 'in':
-        return val / 12.0;
-      case 'feet':
-      case 'ft':
-      default:
-        return val;
-    }
-  }
+  static double toFeet(double val, String unit) => CoveCurveHelper.toFeet(val, unit);
 
-  static double getLengthRowSqft(CalculatorController ctrl) {
-    final l = parseNum(ctrl.coveLengthController.text);
-    double b = parseNum(ctrl.coveWidthController.text);
+  static bool hasRowInputs(CalculatorController ctrl) =>
+      parseNum(ctrl.coveLengthController.text) > 0 ||
+      parseNum(ctrl.coveLength2Controller.text) > 0 ||
+      ctrl.extraCoveRows.any((r) => parseNum(r.lengthController.text) > 0) ||
+      ctrl.coveCurveSqft > 0;
 
-    // Guard against small border shrinking multiplier (e.g. 0.30 interpreted as 0.3 ft instead of 0.3m / ~1 ft)
-    if (b > 0 && b < 1.0 && (ctrl.coveUnit.isEmpty || ctrl.coveUnit.toLowerCase() == 'feet' || ctrl.coveUnit.toLowerCase() == 'ft')) {
-      b = b * 3.28084;
-    }
+  static double _rowNative(double l, String borderText, String qtyText, String coveUnit) {
+    double b = parseNum(borderText);
     if (b <= 0) b = 1.0;
-
-    final q = parseNum(ctrl.coveQuantityController.text);
-    return (l * b * (q == 0 ? 1.0 : q)) * getConversionFactor(ctrl);
+    final q = parseNum(qtyText);
+    return l * b * (q == 0 ? 1.0 : q);
   }
 
-  static double getWidthRowSqft(CalculatorController ctrl) {
-    final l = parseNum(ctrl.coveLength2Controller.text);
-    final border1 = parseNum(ctrl.coveWidthController.text);
-    final border2 = parseNum(ctrl.coveWidth2Controller.text);
-    double b = border2 > 0 ? border2 : border1;
+  static double getLengthRowNative(CalculatorController ctrl) => _rowNative(
+      parseNum(ctrl.coveLengthController.text), ctrl.coveWidthController.text, ctrl.coveQuantityController.text, effectiveUnit(ctrl));
 
-    if (b > 0 && b < 1.0 && (ctrl.coveUnit.isEmpty || ctrl.coveUnit.toLowerCase() == 'feet' || ctrl.coveUnit.toLowerCase() == 'ft')) {
-      b = b * 3.28084;
-    }
-    if (b <= 0) b = 1.0;
-
-    final q = parseNum(ctrl.coveQuantity2Controller.text);
-    return (l * b * (q == 0 ? 1.0 : q)) * getConversionFactor(ctrl);
+  static double getWidthRowNative(CalculatorController ctrl) {
+    final bText = ctrl.coveWidth2Controller.text.trim().isNotEmpty ? ctrl.coveWidth2Controller.text : ctrl.coveWidthController.text;
+    return _rowNative(parseNum(ctrl.coveLength2Controller.text), bText, ctrl.coveQuantity2Controller.text, effectiveUnit(ctrl));
   }
 
-  static double getExtraRowSqft(CoveLightRow row, CalculatorController ctrl) {
-    final l = parseNum(row.lengthController.text);
-    double b = parseNum(row.widthController.text);
+  static double getExtraRowNative(CoveLightRow row, CalculatorController ctrl) =>
+      _rowNative(parseNum(row.lengthController.text), row.widthController.text, row.quantityController.text, effectiveUnit(ctrl));
 
-    if (b > 0 && b < 1.0 && (ctrl.coveUnit.isEmpty || ctrl.coveUnit.toLowerCase() == 'feet' || ctrl.coveUnit.toLowerCase() == 'ft')) {
-      b = b * 3.28084;
-    }
-    if (b <= 0) b = 1.0;
+  static double getExtraRowsTotalNative(CalculatorController ctrl) =>
+      ctrl.extraCoveRows.fold(0.0, (sum, r) => sum + getExtraRowNative(r, ctrl));
 
-    final q = parseNum(row.quantityController.text);
-    return (l * b * (q == 0 ? 1.0 : q)) * getConversionFactor(ctrl);
+  static double getLengthRowSqft(CalculatorController ctrl) => getLengthRowNative(ctrl) * getConversionFactor(ctrl);
+  static double getWidthRowSqft(CalculatorController ctrl) => getWidthRowNative(ctrl) * getConversionFactor(ctrl);
+  static double getExtraRowSqft(CoveLightRow row, CalculatorController ctrl) => getExtraRowNative(row, ctrl) * getConversionFactor(ctrl);
+  static double getExtraRowsTotalSqft(CalculatorController ctrl) => getExtraRowsTotalNative(ctrl) * getConversionFactor(ctrl);
+
+  static double getTotalCoveNative(CalculatorController ctrl) =>
+      getLengthRowNative(ctrl) + getWidthRowNative(ctrl) + getExtraRowsTotalNative(ctrl);
+
+  static double getTotalCoveSqft(CalculatorController ctrl) =>
+      (getTotalCoveNative(ctrl) * getConversionFactor(ctrl)) + ctrl.coveCurveSqft;
+
+  static double getDisplayArea(double nativeArea, double areaSqft, CalculatorController ctrl) {
+    if (!isMeterUnit(ctrl.unit)) return areaSqft;
+    return isMeterUnit(effectiveUnit(ctrl)) ? nativeArea : (areaSqft / _sqftPerSqm);
   }
 
-  static double getExtraRowsTotalSqft(CalculatorController ctrl) {
-    double sum = 0.0;
-    for (final r in ctrl.extraCoveRows) {
-      sum += getExtraRowSqft(r, ctrl);
-    }
-    return sum;
+  static double getTotalAreaInRoomUnit(CalculatorController ctrl) {
+    final native = getTotalCoveNative(ctrl);
+    final sqft = getTotalCoveSqft(ctrl);
+    if (!isMeterUnit(ctrl.unit)) return sqft;
+    if (isMeterUnit(effectiveUnit(ctrl))) return native + (ctrl.coveCurveSqft / _sqftPerSqm);
+    return sqft / _sqftPerSqm;
   }
 
-  static double getSingleCurveSqft(String rText, String rUnit, String hText, String hUnit, String archType) {
-    final r = parseNum(rText);
-    final h = parseNum(hText);
-    if (r <= 0 || h <= 0) return 4.36;
-
-    final rInFeet = toFeet(r, rUnit);
-    final hInFeet = toFeet(h, hUnit);
-
-    double angleFactor = 3.1415926535 / 2.0;
-    if (archType.contains('180')) {
-      angleFactor = 3.1415926535;
-    } else if (archType.contains('360')) {
-      angleFactor = 2.0 * 3.1415926535;
-    }
-
-    return (angleFactor * rInFeet) * hInFeet;
-  }
+  static double getSingleCurveSqft(String rText, String rUnit, String hText, String hUnit, String archType) =>
+      CoveCurveHelper.getSingleCurveSqft(rText, rUnit, hText, hUnit, archType);
 
   static double getCustomRate(CalculatorController ctrl) {
     final val = parseNum(ctrl.coveRateController.text);
     if (val > 0) return val;
     final mainR = parseNum(ctrl.rateController.text);
-    if (mainR > 0) return mainR;
-    return 105.0;
+    return mainR > 0 ? mainR : 105.0;
   }
+
+  static double getCoveAmount(CalculatorController ctrl) =>
+      PcmMathEngine.calculateAmount(areaSqFt: getTotalCoveSqft(ctrl), rate: getCustomRate(ctrl));
 }

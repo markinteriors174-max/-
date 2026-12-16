@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'firebase_boot_helper.dart';
 import 'offline_firestore_guard.dart';
 import 'shared_firestore_streams.dart';
 
@@ -101,6 +102,7 @@ class RateService {
   /// Update and save per-sq.ft rates to Firestore in real-time
   Future<bool> saveRates(Map<String, double> newRates) async {
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       final payload = <String, dynamic>{
         ...newRates,
         'lastUpdated': FieldValue.serverTimestamp(),

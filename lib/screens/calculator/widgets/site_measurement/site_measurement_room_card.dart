@@ -15,6 +15,7 @@ class SiteMeasurementRoomCard extends StatelessWidget {
   final VoidCallback onChanged;
   final ValueChanged<int> onPdfDialogRequested;
   final ValueChanged<int> onRemoveRequested;
+  final ValueChanged<int>? onEditRequested;
   final VoidCallback onApplyFloorToAll;
 
   const SiteMeasurementRoomCard({
@@ -28,6 +29,7 @@ class SiteMeasurementRoomCard extends StatelessWidget {
     required this.onChanged,
     required this.onPdfDialogRequested,
     required this.onRemoveRequested,
+    this.onEditRequested,
     required this.onApplyFloorToAll,
   });
 
@@ -163,6 +165,14 @@ class SiteMeasurementRoomCard extends StatelessWidget {
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       onPressed: () => onPdfDialogRequested(index),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.edit, color: Color(0xFF0284C7), size: 20),
+                      tooltip: 'ഈ റൂം തിരുത്തുക (Full Measurement Editor)',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      onPressed: () => onEditRequested?.call(index),
                     ),
                     const SizedBox(width: 8),
                     IconButton(
@@ -531,7 +541,7 @@ class SiteMeasurementRoomCard extends StatelessWidget {
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
-                              value: availableUnits.contains(room.unit) ? room.unit : 'Feet',
+                              value: availableUnits.contains(room.unit) ? room.unit : 'Meter',
                               isDense: true,
                               style: const TextStyle(
                                 fontSize: 11,

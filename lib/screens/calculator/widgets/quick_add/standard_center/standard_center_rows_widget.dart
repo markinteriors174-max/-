@@ -35,6 +35,9 @@ class _StandardCenterRowsWidgetState extends State<StandardCenterRowsWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final effUnit = (widget.ctrl.centralUnit.isNotEmpty ? widget.ctrl.centralUnit : widget.ctrl.unit).trim().toLowerCase();
+    final areaLabel = (effUnit.contains('meter') || effUnit == 'm' || effUnit == 'sqm') ? 'm²' : 'SQFT';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -48,7 +51,7 @@ class _StandardCenterRowsWidgetState extends State<StandardCenterRowsWidget> {
             const SizedBox(width: 6),
             Expanded(child: _field(widget.ctrl.centralQuantityController, 'QTY', cardColor: widget.themeColor, hintText: '1')),
             const SizedBox(width: 6),
-            Expanded(child: _field(widget.ctrl.centralAreaController, 'SQFT', readOnly: true, cardColor: widget.themeColor)),
+            Expanded(child: _field(widget.ctrl.centralAreaController, areaLabel, readOnly: true, cardColor: widget.themeColor)),
           ],
         ),
         for (int i = 0; i < widget.ctrl.extraCentralRows.length; i++) ...[
@@ -61,7 +64,7 @@ class _StandardCenterRowsWidgetState extends State<StandardCenterRowsWidget> {
               const SizedBox(width: 6),
               Expanded(child: _field(widget.ctrl.extraCentralRows[i].quantityController, 'QTY', cardColor: widget.themeColor, hintText: '1')),
               const SizedBox(width: 6),
-              Expanded(child: _field(widget.ctrl.extraCentralRows[i].areaController, 'SQFT', readOnly: true, cardColor: widget.themeColor)),
+              Expanded(child: _field(widget.ctrl.extraCentralRows[i].areaController, areaLabel, readOnly: true, cardColor: widget.themeColor)),
               const SizedBox(width: 4),
               IconButton(
                 icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),

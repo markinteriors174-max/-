@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../../../models/client_model.dart';
 import '../../../services/client_service.dart';
+import '../../../services/firebase_boot_helper.dart';
 import '../../../services/offline_firestore_guard.dart';
 import 'client_site_photo_entry.dart';
 
@@ -25,6 +26,7 @@ class ClientSitePhotosCloudHelper {
     final key = roomDocKey(client, (record['photoId'] ?? '').toString(), (record['roomName'] ?? '').toString(), entryId: (record['entryId'] ?? '').toString());
     final payload = {...record, 'updatedAt': FieldValue.serverTimestamp()};
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       await db.collection('site_room_photos').doc(key).set(payload, SetOptions(merge: true)).timeout(const Duration(seconds: 8));
       for (final cid in _clientDocIds(client)) {
         await db.collection('clients').doc(cid).collection('room_photos').doc(key).set(payload, SetOptions(merge: true)).timeout(const Duration(seconds: 8));
@@ -72,6 +74,7 @@ class ClientSitePhotosCloudHelper {
 
   static Future<void> deleteRoomPhoto(Client client, ClientSitePhotoEntry entry, List<Map<String, dynamic>> remainingRefs) async {
     if (Firebase.apps.isEmpty || !OfflineFirestoreGuard.isOnline) return;
+    await FirebaseBootHelper.ensureAuthSession();
     final db = FirebaseFirestore.instance;
     final legacyKey = '${cleanDocId(client.unitNumber)}_${entry.photoId}'.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
     final keys = <String>{roomDocKey(client, entry.photoId, entry.roomName, entryId: entry.entryId), legacyKey};

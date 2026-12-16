@@ -1,6 +1,7 @@
 // PCM Wayanad - Real-time Two-Way Firestore Sync Integration
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'firebase_boot_helper.dart';
 import 'shared_firestore_streams.dart';
 
 class RealtimeSyncService {
@@ -25,6 +26,7 @@ class RealtimeSyncService {
   // Function to push updates from App to Cloud (which will reflect on the Website instantly)
   Future<void> updateDataToCloud(String collectionName, String docId, Map<String, dynamic> updatedData) async {
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       await _firestore.collection(collectionName).doc(docId).set(
         updatedData,
         SetOptions(merge: true),

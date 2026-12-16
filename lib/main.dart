@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'providers/language_provider.dart';
 import 'providers/navigation_provider.dart';
+import 'screens/auth/email_login_screen.dart';
 import 'screens/clients/client_profile_portal_screen.dart';
 import 'screens/clients/web_client_portal_screen.dart';
 import 'screens/main_navigation.dart';
@@ -70,14 +71,15 @@ class PCMApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
       builder: (context, child) => Listener(onPointerDown: (_) => WebChimeAudio.unlock(), behavior: HitTestBehavior.translucent, child: child ?? const SizedBox.shrink()),
-      home: const RoleNavigationShell(),
+      home: kIsWeb ? const WebClientPortalScreen() : const RoleNavigationShell(),
       onGenerateRoute: (settings) {
         final name = (settings.name ?? '').toLowerCase();
+        if (name.contains('/worker')) return MaterialPageRoute(builder: (_) => const EmailLoginScreen());
         if (name.contains('/client')) return MaterialPageRoute(builder: (_) => const ClientProfilePortalScreen());
         if (name.contains('/portal') || name.contains('/project/')) return MaterialPageRoute(builder: (_) => const WebClientPortalScreen());
-        return MaterialPageRoute(builder: (_) => const RoleNavigationShell());
+        return MaterialPageRoute(builder: (_) => kIsWeb ? const WebClientPortalScreen() : const RoleNavigationShell());
       },
-      onUnknownRoute: (_) => MaterialPageRoute(builder: (_) => const RoleNavigationShell()),
+      onUnknownRoute: (_) => MaterialPageRoute(builder: (_) => kIsWeb ? const WebClientPortalScreen() : const RoleNavigationShell()),
     );
   }
 }

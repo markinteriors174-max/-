@@ -1,0 +1,285 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.email_verified == true && (
+          request.auth.token.email == 'markinteriors174@gmail.com' ||
+          request.auth.token.email == 'asmadhu299@gmail.com' ||
+          request.auth.token.email.matches('.*@pcm\\.com')
+        )) ||
+        request.auth.token.role == 'admin'
+      );
+    }
+
+    // Active Firebase Auth session (verified admin email OR anonymous session from app auth fallback)
+    function isAppSession() {
+      return isAdmin() || isAuthenticated();
+    }
+
+    // 1. Website Public Collections (#/client public read; Admin/App write)
+    match /website_offers/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /website_catalog/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /website_gallery/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /website_before_after/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /website_videos/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /website_reviews/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /design_catalog/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /catalog/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /public_gallery/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /gallery_photos/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /public_ads/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /advertisements/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /offer_banners/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /promo_banners/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /site_ads/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /app_config/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /company_settings/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+      match /{allSubcollections=**} {
+        allow read: if true;
+        allow write: if isAppSession();
+      }
+    }
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+      match /{allSubcollections=**} {
+        allow read: if true;
+        allow write: if isAppSession();
+      }
+    }
+    match /app_settings/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+      match /{allSubcollections=**} {
+        allow read: if true;
+        allow write: if isAppSession();
+      }
+    }
+    match /rate_settings/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /material_categories/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+    match /sub_materials/{docId} {
+      allow read: if true;
+      allow write: if isAppSession();
+    }
+
+    // 2. Website Enquiries & Public Client Submissions (#/client create; Admin/App read/update/delete)
+    match /website_enquiries/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAppSession();
+    }
+    match /site_meeting_requests/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAppSession();
+    }
+    match /client_budget_inquiries/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAppSession();
+    }
+    match /client_room_plans/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAppSession();
+    }
+    match /client_activity/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAppSession();
+    }
+    match /contacts/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAppSession();
+    }
+    match /registrations/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAppSession();
+    }
+    match /submissions/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAppSession();
+    }
+
+    // 3. Worker Portal (#/worker) - Assigned sites read & daily site progress updates
+    match /workers/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /worker_accounts/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /worker_advances/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /attendance/{docId} {
+      allow read, create, update, delete: if isAppSession();
+    }
+    match /labor_logs/{docId} {
+      allow read, create, update, delete: if isAppSession();
+    }
+    match /project_photos/{docId} {
+      allow read, create, update, delete: if isAppSession();
+    }
+    match /project_stages/{docId} {
+      allow read, create, update, delete: if isAppSession();
+    }
+    match /site_room_photos/{docId} {
+      allow read, create, update, delete: if isAppSession();
+    }
+    match /material_requests/{docId} {
+      allow read, create, update, delete: if isAppSession();
+    }
+    match /chat_messages/{docId} {
+      allow read, create, update, delete: if isAppSession();
+    }
+    match /site_visits/{docId} {
+      allow read, create, update, delete: if isAppSession();
+    }
+    match /daily_progress/{docId} {
+      allow read, create, update, delete: if isAppSession();
+    }
+    match /site_progress/{docId} {
+      allow read, create, update, delete: if isAppSession();
+    }
+
+    // 4. Core Admin App & Site Folder Collections
+    match /quotations/{docId} {
+      allow read, write: if isAppSession();
+      match /{allSubcollections=**} {
+        allow read, write: if isAppSession();
+      }
+    }
+    match /clients/{docId} {
+      allow read, write: if isAppSession();
+      match /{allSubcollections=**} {
+        allow read, write: if isAppSession();
+      }
+    }
+    match /projects/{docId} {
+      allow read, write: if isAppSession();
+      match /{allSubcollections=**} {
+        allow read, write: if isAppSession();
+      }
+    }
+    match /site_folders/{docId} {
+      allow read, write: if isAppSession();
+      match /{allSubcollections=**} {
+        allow read, write: if isAppSession();
+      }
+    }
+    match /sites/{docId} {
+      allow read, write: if isAppSession();
+      match /{allSubcollections=**} {
+        allow read, write: if isAppSession();
+      }
+    }
+    match /client_profiles/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /clientPortalSites/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /client_extensions/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /contracts/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /change_orders/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /payment_receipts/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /expenses/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /deleted_projects/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /site_internal_shares/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /site_wages_archive/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /admin_alerts/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /admin_devices/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /admin_fcm_tokens/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /admin_push_queue/{docId} {
+      allow read, write: if isAppSession();
+    }
+    match /users/{docId} {
+      allow read, write: if isAppSession();
+    }
+
+    // 5. Authenticated App Fallback for any additional internal collections
+    match /{document=**} {
+      allow read, write: if isAppSession();
+    }
+  }
+}

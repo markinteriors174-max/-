@@ -30,15 +30,20 @@ class QuickAddEstimatePreview extends StatelessWidget {
                 children: [
                   const Icon(Icons.calculate_outlined, color: AppColors.resultGreen, size: 20),
                   const SizedBox(width: 6),
-                  Text(
-                    'THIS ENTRY TOTAL: ₹${CalculatorUtils.formatIndianCurrency(ctrl.livePreviewAmount)}',
-                    style: const TextStyle(color: AppColors.resultGreen, fontWeight: FontWeight.w900, fontSize: 20),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'THIS ENTRY TOTAL: ₹${CalculatorUtils.formatIndianCurrency(ctrl.livePreviewAmount)}',
+                        style: const TextStyle(color: AppColors.resultGreen, fontWeight: FontWeight.w900, fontSize: 20),
+                      ),
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
               Text(
-                'ENTRY AREA: ${CalculatorUtils.formatNumber(ctrl.livePreviewAreaSqFt)} $areaUnitLabel  •  (ഈ ഡിസൈൻ എൻട്രി തുക)',
+                'ENTRY AREA: ${CalculatorUtils.formatAreaDisplay(ctrl.livePreviewAreaSqFt, ctrl.unit)}  •  (ഈ ഡിസൈൻ എൻട്രി തുക)',
                 style: TextStyle(color: AppColors.resultGreen.withValues(alpha: 0.85), fontWeight: FontWeight.bold, fontSize: 12),
               ),
             ],

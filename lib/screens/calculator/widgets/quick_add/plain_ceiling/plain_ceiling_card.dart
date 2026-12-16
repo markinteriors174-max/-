@@ -39,6 +39,11 @@ class PlainCeilingCard extends StatelessWidget {
       extraPlainSqFtSum += converted;
     }
 
+    final bool isMetricMode = ctrl.unit.toLowerCase().contains('meter') ||
+        ctrl.unit.toLowerCase() == 'm' ||
+        ctrl.unit.toLowerCase() == 'sqm';
+    final String unitLabel = isMetricMode ? 'm²' : 'SQFT';
+
     final double mainArea = ctrl.livePreviewMainAreaSqFt > 0 ? ctrl.livePreviewMainAreaSqFt : PcmMathEngine.calculateAreaSqFt(
       length: l,
       width: ctrl.isAreaUnit ? w : 1.0,
@@ -46,8 +51,7 @@ class PlainCeilingCard extends StatelessWidget {
       unit: ctrl.unit,
       isAreaUnit: ctrl.isAreaUnit,
     );
-    final double displayedPlainArea = double.tryParse(mainArea.toStringAsFixed(2)) ?? mainArea;
-    final double plainArea = displayedPlainArea + extraPlainSqFtSum;
+    final double plainArea = mainArea + extraPlainSqFtSum;
     final double rate = double.tryParse(ctrl.rateController.text.replaceAll(',', '.')) ?? 105.0;
     final double plainTotal = PcmMathEngine.calculateAmount(areaSqFt: plainArea, rate: rate);
 
@@ -202,12 +206,12 @@ class PlainCeilingCard extends StatelessWidget {
                             readOnly: true,
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold, fontSize: 12),
-                            decoration: const InputDecoration(
-                              labelText: 'SQFT',
-                              labelStyle: TextStyle(color: Colors.grey, fontSize: 11),
+                            decoration: InputDecoration(
+                              labelText: unitLabel,
+                              labelStyle: const TextStyle(color: Colors.grey, fontSize: 11),
                               isDense: true,
-                              border: OutlineInputBorder(),
-                              fillColor: Color(0xFFF1F5F9),
+                              border: const OutlineInputBorder(),
+                              fillColor: const Color(0xFFF1F5F9),
                               filled: true,
                             ),
                           ),
@@ -279,20 +283,25 @@ class PlainCeilingCard extends StatelessWidget {
                           children: [
                             const Icon(Icons.layers_outlined, size: 17, color: Color(0xFF991B1B)),
                             const SizedBox(width: 6),
-                            Text(
-                              'PLAIN TOTAL: ₹${CalculatorUtils.formatIndianCurrency(plainTotal)}',
-                              style: const TextStyle(
-                                color: Color(0xFF991B1B),
-                                fontWeight: FontWeight.w900,
-                                fontSize: 16.5,
-                                letterSpacing: 0.4,
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'PLAIN TOTAL: ₹${CalculatorUtils.formatIndianCurrency(plainTotal)}',
+                                  style: const TextStyle(
+                                    color: Color(0xFF991B1B),
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 16.5,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'PLAIN AREA: ${CalculatorUtils.formatNumber(plainArea)} SQFT',
+                          'PLAIN AREA: ${CalculatorUtils.formatNumber(plainArea)} $unitLabel',
                           style: const TextStyle(
                             color: Color(0xFFB91C1C),
                             fontWeight: FontWeight.bold,

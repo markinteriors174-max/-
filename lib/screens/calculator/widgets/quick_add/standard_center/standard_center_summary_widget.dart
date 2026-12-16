@@ -18,7 +18,8 @@ class StandardCenterSummaryWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String unitLabel = (ctrl.unit.toLowerCase().contains('meter') || ctrl.unit.toLowerCase() == 'm' || ctrl.unit.toLowerCase() == 'sqm') ? 'm²' : 'SQFT';
+    final effUnit = (ctrl.centralUnit.isNotEmpty ? ctrl.centralUnit : ctrl.unit).trim().toLowerCase();
+    final String unitLabel = (effUnit.contains('meter') || effUnit == 'm' || effUnit == 'sqm') ? 'm²' : 'SQFT';
 
     return Column(
       children: [
@@ -74,20 +75,25 @@ class StandardCenterSummaryWidget extends StatelessWidget {
                 children: [
                   const Icon(Icons.star_outline, size: 17, color: Color(0xFF166534)),
                   const SizedBox(width: 6),
-                  Text(
-                    'CENTER TOTAL: ₹${CalculatorUtils.formatIndianCurrency(totalAmount)}',
-                    style: const TextStyle(
-                      color: Color(0xFF166534),
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16.5,
-                      letterSpacing: 0.4,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'CENTER TOTAL: ₹${CalculatorUtils.formatIndianCurrency(totalAmount)}',
+                        style: const TextStyle(
+                          color: Color(0xFF166534),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16.5,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 3),
               Text(
-                'CENTER AREA: ${CalculatorUtils.formatNumber(totalSqFt)} $unitLabel',
+                'CENTER AREA: ${CalculatorUtils.formatNumber(unitLabel == 'm²' ? (totalSqFt / 10.7639104) : totalSqFt)} $unitLabel',
                 style: const TextStyle(
                   color: Color(0xFF14532D),
                   fontWeight: FontWeight.bold,

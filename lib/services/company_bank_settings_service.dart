@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'firebase_boot_helper.dart';
 import 'offline_firestore_guard.dart';
 import 'safe_preferences.dart';
 
@@ -81,6 +82,7 @@ class CompanyBankSettingsService {
   static Future<void> _pushCloud(String b, String a, String n, String i, String u) async {
     if (Firebase.apps.isEmpty || !OfflineFirestoreGuard.isOnline) return;
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       await FirebaseFirestore.instance.collection(collection).doc(docId).set({
         'bankName': b,
         'accountName': a,

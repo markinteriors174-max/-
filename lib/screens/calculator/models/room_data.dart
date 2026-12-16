@@ -15,7 +15,7 @@ class RoomData {
   bool hasPlainCeiling = true;
   double width = 0.0;
   double length = 0.0;
-  String unit = 'Feet'; // Feet, Meters, Inches, CM, mm, SqFt
+  String unit = 'Meter'; // Meter, Feet, Inches, CM, mm, SqFt
   String ceilingType = 'Plain Ceiling';
 
   // 2. Cove Light
@@ -71,16 +71,17 @@ class RoomData {
     final rawArea = effW * effL;
 
     switch (unit) {
-      case 'Meters':
-      case 'SqM':
-        return rawArea * 10.7639;
       case 'Inches':
         return rawArea / 144.0;
       case 'CM':
       case 'cm':
-        return rawArea / 929.03;
+        return (rawArea / 10000.0) * 10.7639104;
       case 'mm':
-        return rawArea * (10.7639 / 1000000.0);
+        return (rawArea / 1000000.0) * 10.7639104;
+      case 'Meter':
+      case 'Meters':
+      case 'SqM':
+        return rawArea * 10.7639104;
       case 'Feet':
       case 'SqFt':
       default:
@@ -108,16 +109,17 @@ class RoomData {
     final rawArea = effCLen * effCWid * sides;
 
     switch (unit) {
-      case 'Meters':
-      case 'SqM':
-        return rawArea * 10.7639;
       case 'Inches':
         return rawArea / 144.0;
       case 'CM':
       case 'cm':
-        return rawArea / 929.03;
+        return (rawArea / 10000.0) * 10.7639104;
       case 'mm':
-        return rawArea * (10.7639 / 1000000.0);
+        return (rawArea / 1000000.0) * 10.7639104;
+      case 'Meter':
+      case 'Meters':
+      case 'SqM':
+        return rawArea * 10.7639104;
       case 'Feet':
       case 'SqFt':
       default:
@@ -145,16 +147,17 @@ class RoomData {
     final rawArea = effCntLen * effCntWid * qty;
 
     switch (unit) {
-      case 'Meters':
-      case 'SqM':
-        return rawArea * 10.7639;
       case 'Inches':
         return rawArea / 144.0;
       case 'CM':
       case 'cm':
-        return rawArea / 929.03;
+        return (rawArea / 10000.0) * 10.7639104;
       case 'mm':
-        return rawArea * (10.7639 / 1000000.0);
+        return (rawArea / 1000000.0) * 10.7639104;
+      case 'Meter':
+      case 'Meters':
+      case 'SqM':
+        return rawArea * 10.7639104;
       case 'Feet':
       case 'SqFt':
       default:

@@ -8,9 +8,12 @@ import 'package:intl/intl.dart';
 import '../models/quotation.dart';
 import '../models/client_model.dart';
 import 'client_service.dart';
+import 'firebase_boot_helper.dart';
 import 'offline_firestore_guard.dart';
+import 'quotation_cloud_hydrate_helper.dart';
 import 'shared_firestore_streams.dart';
 import 'sync_status_service.dart';
+import 'web_quotation_cache_helper.dart';
 
 class CustomerRegistration {
   final String name;
@@ -57,6 +60,7 @@ class CustomerSyncService {
 
   Future<void> syncCustomFieldToCloud(String unitNumber, String fieldName, dynamic data) async {
     if (!OfflineFirestoreGuard.shouldAttemptCloud()) return;
+    await FirebaseBootHelper.ensureAuthSession();
     final cleanUnit = ClientService.normalizeUnitNumber(unitNumber);
     final rawUnit = unitNumber.replaceAll('#', '').trim();
     try {
@@ -73,6 +77,7 @@ class CustomerSyncService {
   }
 
   Future<void> archiveWageEntryToCloud(String unitNumber, Map<String, dynamic> wageMap) async {
+    await FirebaseBootHelper.ensureAuthSession();
     final cleanUnit = ClientService.normalizeUnitNumber(unitNumber);
     final docId = '${cleanUnit.replaceAll('#', '').trim()}_${wageMap['id']}';
     try {
@@ -110,6 +115,7 @@ class CustomerSyncService {
   // Upload photo to Firebase Firestore project_photos collection
   Future<String?> uploadProjectPhoto(Uint8List bytes, String fileName, {String? folder}) async {
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       final base64Image = 'data:image/jpeg;base64,${base64Encode(bytes)}';
       final path = folder != null ? '$folder/$fileName' : fileName;
       final docId = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
@@ -139,11 +145,13 @@ class CustomerSyncService {
 
     final normalizedUnit = ClientService.normalizeUnitNumber(rawUnit);
     final normalizedQuotation = quotation.copyWith(unitNumber: normalizedUnit);
+    await WebQuotationCacheHelper.upsert(normalizedQuotation);
     unawaited(SiteFolderPhotoSyncHelper.syncLinkedPhotosFromQuotation(normalizedQuotation));
 
     // Sync exclusively to Firebase Firestore when online/available (no offline loop spam)
     if (!OfflineFirestoreGuard.shouldAttemptCloud()) return;
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       final cloudPayload = {
         ...normalizedQuotation.toCloudMap(),
         'createdAt': FieldValue.serverTimestamp(),
@@ -163,6 +171,7 @@ class CustomerSyncService {
           debugPrint('Notice syncing raw doc ID to cloud: $e');
         });
       }
+      await QuotationCloudHydrateHelper.mirrorQuotationToSiteCollections(_firestore, normalizedQuotation, cloudPayload);
       debugPrint('Quotation synced to Firebase successfully and bound with partner: ${normalizedQuotation.partnerName}');
 
       try {
@@ -264,42 +273,16 @@ class CustomerSyncService {
       if (!kIsWeb) {
         await _firestore.enableNetwork().catchError((_) {});
       }
+      final bestCloud = await QuotationCloudHydrateHelper.fetchBestQuotationFromCloud(_firestore, projectId);
+      if (bestCloud != null && bestCloud.items.isNotEmpty) {
+        debugPrint('Quotation loaded from Firebase successfully for $projectId (${bestCloud.items.length} rooms).');
+        return bestCloud;
+      }
+
       final cleanUnit = ClientService.normalizeUnitNumber(projectId);
-      final rawUnit = projectId.replaceAll('#', '').trim();
-      final rawDigits = projectId.replaceAll(RegExp(r'\D'), '');
+      final targetIds = QuotationCloudHydrateHelper.buildCandidateIds(projectId);
 
-      final Set<String> targetIds = {
-        cleanUnit,
-        projectId,
-        rawUnit,
-        if (rawDigits.isNotEmpty) rawDigits,
-        if (rawDigits.isNotEmpty) 'PCM-$rawDigits',
-        if (rawDigits.isNotEmpty) '# PCM-$rawDigits',
-      };
-
-      for (final id in targetIds) {
-        if (id.trim().isEmpty) continue;
-        final doc = await _firestore.collection('quotations').doc(id).get();
-        if (doc.exists && doc.data() != null) {
-          debugPrint('Quotation loaded from Firebase successfully for $id.');
-          return Quotation.fromCloudMap(doc.data()!);
-        }
-      }
-
-      // Query by unitNumber or unit_number field in quotations
-      for (final id in targetIds) {
-        if (id.trim().isEmpty) continue;
-        final snap1 = await _firestore.collection('quotations').where('unitNumber', isEqualTo: id).limit(1).get();
-        if (snap1.docs.isNotEmpty) {
-          return Quotation.fromCloudMap(snap1.docs.first.data());
-        }
-        final snap2 = await _firestore.collection('quotations').where('unit_number', isEqualTo: id).limit(1).get();
-        if (snap2.docs.isNotEmpty) {
-          return Quotation.fromCloudMap(snap2.docs.first.data());
-        }
-      }
-
-      // If no quotation doc exists yet, check registrations collection for live Vercel portal registration
+      // If no quotation doc with rooms exists yet, check registrations collection for live Vercel portal registration
       final reg = await getRegistrationFromCloud(projectId);
       if (reg != null) {
         final liveUnit = (reg.projectId != null && reg.projectId!.isNotEmpty)
@@ -354,7 +337,7 @@ class CustomerSyncService {
         }
       }
 
-      return null;
+      return bestCloud;
     } catch (e) {
       if (e.toString().contains('offline') || e.toString().contains('unavailable')) {
         debugPrint('Firebase Sync: Device is currently offline. Proceeding with local data.');

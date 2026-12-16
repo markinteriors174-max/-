@@ -1,3 +1,4 @@
+import 'dart:convert';
 import '../calculator_controller.dart';
 import '../../../models/quotation.dart';
 
@@ -27,6 +28,7 @@ class CalculatorResetHelper {
     ctrl.coveRftController.clear();
     ctrl.coveRateController.text = '105.0';
     ctrl.isCoveRateCustomized = false;
+    ctrl.coveCurveSqft = 0.0;
     ctrl.coveLengthController.clear();
     ctrl.coveWidthController.clear();
     ctrl.coveQuantityController.text = '1';
@@ -34,6 +36,15 @@ class CalculatorResetHelper {
     ctrl.coveWidth2Controller.clear();
     ctrl.coveQuantity2Controller.text = '1';
     ctrl.coveUnit = 'Meter';
+    ctrl.hasCurtainBox = false;
+    ctrl.isCurtainBoxOn = false;
+    ctrl.curtainBoxLengthController.clear();
+    ctrl.curtainBoxWidthController.clear();
+    ctrl.curtainBoxQuantityController.text = '1';
+    ctrl.curtainBoxAreaController.clear();
+    ctrl.curtainBoxRateController.text = '105.0';
+    ctrl.curtainBoxUnit = 'Meter';
+    ctrl.extraCurtainBoxRows.clear();
     ctrl.isCeilingDesign = true;
     ctrl.hasCentralDesign = false;
     ctrl.hasCove = false;
@@ -46,6 +57,7 @@ class CalculatorResetHelper {
     ctrl.extraCentralRows.clear();
     ctrl.extraCustomCentralRows.clear();
     ctrl.extraCoveRows.clear();
+    ctrl.extraCurtainBoxRows.clear();
     ctrl.notifyUI();
     ctrl.triggerAutoSave();
   }
@@ -53,6 +65,18 @@ class CalculatorResetHelper {
   static void loadItemIntoControllers(CalculatorController ctrl, QuotationItem item) {
     ctrl.extraCentralRows.clear();
     ctrl.extraCoveRows.clear();
+    if (item.sheetName != null && item.sheetName!.startsWith('[')) {
+      try {
+        final List decoded = jsonDecode(item.sheetName!);
+        for (var map in decoded) {
+          final row = CentralDesignRow();
+          row.lengthController.text = (map['l'] ?? 0.0).toString();
+          row.widthController.text = (map['w'] ?? 0.0).toString();
+          row.quantityController.text = (map['q'] ?? 1.0).toString();
+          ctrl.extraCentralRows.add(row);
+        }
+      } catch (_) {}
+    }
     ctrl.selectedRoom = ctrl.rooms.contains(item.roomName) ? item.roomName : 'Other';
     if (ctrl.selectedRoom == 'Other') ctrl.roomController.text = item.roomName;
     if (item.floor.isNotEmpty) ctrl.selectedFloor = item.floor;
@@ -86,41 +110,32 @@ class CalculatorResetHelper {
     ctrl.quantityController.text = item.quantity > 0 ? item.quantity.toString() : '1';
     ctrl.rateController.text = item.rate > 0 ? item.rate.toString() : '';
     
-    ctrl.isCeilingDesign = item.isCeilingDesign || item.hasCentralDesign || item.hasCove;
-    ctrl.hasCentralDesign = false;
-    ctrl.hasCove = false;
-    ctrl.isPlainCeilingOn = false;
-    ctrl.isCoveCeilingOn = false;
-    ctrl.isCenterCeilingOn = false;
-
     final dName = item.designName.toLowerCase();
     final isCenterDesign = item.hasCentralDesign || dName.contains('center') || dName.contains('square') || dName.contains('round') || dName.contains('circle');
 
-    if (item.hasCove || dName.contains('cove')) {
-      ctrl.hasCove = true;
-      ctrl.isCoveCeilingOn = true;
-    } else if (isCenterDesign) {
-      ctrl.hasCentralDesign = true;
-      ctrl.isCenterCeilingOn = true;
-      if (dName.contains('round') || dName.contains('curve') || dName.contains('custom') || dName.contains('circle') || dName.contains('radius')) {
-        ctrl.activeCenterType = 'Custom Center';
-      } else {
-        ctrl.activeCenterType = 'Standard (Center)';
-      }
+    ctrl.hasCove = item.hasCove || dName.contains('cove');
+    ctrl.isCoveCeilingOn = ctrl.hasCove;
+
+    ctrl.hasCentralDesign = isCenterDesign;
+    ctrl.isCenterCeilingOn = isCenterDesign;
+    if (dName.contains('round') || dName.contains('curve') || dName.contains('custom') || dName.contains('circle') || dName.contains('radius')) {
+      ctrl.activeCenterType = 'Custom Center';
     } else {
-      ctrl.isPlainCeilingOn = true;
-      ctrl.isCeilingDesign = item.isCeilingDesign;
+      ctrl.activeCenterType = 'Standard (Center)';
     }
+
+    ctrl.isPlainCeilingOn = item.isCeilingDesign || (!ctrl.hasCove && !ctrl.hasCentralDesign);
+    ctrl.isCeilingDesign = ctrl.isPlainCeilingOn || ctrl.hasCove || ctrl.hasCentralDesign;
     
     double centralL = item.centralLength > 0 ? item.centralLength : item.length;
     double centralW = item.centralWidth > 0 ? item.centralWidth : item.width;
     double centralQ = item.centralQuantity > 0 ? item.centralQuantity : (item.quantity > 0 ? item.quantity : 1.0);
 
     String sanitizeUnit(String rawUnit, String fallback) {
-      if (rawUnit.trim().isEmpty) return fallback;
+      if (rawUnit.trim().isEmpty || rawUnit.trim().toUpperCase() == 'RFT' || rawUnit.trim().toUpperCase() == 'SQFT') return fallback;
       final u = rawUnit.trim().toLowerCase();
       if (u.contains('meter') || u == 'sqm' || u == 'm' || u == 'rmt') return 'Meter';
-      if (u.contains('feet') || u == 'sqft' || u == 'ft' || u == 'rft') return 'Feet';
+      if (u.contains('feet') || u == 'sqft' || u == 'ft') return 'Feet';
       if (u == 'cm') return 'CM';
       if (u == 'mm') return 'MM';
       if (u.contains('inch') || u == 'in') return 'Inches';
@@ -148,19 +163,118 @@ class CalculatorResetHelper {
     }
     ctrl.customCenterUnit = sanitizedCentralUnit;
     
-    ctrl.hasCove = item.hasCove;
-    double coveL = item.coveLength > 0 ? item.coveLength : item.length;
-    double coveW = item.coveLength2 > 0 ? item.coveLength2 : item.width;
-    
-    ctrl.coveLengthController.text = coveL > 0 ? (coveL == coveL.roundToDouble() ? coveL.toInt().toString() : coveL.toString()) : '';
-    ctrl.coveLength2Controller.text = coveW > 0 ? (coveW == coveW.roundToDouble() ? coveW.toInt().toString() : coveW.toString()) : '';
-    ctrl.coveWidthController.text = item.coveWidth > 0 ? (item.coveWidth == item.coveWidth.roundToDouble() ? item.coveWidth.toInt().toString() : item.coveWidth.toString()) : '';
+    ctrl.hasCove = item.hasCove || item.designName == 'Cove Light';
+    ctrl.isCoveCeilingOn = ctrl.hasCove;
+
+    if (ctrl.hasCove) {
+      if (item.sheetName != null && item.sheetName!.startsWith('{')) {
+        try {
+          final Map<String, dynamic> cData = jsonDecode(item.sheetName!);
+          final double cL = (cData['cL'] as num?)?.toDouble() ?? item.coveLength;
+          final double cH = (cData['cH'] as num?)?.toDouble() ?? item.coveWidth;
+          final double qL = (cData['qL'] as num?)?.toDouble() ?? item.coveQuantity;
+          final double cW = (cData['cW'] as num?)?.toDouble() ?? item.coveLength2;
+          final double cH2 = (cData['cH2'] as num?)?.toDouble() ?? item.coveWidth2;
+          final double qW = (cData['qW'] as num?)?.toDouble() ?? item.coveQuantity2;
+
+          ctrl.coveLengthController.text = cL > 0 ? (cL == cL.roundToDouble() ? cL.toInt().toString() : cL.toString()) : '';
+          ctrl.coveWidthController.text = cH > 0 ? (cH == cH.roundToDouble() ? cH.toInt().toString() : cH.toString()) : '';
+          ctrl.coveQuantityController.text = qL > 0 ? (qL == qL.roundToDouble() ? qL.toInt().toString() : qL.toString()) : '1';
+
+          ctrl.coveLength2Controller.text = cW > 0 ? (cW == cW.roundToDouble() ? cW.toInt().toString() : cW.toString()) : '';
+          ctrl.coveWidth2Controller.text = cH2 > 0 ? (cH2 == cH2.roundToDouble() ? cH2.toInt().toString() : cH2.toString()) : '';
+          ctrl.coveQuantity2Controller.text = qW > 0 ? (qW == qW.roundToDouble() ? qW.toInt().toString() : qW.toString()) : '1';
+
+          ctrl.extraCoveRows.clear();
+          if (cData['extras'] != null && cData['extras'] is List) {
+            for (var rMap in cData['extras']) {
+              final row = CoveLightRow();
+              row.lengthController.text = (rMap['l'] ?? 0.0).toString();
+              row.widthController.text = (rMap['w'] ?? 0.0).toString();
+              row.quantityController.text = (rMap['q'] ?? 1.0).toString();
+              ctrl.extraCoveRows.add(row);
+            }
+          }
+        } catch (_) {
+          double coveL = item.coveLength > 0 ? item.coveLength : item.length;
+          double coveW = item.coveLength2 > 0 ? item.coveLength2 : item.width;
+          ctrl.coveLengthController.text = coveL > 0 ? (coveL == coveL.roundToDouble() ? coveL.toInt().toString() : coveL.toString()) : '';
+          ctrl.coveLength2Controller.text = coveW > 0 ? (coveW == coveW.roundToDouble() ? coveW.toInt().toString() : coveW.toString()) : '';
+          ctrl.coveWidthController.text = item.coveWidth > 0 ? (item.coveWidth == item.coveWidth.roundToDouble() ? item.coveWidth.toInt().toString() : item.coveWidth.toString()) : (item.width > 0 ? (item.width == item.width.roundToDouble() ? item.width.toInt().toString() : item.width.toString()) : '');
+          ctrl.coveWidth2Controller.text = item.coveWidth2 > 0 ? (item.coveWidth2 == item.coveWidth2.roundToDouble() ? item.coveWidth2.toInt().toString() : item.coveWidth2.toString()) : '';
+          ctrl.coveQuantityController.text = item.coveQuantity > 0 ? item.coveQuantity.toString() : '1';
+          ctrl.coveQuantity2Controller.text = item.coveQuantity2 > 0 ? item.coveQuantity2.toString() : '1';
+        }
+      } else {
+        double coveL = item.coveLength > 0 ? item.coveLength : item.length;
+        double coveW = item.coveLength2 > 0 ? item.coveLength2 : item.width;
+        ctrl.coveLengthController.text = coveL > 0 ? (coveL == coveL.roundToDouble() ? coveL.toInt().toString() : coveL.toString()) : '';
+        ctrl.coveLength2Controller.text = coveW > 0 ? (coveW == coveW.roundToDouble() ? coveW.toInt().toString() : coveW.toString()) : '';
+        ctrl.coveWidthController.text = item.coveWidth > 0 ? (item.coveWidth == item.coveWidth.roundToDouble() ? item.coveWidth.toInt().toString() : item.coveWidth.toString()) : (item.width > 0 ? (item.width == item.width.roundToDouble() ? item.width.toInt().toString() : item.width.toString()) : '');
+        ctrl.coveWidth2Controller.text = item.coveWidth2 > 0 ? (item.coveWidth2 == item.coveWidth2.roundToDouble() ? item.coveWidth2.toInt().toString() : item.coveWidth2.toString()) : '';
+        ctrl.coveQuantityController.text = item.coveQuantity > 0 ? item.coveQuantity.toString() : '1';
+        ctrl.coveQuantity2Controller.text = item.coveQuantity2 > 0 ? item.coveQuantity2.toString() : '1';
+      }
+    }
+
+    if (item.designName == 'Curtain Box' || item.designName == 'Curtain Box + Cove Light') {
+      ctrl.hasCurtainBox = true;
+      ctrl.isCurtainBoxOn = true;
+      ctrl.curtainBoxLengthController.text = item.length > 0 ? (item.length == item.length.roundToDouble() ? item.length.toInt().toString() : item.length.toString()) : '';
+      ctrl.curtainBoxQuantityController.text = item.centralQuantity > 0 ? (item.centralQuantity == item.centralQuantity.roundToDouble() ? item.centralQuantity.toInt().toString() : item.centralQuantity.toString()) : (item.quantity > 0 ? (item.quantity == item.quantity.roundToDouble() ? item.quantity.toInt().toString() : item.quantity.toString()) : '1');
+      ctrl.curtainBoxRateController.text = item.rate > 0 ? item.rate.toString() : '';
+      ctrl.curtainBoxUnit = sanitizedUnit;
+
+      ctrl.extraCurtainBoxRows.clear();
+      if (item.sheetName != null) {
+        if (item.sheetName!.startsWith('{')) {
+          try {
+            final Map<String, dynamic> cbMeta = jsonDecode(item.sheetName!);
+            ctrl.curtainBoxHasCoveLip = cbMeta['hasLip'] == true;
+            final double lipW = (cbMeta['lipW'] as num?)?.toDouble() ?? 0.15;
+            if (ctrl.curtainBoxHasCoveLip) {
+              ctrl.curtainBoxLipWidthController.text = lipW > 0 ? lipW.toString() : '0.15';
+            }
+            final double top = (cbMeta['top'] as num?)?.toDouble() ?? 0.0;
+            final double drop = (cbMeta['drop'] as num?)?.toDouble() ?? item.width;
+            ctrl.curtainBoxTopController.text = top > 0 ? (top == top.roundToDouble() ? top.toInt().toString() : top.toString()) : '';
+            ctrl.curtainBoxWidthController.text = drop > 0 ? (drop == drop.roundToDouble() ? drop.toInt().toString() : drop.toString()) : (item.width > 0 ? item.width.toString() : '');
+            ctrl.curtainBoxSideEndsCount = (cbMeta['sides'] as num?)?.toInt() ?? 2;
+
+            if (cbMeta['extras'] is List) {
+              for (var map in cbMeta['extras']) {
+                final row = CurtainBoxRow();
+                row.lengthController.text = (map['l'] ?? 0.0).toString();
+                row.topController.text = (map['top'] ?? map['w'] ?? 0.0).toString();
+                row.dropController.text = (map['drop'] ?? 0.0).toString();
+                row.quantityController.text = (map['q'] ?? 1.0).toString();
+                row.sideEndsCount = (map['sides'] as num?)?.toInt() ?? 2;
+                ctrl.extraCurtainBoxRows.add(row);
+              }
+            }
+          } catch (_) {}
+        } else if (item.sheetName!.startsWith('[')) {
+          try {
+            final List decoded = jsonDecode(item.sheetName!);
+            for (var map in decoded) {
+              final row = CurtainBoxRow();
+              row.lengthController.text = (map['l'] ?? 0.0).toString();
+              row.topController.text = (map['top'] ?? map['w'] ?? 0.0).toString();
+              row.dropController.text = (map['drop'] ?? 0.0).toString();
+              row.quantityController.text = (map['q'] ?? 1.0).toString();
+              row.sideEndsCount = (map['sides'] as num?)?.toInt() ?? 2;
+              ctrl.extraCurtainBoxRows.add(row);
+            }
+          } catch (_) {}
+        }
+      } else {
+        ctrl.curtainBoxWidthController.text = item.width > 0 ? (item.width == item.width.roundToDouble() ? item.width.toInt().toString() : item.width.toString()) : '';
+      }
+    }
+
     ctrl.coveRftController.text = item.coveRft > 0 ? item.coveRft.toString() : '';
     ctrl.coveRateController.text = item.coveRate > 0 ? item.coveRate.toString() : '';
     ctrl.isCoveRateCustomized = item.coveRate > 0 && item.rate > 0 && item.coveRate != item.rate;
-    ctrl.coveQuantityController.text = item.coveQuantity > 0 ? item.coveQuantity.toString() : '1';
-    ctrl.coveWidth2Controller.text = item.coveWidth2 > 0 ? item.coveWidth2.toString() : '';
-    ctrl.coveQuantity2Controller.text = item.coveQuantity2 > 0 ? item.coveQuantity2.toString() : '1';
     ctrl.coveUnit = sanitizedCoveUnit;
     
     bool isAreaUnit = item.unit == 'SqFt' || item.unit == 'SqM' || item.unit == 'Meters' || item.unit == 'Meter' || item.unit == 'Inches' || item.unit == 'mm' || item.unit == 'Feet' || item.unit == 'CM' || item.unit == 'cm';

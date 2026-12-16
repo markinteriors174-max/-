@@ -63,7 +63,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
     final rateCtrl = TextEditingController(text: item.rate > 0 ? item.rate.toStringAsFixed(2) : '');
 
     // Normalize initial unit
-    String selectedUnit = item.unit.isNotEmpty ? item.unit : 'SqFt';
+    String selectedUnit = item.unit.isNotEmpty ? item.unit : 'Meter';
     if (selectedUnit == 'Meter') selectedUnit = 'Meters';
 
     const unitList = [
@@ -77,28 +77,19 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
 
     final supportedVals = unitList.map((e) => e['val']!).toSet();
     if (!supportedVals.contains(selectedUnit)) {
-      selectedUnit = 'SqFt';
+      selectedUnit = 'Meters';
     }
 
     double calculateAreaForUnit(String u) {
       if (item.length <= 0 || item.width <= 0) return item.area;
-      final rawArea = item.length * item.width * (item.quantity > 0 ? item.quantity : 1.0);
-      switch (u) {
-        case 'Meters':
-        case 'SqM':
-          return rawArea * 10.7639;
-        case 'Inches':
-          return rawArea / 144.0;
-        case 'CM':
-        case 'cm':
-          return rawArea / 929.03;
-        case 'mm':
-          return rawArea * (10.7639 / 1000000.0);
-        case 'Feet':
-        case 'SqFt':
-        default:
-          return rawArea;
-      }
+      final q = item.quantity > 0 ? item.quantity : 1.0;
+      return PcmMathEngine.calculateAreaSqFt(
+        length: item.length,
+        width: item.width,
+        quantity: q,
+        unit: u,
+        isAreaUnit: item.isCeilingDesign || item.width > 0,
+      );
     }
 
     showDialog(
@@ -107,7 +98,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
         builder: (context, setDialogState) {
           final liveRate = double.tryParse(rateCtrl.text.trim()) ?? item.rate;
           final liveArea = calculateAreaForUnit(selectedUnit);
-          final liveAmount = liveArea * liveRate;
+          final liveAmount = PcmMathEngine.calculateAmount(areaSqFt: liveArea, rate: liveRate);
 
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -220,7 +211,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                             children: [
                               const Text('കണക്കാക്കിയ വിസ്തീർണ്ണം:', style: TextStyle(fontSize: 10, color: Color(0xFF166534))),
                               Text(
-                                '${CalculatorUtils.formatNumber(liveArea)} SQFT',
+                                CalculatorUtils.formatAreaDisplay(liveArea, selectedUnit),
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF14532D)),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -264,10 +255,11 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                 onPressed: () {
                   final newRate = double.tryParse(rateCtrl.text.trim()) ?? item.rate;
                   final computedArea = calculateAreaForUnit(selectedUnit);
-                  final newAmount = computedArea * newRate;
+                  final newAmount = PcmMathEngine.calculateAmount(areaSqFt: computedArea, rate: newRate);
+                  final cleanUnit = (selectedUnit == 'Meters' || selectedUnit == 'SqM') ? 'Meter' : selectedUnit;
                   setState(() {
                     widget.ctrl.currentItems[itemIndex] = item.copyWith(
-                      unit: selectedUnit,
+                      unit: cleanUnit,
                       area: computedArea,
                       rate: newRate,
                       amount: newAmount,
@@ -341,7 +333,7 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
     }
 
     final rateCtrl = TextEditingController(text: initialRate.toStringAsFixed(0));
-    String bulkUnit = 'Feet';
+    String bulkUnit = 'Meter';
     String bulkFloor = 'Ground Floor';
     String bulkBoard = initialBoard;
     String bulkChannel = initialChannel;
@@ -1035,20 +1027,19 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                         if (item.length > 0 && item.width > 0) {
                           final raw = item.length * item.width * (item.quantity > 0 ? item.quantity : 1.0);
                           switch (bulkUnit) {
-                            case 'Meters':
-                            case 'SqM':
-                              itemArea = raw * 10.7639;
-                              break;
                             case 'Inches':
                               itemArea = raw / 144.0;
                               break;
                             case 'CM':
                             case 'cm':
-                              itemArea = raw / 929.03;
+                              itemArea = raw / 10000.0;
                               break;
                             case 'mm':
-                              itemArea = raw * (10.7639 / 1000000.0);
+                              itemArea = raw / 1000000.0;
                               break;
+                            case 'Meter':
+                            case 'Meters':
+                            case 'SqM':
                             default:
                               itemArea = raw;
                           }
@@ -1086,20 +1077,19 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
                         final rawCoveArea = baseLen * h * (q > 0 ? q : 1.0);
                         computedCoveSqFt = rawCoveArea;
                         switch (itemUnit) {
-                          case 'Meters':
-                          case 'SqM':
-                            computedCoveSqFt = rawCoveArea * 10.7639;
-                            break;
                           case 'Inches':
                             computedCoveSqFt = rawCoveArea / 144.0;
                             break;
                           case 'CM':
                           case 'cm':
-                            computedCoveSqFt = rawCoveArea / 929.03;
+                            computedCoveSqFt = rawCoveArea / 10000.0;
                             break;
                           case 'mm':
-                            computedCoveSqFt = rawCoveArea * (10.7639 / 1000000.0);
+                            computedCoveSqFt = rawCoveArea / 1000000.0;
                             break;
+                          case 'Meter':
+                          case 'Meters':
+                          case 'SqM':
                           default:
                             computedCoveSqFt = rawCoveArea;
                         }
@@ -2276,31 +2266,28 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
     Color badgeTextColor;
 
     if (item.isHidden) {
-      cardBorderColor = Colors.red.shade300;
-      cardBgColor = const Color(0xFFFFF5F5);
-      badgeBgColor = const Color(0xFFFEE2E2);
-      badgeTextColor = Colors.red.shade700;
+      cardBorderColor = Colors.grey.shade400;
+      cardBgColor = Colors.grey.shade100;
+      badgeBgColor = Colors.grey.shade300;
+      badgeTextColor = Colors.grey.shade700;
+    } else if (item.designName.toLowerCase().contains('curtain') || item.designName == 'Curtain Box') {
+      // Curtain Box -> Royal Purple
+      cardBorderColor = Colors.purple.shade700;
+      cardBgColor = const Color(0xFFF3E5F5);
+      badgeBgColor = Colors.purple.shade100;
+      badgeTextColor = const Color(0xFF4A148C);
     } else if (item.hasCove || item.designName.toLowerCase().contains('cove')) {
       // Cove / Cove Design -> Orange
       cardBorderColor = Colors.orange.shade300;
       cardBgColor = const Color(0xFFFFFBEB);
       badgeBgColor = Colors.orange.shade100;
       badgeTextColor = Colors.orange.shade900;
-    } else if (item.hasCentralDesign) {
-      final name = item.designName.toLowerCase();
-      if (name.contains('round') || name.contains('curve') || name.contains('custom') || name.contains('circle') || name.contains('radius')) {
-        // Center Round / Curve -> Purple
-        cardBorderColor = Colors.purple.shade300;
-        cardBgColor = const Color(0xFFFAF5FF);
-        badgeBgColor = Colors.purple.shade100;
-        badgeTextColor = Colors.purple.shade900;
-      } else {
-        // Center -> Green
-        cardBorderColor = Colors.green.shade300;
-        cardBgColor = const Color(0xFFF0FDF4);
-        badgeBgColor = Colors.green.shade100;
-        badgeTextColor = Colors.green.shade900;
-      }
+    } else if (item.hasCentralDesign || item.designName.toLowerCase().contains('center')) {
+      // Center -> Green
+      cardBorderColor = Colors.green.shade300;
+      cardBgColor = const Color(0xFFF0FDF4);
+      badgeBgColor = Colors.green.shade100;
+      badgeTextColor = Colors.green.shade900;
     } else {
       // Plain -> Red
       cardBorderColor = Colors.red.shade300;
@@ -2310,9 +2297,11 @@ class _CalculatorTableWidgetState extends State<CalculatorTableWidget> {
     }
 
     String designBadgeText = item.designName.isNotEmpty ? item.designName : (item.ceilingType.isNotEmpty ? item.ceilingType : 'Plain Design');
-    if (item.hasCentralDesign && !item.isCeilingDesign) {
+    if (item.designName == 'Curtain Box' || item.designName.toLowerCase().contains('curtain')) {
+      designBadgeText = 'Curtain Box';
+    } else if (item.hasCentralDesign && !item.isCeilingDesign) {
       designBadgeText = 'Center Design';
-    } else if (designBadgeText == 'Plain' || designBadgeText == 'Ceiling Design' || designBadgeText == 'Plain Design' || designBadgeText == 'Standard Design' || designBadgeText == 'Plain Ceiling' || (!item.hasCove && !item.hasCentralDesign)) {
+    } else if (designBadgeText == 'Plain' || designBadgeText == 'Ceiling Design' || designBadgeText == 'Plain Design' || designBadgeText == 'Standard Design' || designBadgeText == 'Plain Ceiling' || (!item.hasCove && !item.hasCentralDesign && !item.designName.toLowerCase().contains('curtain'))) {
       designBadgeText = 'Plain Design';
     }
     final double normalizedArea = CalculatorUtils.getNormalizedAreaSqFt(item);

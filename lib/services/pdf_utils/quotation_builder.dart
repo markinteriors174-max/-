@@ -105,13 +105,7 @@ class QuotationBuilder {
 
     // Load assets safely (with manifest check and cached fallbacks)
     final logoImage = await PdfAssetCacheHelper.loadMemoryImage('assets/images/logo.png', 'assets/images/pcm_logo.png');
-    final sealImage = await PdfAssetCacheHelper.loadMemoryImage('assets/images/seal.png', 'assets/images/official_seal.jpg');
-    final signatureImageAsset = await PdfAssetCacheHelper.loadMemoryImage('assets/images/my_signature.png');
-    pw.MemoryImage? signatureImage;
-    if (includeDigitalSignature) {
-      signatureImage = await PdfSignatureAndBankHelper.loadSavedSignature() ?? signatureImageAsset;
-    }
-    final bankDetails = includeBankDetails ? await CompanyBankSettingsService.loadAndSync() : null;
+    final bankDetails = await CompanyBankSettingsService.loadAndSync();
     final clientPhotoBundle = await PdfClientPhotoLoader.resolveForQuotation(
       unitNumber: unitNumber,
       clientPhone: clientPhone,
@@ -127,7 +121,7 @@ class QuotationBuilder {
     final bool igEnabled = prefs.getBool('social_instagram_enabled') ?? true;
     final String igUrl = PcmPhotoBrandingData.normalizeInstagram(prefs.getString('social_instagram_url'));
 
-    final socialWidget = await SocialMediaFooterHelper.buildSocialMediaRow(
+    await SocialMediaFooterHelper.buildSocialMediaRow(
       font: fonts.regular,
       boldFont: fonts.bold,
       ytEnabled: ytEnabled,
@@ -1090,56 +1084,11 @@ class QuotationBuilder {
                     ),
                   ),
 
-                  if (bankDetails != null) ...[
-                    PdfSignatureAndBankHelper.buildBankDetailsBox(bankDetails, fonts.regular, fonts.bold, goldColor, primaryBlack),
-                    pw.SizedBox(height: 8),
-                  ],
-                  // വലതുവശത്ത് ഒപ്പും പങ്കാളിയുടെ വിവരങ്ങളും (Digital Signature Toggle)
-                  if (includeDigitalSignature)
-                    pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.end,
-                      children: [
-                        pw.Text('Authorized Signatory', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                        pw.SizedBox(height: 5),
-                        if (sealImage != null || signatureImage != null)
-                          pw.Row(
-                            mainAxisAlignment: pw.MainAxisAlignment.end,
-                            crossAxisAlignment: pw.CrossAxisAlignment.center,
-                            children: [
-                              if (sealImage != null) ...[
-                                pw.Container(
-                                  height: 45,
-                                  width: 45,
-                                  child: pw.Image(sealImage, fit: pw.BoxFit.contain),
-                                ),
-                                if (signatureImage != null) pw.SizedBox(width: 8),
-                              ],
-                              if (signatureImage != null)
-                                pw.Container(
-                                  height: 35,
-                                  child: pw.Image(signatureImage, fit: pw.BoxFit.contain),
-                                ),
-                            ],
-                          ),
-                        pw.SizedBox(height: 5),
-                        pw.Text(safeAuthorizedName, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFFB45309), font: fonts.bold)),
-                        pw.Text(safeAuthorizedLocation, style: pw.TextStyle(fontSize: 8, font: fonts.regular)),
-                        if (authorizedName != null && authorizedName.trim().isNotEmpty) ...[
-                          pw.SizedBox(height: 2),
-                          pw.Text('Ph: $safeAuthorizedPhone', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
-                        ],
-                        pw.SizedBox(height: 2),
-                        pw.Text('PCM WAYANAD', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                      ],
-                    )
-                  else
-                    pw.SizedBox(width: 1),
+                  pw.Expanded(
+                    child: PdfSignatureAndBankHelper.buildBankDetailsBox(bankDetails, fonts.regular, fonts.bold, goldColor, primaryBlack),
+                  ),
                 ],
               ),
-              if (socialWidget != null) ...[
-                pw.SizedBox(height: 6),
-                socialWidget,
-              ],
             ],
           ),
         ],

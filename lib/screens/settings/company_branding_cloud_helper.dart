@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import '../../services/firebase_boot_helper.dart';
 import '../../services/offline_firestore_guard.dart';
 import '../../services/pcm_photo_branding_service.dart';
 import '../../services/safe_preferences.dart';
@@ -47,6 +48,7 @@ class CompanyBrandingCloudHelper {
     PcmPhotoBrandingService.updateInMemory(data);
     if (Firebase.apps.isNotEmpty && OfflineFirestoreGuard.shouldAttemptCloud()) {
       try {
+        await FirebaseBootHelper.ensureAuthSession();
         await FirebaseFirestore.instance.collection('settings').doc('company_branding').set({
           'companyName': data.companyName,
           'phone': data.phoneNumber,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   // v3.1 PREMIUM LUXURY THEME
@@ -98,7 +99,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: 'NotoSansMalayalam',
+      fontFamily: GoogleFonts.notoSansMalayalam().fontFamily,
       primaryColor: AppColors.primaryButton,
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: ColorScheme.fromSeed(
@@ -107,11 +108,13 @@ class AppTheme {
         onPrimary: AppColors.pureWhite,
         surface: AppColors.background,
       ),
-      textTheme: const TextTheme(
-        headlineMedium: TextStyle(color: AppColors.labelColor, fontWeight: FontWeight.w900),
-        bodyLarge: TextStyle(color: Colors.black),
-        bodyMedium: TextStyle(color: Colors.black),
-        titleMedium: TextStyle(color: Colors.black),
+      textTheme: GoogleFonts.notoSansMalayalamTextTheme(
+        const TextTheme(
+          headlineMedium: TextStyle(color: AppColors.labelColor, fontWeight: FontWeight.w900),
+          bodyLarge: TextStyle(color: Colors.black),
+          bodyMedium: TextStyle(color: Colors.black),
+          titleMedium: TextStyle(color: Colors.black),
+        ),
       ),
     );
   }
@@ -120,7 +123,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      fontFamily: 'NotoSans',
+      fontFamily: GoogleFonts.notoSansMalayalam().fontFamily,
       primaryColor: AppColors.premiumGold,
       scaffoldBackgroundColor: AppColors.darkBackground,
       colorScheme: const ColorScheme.dark(
@@ -128,10 +131,12 @@ class AppTheme {
         secondary: Colors.blueAccent,
         surface: Color(0xFF1C1C1E),
       ),
-      textTheme: const TextTheme(
-        headlineMedium: TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
-        bodyLarge: TextStyle(color: Colors.white70),
-        bodyMedium: TextStyle(color: Colors.white70),
+      textTheme: GoogleFonts.notoSansMalayalamTextTheme(
+        const TextTheme(
+          headlineMedium: TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
+          bodyLarge: TextStyle(color: Colors.white70),
+          bodyMedium: TextStyle(color: Colors.white70),
+        ),
       ),
     );
   }

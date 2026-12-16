@@ -36,44 +36,8 @@ class QuotationTableBuilder {
           ],
         ),
         ...(() {
-          double getUnitFactor(String unit) {
-            if (unit == 'Meters' || unit == 'SqM') return 10.764;
-            if (unit == 'Inches') return 1.0 / 144.0;
-            if (unit == 'mm') return 10.764 / 1000000.0;
-            return 1.0;
-          }
-
           // Exclude hidden items from PDF table
-          final visibleItems = items.where((it) => !it.isHidden).toList();
-
-          final sanitizedItems = visibleItems.map((item) {
-            if ((item.unit == 'Meters' || item.unit == 'SqM') && (item.hasCove || item.designName == 'Cove Light')) {
-              final f = getUnitFactor(item.unit);
-              double rftVal = item.coveRft.isFinite ? item.coveRft : 0.0;
-              double l1 = item.coveLength > 0 ? item.coveLength : item.length;
-              double w1 = item.coveWidth > 0 ? item.coveWidth : item.width;
-              double q1 = item.coveQuantity > 0 ? item.coveQuantity : 1.0;
-              double l2 = item.coveLength2;
-              double w2 = item.coveWidth2 > 0 ? item.coveWidth2 : w1;
-              double q2 = item.coveQuantity2 > 0 ? item.coveQuantity2 : 0.0;
-              double nativeCalc = (l1 * w1 * q1) + (l2 * w2 * q2);
-              if (nativeCalc > 0 && (rftVal - (nativeCalc * f)).abs() < (rftVal - nativeCalc).abs()) {
-                rftVal = rftVal / f;
-              }
-              final q = item.quantity.isFinite && item.quantity > 0 ? item.quantity : 1.0;
-              final rate = item.coveRate > 0 ? item.coveRate : item.rate;
-              final trueTotalSqFt = rftVal * q * f;
-              final trueAmount = trueTotalSqFt * rate;
-              if (trueAmount > 0 && item.amount > trueAmount * 2) {
-                return item.copyWith(
-                  coveRft: rftVal,
-                  area: rftVal * q,
-                  amount: trueAmount,
-                );
-              }
-            }
-            return item;
-          }).toList();
+          final sanitizedItems = items.where((it) => !it.isHidden).toList();
 
           Map<String, List<QuotationItem>> roomGroups = {};
           for (var item in sanitizedItems) {

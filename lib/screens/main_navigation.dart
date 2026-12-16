@@ -13,8 +13,10 @@ import '../providers/navigation_provider.dart';
 import '../services/auth_service.dart';
 import '../models/user_model.dart';
 import 'settings/company_settings_screen.dart';
+import 'website_manager/website_manager_screen.dart' as wm;
 import 'clients/clients_screen.dart';
 import 'clients/deleted_sites_screen.dart';
+import 'finished_sites_screen.dart';
 import 'labor/labor_management_screen.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -283,6 +285,10 @@ class _RoleNavigationShellState extends State<RoleNavigationShell> with WidgetsB
                   _buildDrawerItem(Icons.calculate_outlined, lang.translate('CALCULATOR'), () { Navigator.pop(context); nav.setTab(2); }),
                   _buildDrawerItem(Icons.inventory_2_outlined, lang.isMalayalam ? 'മെറ്റീരിയൽസ്' : 'MATERIALS', () { Navigator.pop(context); nav.setTab(3); }),
                   _buildDrawerItem(Icons.history_outlined, lang.translate('FOLDERS'), () { Navigator.pop(context); nav.setTab(1); }),
+                  _buildDrawerItem(Icons.check_circle_outline, 'FINISHED SITES', () {
+                    Navigator.pop(context);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const FinishedSitesScreen()));
+                  }),
                   _buildDrawerItem(Icons.people_alt_outlined, lang.isMalayalam ? 'ക്ലയന്റുകൾ' : 'CLIENTS', () {
                     Navigator.pop(context);
                     Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientsScreen()));
@@ -318,11 +324,16 @@ class _RoleNavigationShellState extends State<RoleNavigationShell> with WidgetsB
                   }),
 
                 const Divider(),
-                if (role == UserRole.admin)
+                if (role == UserRole.admin) ...[
+                  _buildDrawerItem(Icons.web, 'Website Manager', () {
+                    Navigator.pop(context);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const wm.WebsiteManagerScreen()));
+                  }),
                   _buildDrawerItem(Icons.settings, 'Company & Bank Settings', () {
                     Navigator.pop(context);
                     Navigator.push(context, MaterialPageRoute(builder: (_) => const CompanySettingsScreen()));
                   }),
+                ],
                 _buildDrawerItem(Icons.language, lang.isMalayalam ? 'English-ലേക്ക് മാറുക' : 'Switch to Malayalam', () {
                   lang.setLanguage(lang.isMalayalam ? AppLanguage.english : AppLanguage.malayalam);
                   Navigator.pop(context);

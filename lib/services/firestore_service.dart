@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'firebase_boot_helper.dart';
 
 class FirestoreService {
   static final FirestoreService instance = FirestoreService._();
@@ -17,6 +18,7 @@ class FirestoreService {
     required String partnerLocation,
   }) async {
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       final payload = {
         'quoteId': quoteId,
         'clientName': clientName,
@@ -74,6 +76,7 @@ class FirestoreService {
 
   Future<void> saveProjectToCloud(Map<String, dynamic> payload) async {
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       final unitNumber = payload['unitNumber'] ?? payload['unit_number'];
       if (unitNumber != null && unitNumber.toString().isNotEmpty) {
         await _db.collection('quotations').doc(unitNumber.toString()).set(payload, SetOptions(merge: true));

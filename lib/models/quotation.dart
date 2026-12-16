@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'quotation_cloud_mapper.dart';
 import 'rental_model.dart';
 
 class Quotation {
@@ -69,6 +71,11 @@ class Quotation {
   final String? channelBrandQuality;
   final bool includeQualityInPdf;
 
+  // Finished & Deleted Sites Status
+  final bool isFinished;
+  final DateTime? finishedAt;
+  final bool isDeleted;
+
   Quotation({
     this.id,
     required this.unitNumber,
@@ -123,6 +130,9 @@ class Quotation {
     this.isChannelRustProof = true,
     this.channelAntiRustStatus = 'Rust-Proof — Heavy Galvanized Zinc Coating',
     this.channelBrandQuality = 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.',
+    this.isFinished = false,
+    this.finishedAt,
+    this.isDeleted = false,
   });
 
   static String sanitizeUnitNumber(String? raw) {
@@ -165,7 +175,7 @@ class Quotation {
       'discount': discount,
       'projectStatus': projectStatus,
       'approvalSignature': approvalSignature,
-      'rateTiers': rateTiers,
+      'rateTiers': jsonEncode(rateTiers),
       'partnerName': partnerName,
       'partnerPhone': partnerPhone,
       'partnerLocation': partnerLocation,
@@ -188,34 +198,24 @@ class Quotation {
       'channelAntiRustStatus': channelAntiRustStatus,
       'channelBrandQuality': channelBrandQuality,
       'includeQualityInPdf': includeQualityInPdf ? 1 : 0,
+      'isFinished': isFinished ? 1 : 0,
+      'finishedAt': finishedAt?.toIso8601String(),
+      'isDeleted': isDeleted ? 1 : 0,
     };
   }
 
-  Map<String, dynamic> toCloudMap() {
-    return {
-      ...toMap(),
-      'quoteId': sanitizeUnitNumber(unitNumber),
-      'partnerInfo': {
-        'name': partnerName ?? '',
-        'phone': partnerPhone ?? '',
-        'location': partnerLocation ?? '',
-      },
-      'partnerName': partnerName ?? '',
-      'partnerPhone': partnerPhone ?? '',
-      'partnerLocation': partnerLocation ?? '',
-      'items': items.map((e) => e.toMap(id ?? 0)).toList(),
-      'materials': materials.map((e) => e.toMap(id ?? 0)).toList(),
-      'rentals': rentals.map((e) => {
-        'itemName': e.itemName,
-        'siteName': e.siteName,
-        'startDate': e.startDate.toIso8601String(),
-        'dailyRate': e.dailyRate,
-        'quantity': e.quantity,
-        'status': e.status,
-      }).toList(),
-      'payments': payments.map((e) => e.toMap(id ?? 0)).toList(),
-    };
+  static List<Map<String, dynamic>> _decodeRateTiers(dynamic raw) {
+    if (raw is List) return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    if (raw is String && raw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) return decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      } catch (_) {}
+    }
+    return const [];
   }
+
+  Map<String, dynamic> toCloudMap() => QuotationCloudMapper.toCloudMap(this);
 
   Quotation copyWith({
     int? id,
@@ -271,6 +271,9 @@ class Quotation {
     String? channelAntiRustStatus,
     String? channelBrandQuality,
     bool? includeQualityInPdf,
+    bool? isFinished,
+    DateTime? finishedAt,
+    bool? isDeleted,
   }) {
     return Quotation(
       id: id ?? this.id,
@@ -326,6 +329,9 @@ class Quotation {
       channelAntiRustStatus: channelAntiRustStatus ?? this.channelAntiRustStatus,
       channelBrandQuality: channelBrandQuality ?? this.channelBrandQuality,
       includeQualityInPdf: includeQualityInPdf ?? this.includeQualityInPdf,
+      isFinished: isFinished ?? this.isFinished,
+      finishedAt: finishedAt ?? this.finishedAt,
+      isDeleted: isDeleted ?? this.isDeleted,
     );
   }
 
@@ -359,9 +365,9 @@ class Quotation {
       manualWeight: (map['manualWeight'] as num?)?.toDouble() ?? 0.0,
       advancePayment: (map['advancePayment'] as num?)?.toDouble() ?? 0.0,
       locationFolder: map['locationFolder'],
-      includeWastage: map['includeWastage'] == 1,
-      includeDigitalSignature: map['includeDigitalSignature'] == 1,
-      includeBankDetails: map['includeBankDetails'] != 0,
+      includeWastage: map['includeWastage'] == 1 || map['includeWastage'] == true,
+      includeDigitalSignature: map['includeDigitalSignature'] == 1 || map['includeDigitalSignature'] == true,
+      includeBankDetails: map['includeBankDetails'] != 0 && map['includeBankDetails'] != false,
       originalAmount: (map['originalAmount'] as num?)?.toDouble(),
       revisionNote: map['revisionNote'],
       globalMaterialCost: (map['globalMaterialCost'] as num?)?.toDouble() ?? 0.0,
@@ -369,7 +375,7 @@ class Quotation {
       discount: (map['discount'] as num?)?.toDouble() ?? 0.0,
       projectStatus: map['projectStatus'] ?? 'Planning',
       approvalSignature: map['approvalSignature'],
-      rateTiers: (map['rateTiers'] as List?)?.map((e) => Map<String, dynamic>.from(e)).toList() ?? const [],
+      rateTiers: _decodeRateTiers(map['rateTiers']),
       partnerName: (map['partnerInfo'] is Map ? map['partnerInfo']['name'] : null) ?? map['partnerName'] ?? map['partner_name'],
       partnerPhone: (map['partnerInfo'] is Map ? map['partnerInfo']['phone'] : null) ?? map['partnerPhone'] ?? map['partner_phone'],
       partnerLocation: (map['partnerInfo'] is Map ? map['partnerInfo']['location'] : null) ?? map['partnerLocation'] ?? map['partner_location'],
@@ -391,6 +397,10 @@ class Quotation {
       isChannelRustProof: map['isChannelRustProof'] != 0 && map['isChannelRustProof'] != false,
       channelAntiRustStatus: map['channelAntiRustStatus'] ?? map['channel_anti_rust_status'] ?? 'Rust-Proof — Heavy Galvanized Zinc Coating',
       channelBrandQuality: map['channelBrandQuality'] ?? map['channel_brand_quality'] ?? 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.',
+      includeQualityInPdf: map['includeQualityInPdf'] != 0 && map['includeQualityInPdf'] != false,
+      isFinished: map['isFinished'] == 1 || map['isFinished'] == true || map['is_finished'] == 1 || map['is_finished'] == true,
+      finishedAt: map['finishedAt'] != null ? DateTime.tryParse(map['finishedAt'].toString()) : (map['finished_at'] != null ? DateTime.tryParse(map['finished_at'].toString()) : null),
+      isDeleted: map['isDeleted'] == 1 || map['isDeleted'] == true || map['is_deleted'] == 1 || map['is_deleted'] == true,
       items: items,
       materials: materials,
       rentals: rentals,
@@ -398,30 +408,8 @@ class Quotation {
     );
   }
 
-  factory Quotation.fromCloudMap(Map<String, dynamic> map) {
-    final List<dynamic> itemsList = map['items'] ?? [];
-    final items = itemsList.map((e) => QuotationItem.fromMap(Map<String, dynamic>.from(e))).toList();
-    
-    final List<dynamic> materialsList = map['materials'] ?? [];
-    final materials = materialsList.map((e) => MaterialAssignment.fromMap(Map<String, dynamic>.from(e))).toList();
-    
-    final List<dynamic> rentalsList = map['rentals'] ?? [];
-    final rentals = rentalsList.map((e) => RentalRecord(
-      id: e['id']?.toString() ?? '',
-      itemName: e['itemName'] ?? '',
-      siteName: e['siteName'] ?? '',
-      siteId: e['quotationId']?.toString() ?? '',
-      startDate: DateTime.tryParse(e['startDate'] ?? '') ?? DateTime.now(),
-      dailyRate: (e['dailyRate'] as num?)?.toDouble() ?? 0.0,
-      quantity: (e['quantity'] as num?)?.toDouble() ?? 0.0,
-      status: e['status'] ?? '',
-    )).toList();
-    
-    final List<dynamic> paymentsList = map['payments'] ?? [];
-    final payments = paymentsList.map((e) => PaymentRecord.fromMap(Map<String, dynamic>.from(e))).toList();
-    
-    return Quotation.fromMap(map, items, materials: materials, rentals: rentals, payments: payments);
-  }
+  factory Quotation.fromCloudMap(Map<String, dynamic> map) =>
+      QuotationCloudMapper.fromCloudMap(map);
 }
 
 class MaterialAssignment {
@@ -550,7 +538,7 @@ class QuotationItem {
     this.centralLength = 0.0,
     this.centralWidth = 0.0,
     this.centralQuantity = 1.0,
-    this.centralUnit = 'SqFt',
+    this.centralUnit = 'Meter',
     this.hasCove = false,
     this.coveRft = 0.0,
     this.coveRate = 0.0,
@@ -560,7 +548,7 @@ class QuotationItem {
     this.coveLength2 = 0.0,
     this.coveWidth2 = 0.0,
     this.coveQuantity2 = 1.0,
-    this.coveUnit = 'RFT',
+    this.coveUnit = 'Meter',
     this.isHidden = false,
     this.isSelected = true,
     this.sheetName,
@@ -768,7 +756,7 @@ class QuotationItem {
       centralLength: (map['centralLength'] as num?)?.toDouble() ?? 0.0,
       centralWidth: (map['centralWidth'] as num?)?.toDouble() ?? 0.0,
       centralQuantity: (map['centralQuantity'] as num?)?.toDouble() ?? 1.0,
-      centralUnit: map['centralUnit'] ?? 'SqFt',
+      centralUnit: (map['centralUnit'] == null || map['centralUnit'] == 'SqFt') ? 'Meter' : map['centralUnit'],
       hasCove: map['hasCove'] == 1 || map['hasCove'] == true,
       coveRft: (map['coveRft'] as num?)?.toDouble() ?? 0.0,
       coveRate: (map['coveRate'] as num?)?.toDouble() ?? 0.0,
@@ -778,7 +766,7 @@ class QuotationItem {
       coveLength2: (map['coveLength2'] as num?)?.toDouble() ?? 0.0,
       coveWidth2: (map['coveWidth2'] as num?)?.toDouble() ?? 0.0,
       coveQuantity2: (map['coveQuantity2'] as num?)?.toDouble() ?? 1.0,
-      coveUnit: map['coveUnit'] ?? 'RFT',
+      coveUnit: (map['coveUnit'] == null || map['coveUnit'] == 'RFT') ? 'Meter' : map['coveUnit'],
       isHidden: map['isHidden'] == 1 || map['isHidden'] == true,
       isSelected: map['isSelected'] == null || map['isSelected'] == 1 || map['isSelected'] == true,
       sheetName: map['sheetName'],

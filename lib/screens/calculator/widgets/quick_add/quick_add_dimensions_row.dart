@@ -16,8 +16,10 @@ class QuickAddDimensionsRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: _field('L', ctrl.lengthController, cardColor: cardColor, onChanged: (val) {
-          if (ctrl.coveLengthController.text.isEmpty || ctrl.coveLengthController.text == ctrl.lastLength) {
-            ctrl.coveLengthController.text = val;
+          if (ctrl.hasCove && ctrl.isCoveCeilingOn) {
+            if (ctrl.coveLengthController.text.isEmpty || ctrl.coveLengthController.text == ctrl.lastLength) {
+              ctrl.coveLengthController.text = val;
+            }
           }
           ctrl.lastLength = val;
           ctrl.updateLivePreview();
@@ -25,13 +27,15 @@ class QuickAddDimensionsRow extends StatelessWidget {
         })),
         const SizedBox(width: 8),
         Expanded(child: _field('Width', ctrl.widthController, enabled: true, cardColor: cardColor, onChanged: (val) {
-          double wVal = double.tryParse(val.replaceAll(',', '.')) ?? 0;
-          double hVal = double.tryParse(ctrl.coveWidth2Controller.text.replaceAll(',', '.')) ?? double.tryParse(ctrl.coveWidthController.text.replaceAll(',', '.')) ?? 0;
-          double adjW = wVal - (2 * hVal);
-          if (adjW < 0) adjW = 0;
+          if (ctrl.hasCove && ctrl.isCoveCeilingOn) {
+            double wVal = double.tryParse(val.replaceAll(',', '.')) ?? 0;
+            double hVal = double.tryParse(ctrl.coveWidth2Controller.text.replaceAll(',', '.')) ?? double.tryParse(ctrl.coveWidthController.text.replaceAll(',', '.')) ?? 0;
+            double adjW = wVal - (2 * hVal);
+            if (adjW < 0) adjW = 0;
 
-          if (ctrl.coveLength2Controller.text.isEmpty) {
-            ctrl.coveLength2Controller.text = adjW > 0 ? (adjW == adjW.roundToDouble() ? adjW.toInt().toString() : adjW.toString()) : (wVal > 0 ? val : '');
+            if (ctrl.coveLength2Controller.text.isEmpty) {
+              ctrl.coveLength2Controller.text = adjW > 0 ? (adjW == adjW.roundToDouble() ? adjW.toInt().toString() : adjW.toString()) : (wVal > 0 ? val : '');
+            }
           }
           ctrl.lastLength = ctrl.lengthController.text;
           ctrl.lastWidth = val;

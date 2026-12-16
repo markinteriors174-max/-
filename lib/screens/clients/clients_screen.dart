@@ -229,11 +229,12 @@ class _ClientsScreenState extends State<ClientsScreen> {
             }
           }
 
-          // Sort by createdAt descending
-          allClients.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          // Filter out finished sites for active REGISTERED CLIENTS view
+          final activeClients = allClients.where((c) => !c.isFinished).toList();
+          activeClients.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
           // Extract locations for filter dropdown dynamically
-          final locSet = allClients
+          final locSet = activeClients
               .map((c) => c.siteLocation.trim())
               .where((loc) => loc.isNotEmpty)
               .toSet()
@@ -246,7 +247,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
               : 'ALL LOCATIONS';
 
           // Filter by location
-          List<Client> filteredClients = allClients;
+          List<Client> filteredClients = activeClients;
           if (activeLocationFilter != 'ALL LOCATIONS') {
             filteredClients = filteredClients
                 .where((c) => c.siteLocation.trim().toUpperCase() == activeLocationFilter.toUpperCase())

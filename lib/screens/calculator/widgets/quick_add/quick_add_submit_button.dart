@@ -58,10 +58,11 @@ class QuickAddSubmitButton extends StatelessWidget {
                 ctrl.rateController.text = '105';
               }
 
-              // If cove details were filled, ensure hasCove is true
-              if (coveSqft > 0 || ctrl.coveLengthController.text.isNotEmpty) {
-                ctrl.hasCove = true;
-              }
+              // Enforce strictly that Plain, Cove, Center, and Curtain Box are only active if their toggle switches are ON
+              ctrl.hasCove = ctrl.isCoveCeilingOn;
+              ctrl.hasCentralDesign = ctrl.isCenterCeilingOn;
+              ctrl.hasCurtainBox = ctrl.isCurtainBoxOn;
+              ctrl.isCeilingDesign = ctrl.isPlainCeilingOn;
 
               final messenger = ScaffoldMessenger.of(context);
               void showError(String err) {

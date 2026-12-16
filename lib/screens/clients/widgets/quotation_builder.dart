@@ -20,8 +20,10 @@ import 'progress_carousel.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
+import '../helpers/site_quotation_hydrator.dart';
 import '../../calculator/calculator_screen.dart';
 import '../../../services/database_service.dart';
+import '../../../services/site_folder_stream_service.dart';
 import '../../../models/quotation.dart';
 import '../../../services/customer_sync_service.dart';
 import '../../../services/photo_notification_service.dart';
@@ -131,135 +133,18 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
       builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)),
     );
 
-    Quotation? matchedQuota;
     final cleanUnit = ClientService.normalizeUnitNumber(widget.client.unitNumber);
-
-    try {
-      matchedQuota = await DatabaseService.instance
-          .getQuotationByProjectIdOrUnit(
-            cleanUnit,
-            altUnit: widget.client.id,
-            clientPhone: widget.client.phoneNumber,
-          )
-          .timeout(const Duration(seconds: 4), onTimeout: () => null);
-    } catch (e) {
-      debugPrint('Quotation lookup notice: $e');
-    }
-
-    // Query Cloud Firestore if matchedQuota is null or has 0 items
-    if (matchedQuota == null || matchedQuota.items.isEmpty) {
-      try {
-        final cloudQ = await CustomerSyncService.instance.getQuotationFromCloud(cleanUnit) ??
-            await CustomerSyncService.instance.getQuotationFromCloud(widget.client.unitNumber) ??
-            await CustomerSyncService.instance.getQuotationFromCloud(widget.client.id);
-        if (cloudQ != null && cloudQ.items.isNotEmpty) {
-          matchedQuota = cloudQ;
-          try {
-            await DatabaseService.instance.saveFullQuotation(cloudQ);
-          } catch (_) {}
-        }
-      } catch (e) {
-        debugPrint('Cloud quotation lookup notice in _openCalculator: $e');
-      }
-    }
-
-    // Ensure room items array is fetched from database if matchedQuota has 0 items
-    if (matchedQuota == null || matchedQuota.items.isEmpty) {
-      try {
-        final fetchedItems = await DatabaseService.instance.getQuotationItems(
-          cleanUnit,
-          altUnit: widget.client.id,
-          clientPhone: widget.client.phoneNumber,
-          clientName: widget.client.clientName,
-          quotationId: matchedQuota?.id,
-        ).timeout(const Duration(seconds: 3), onTimeout: () => []);
-
-        if (fetchedItems.isNotEmpty) {
-          if (matchedQuota != null) {
-            matchedQuota = matchedQuota.copyWith(items: fetchedItems);
-          } else {
-            matchedQuota = Quotation(
-              unitNumber: cleanUnit,
-              clientName: widget.client.clientName,
-              clientPhone: widget.client.phoneNumber,
-              clientLocation: widget.client.siteLocation,
-              locationFolder: widget.client.siteLocation,
-              date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
-              totalAmount: widget.client.totalContractAmount,
-              paidAmount: widget.client.advanceReceived,
-              balanceAmount: widget.client.balanceDue,
-              manualAmount: widget.client.totalContractAmount,
-              items: fetchedItems,
-              materials: const [],
-              rentals: const [],
-              payments: widget.client.advanceReceived > 0
-                  ? [
-                      PaymentRecord(
-                        description: 'Advance Received',
-                        amount: widget.client.advanceReceived,
-                        date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
-                      )
-                    ]
-                  : const [],
-              projectStatus: widget.client.status,
-            );
-          }
-        }
-      } catch (e) {
-        debugPrint('Quotation items lookup notice in _openCalculator: $e');
-      }
-    }
-
-    // Fallback draft if no quotation exists yet
-    matchedQuota ??= Quotation(
-      unitNumber: cleanUnit,
-      clientName: widget.client.clientName,
-      clientPhone: widget.client.phoneNumber,
-      clientLocation: widget.client.siteLocation,
-      locationFolder: widget.client.siteLocation,
-      date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
-      totalAmount: widget.client.totalContractAmount,
-      paidAmount: widget.client.advanceReceived,
-      balanceAmount: widget.client.balanceDue,
-      manualAmount: widget.client.totalContractAmount,
-      items: const [],
-      materials: const [],
-      rentals: const [],
-      payments: widget.client.advanceReceived > 0
-          ? [
-              PaymentRecord(
-                description: 'Advance Received',
-                amount: widget.client.advanceReceived,
-                date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
-              )
-            ]
-          : const [],
-      projectStatus: widget.client.status,
+    final Quotation matchedQuota = await SiteQuotationHydrator.hydrateForClient(
+      widget.client,
+      initialQuotation: _activeQuotation,
     );
-
-    // Reuse existing project ID if matchedQuota.id is 0 or null
-    final quota = matchedQuota;
-    if (quota.id == null || quota.id == 0) {
-      try {
-        final existing = await DatabaseService.instance.findActiveProjectForClient(
-          phone: widget.client.phoneNumber,
-          name: widget.client.clientName,
-        );
-        if (existing != null && existing.id != null) {
-          matchedQuota = quota.copyWith(
-            id: existing.id,
-            items: quota.items.isNotEmpty ? quota.items : existing.items,
-          );
-        }
-      } catch (_) {}
-    }
 
     if (mounted) {
       // Close loading dialog
       Navigator.pop(context);
 
       final currentQuota = matchedQuota;
-      final targetId = (currentQuota?.id != null && currentQuota!.id! > 0)
+      final targetId = (currentQuota.id != null && currentQuota.id! > 0)
           ? currentQuota.id.toString()
           : (cleanUnit.isNotEmpty ? cleanUnit : widget.client.id);
 
@@ -805,12 +690,12 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
         final bool hasCentral = item.hasCentralDesign;
 
         double factor = 1.0;
-        if (item.unit == 'Meters' || item.unit == 'SqM') {
-          factor = 10.764;
-        } else if (item.unit == 'Inches') {
+        if (item.unit == 'Inches' || item.unit == 'in') {
           factor = 1.0 / 144.0;
         } else if (item.unit == 'mm') {
-          factor = 10.764 / 1000000.0;
+          factor = 1.0 / 1000000.0;
+        } else if (item.unit == 'cm' || item.unit == 'CM') {
+          factor = 1.0 / 10000.0;
         }
 
         double ceilingArea = 0.0;
@@ -943,6 +828,8 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
                       workerSharePaid: wsPaid,
                       onOpenAgentCommission: () async { await AgentCommissionDialog.show(context, widget.client); if (mounted) setState(() {}); },
                       onOpenWorkerShare: () async { await WorkerCompanyShareDialog.show(context, widget.client); if (mounted) setState(() {}); },
+                      isFinished: widget.client.isFinished,
+                      onToggleFinished: () => _toggleSiteFinished(widget.client),
                       onDelete: _deleteProfile,
                     );
                   },
@@ -953,5 +840,74 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
         ),
       ),
     );
+  }
+
+  Future<void> _toggleSiteFinished(Client client) async {
+    final bool willFinish = !client.isFinished;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(willFinish ? 'Mark Site as Finished?' : 'Restore to Active Site Folders?', style: const TextStyle(fontWeight: FontWeight.bold)),
+        content: Text(willFinish
+            ? 'Mark ${client.clientName} (${client.unitNumber}) as Finished & Paid?\nIt will move to Finished Sites.'
+            : 'Restore ${client.clientName} (${client.unitNumber}) back to Active Site Folders?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCEL'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: willFinish ? const Color(0xFF0F766E) : const Color(0xFF4338CA),
+              foregroundColor: Colors.white,
+            ),
+            icon: Icon(willFinish ? Icons.check_circle_outline : Icons.folder_open, size: 18),
+            label: Text(willFinish ? 'FINISH SITE' : 'RESTORE TO SITE FOLDER'),
+            onPressed: () => Navigator.pop(ctx, true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      final cleanUnit = client.unitNumber.replaceAll('#', '').trim();
+      final q = await DatabaseService.instance.getQuotationByProjectIdOrUnit(cleanUnit);
+      if (q != null) {
+        final updatedQ = q.copyWith(
+          isFinished: willFinish,
+          finishedAt: willFinish ? DateTime.now() : null,
+          projectStatus: willFinish ? 'Completed' : 'Planning',
+        );
+        await DatabaseService.instance.updateQuotation(updatedQ);
+        try {
+          await CustomerSyncService.instance.saveQuotationToCloud(updatedQ);
+        } catch (_) {}
+      }
+
+      try {
+        await FirebaseFirestore.instance
+            .collection('clients')
+            .doc(client.id)
+            .set({'isFinished': willFinish, 'is_finished': willFinish, 'finishedAt': willFinish ? DateTime.now().toIso8601String() : null}, SetOptions(merge: true));
+        await FirebaseFirestore.instance
+            .collection('quotations')
+            .doc(cleanUnit)
+            .set({'isFinished': willFinish, 'is_finished': willFinish, 'finishedAt': willFinish ? DateTime.now().toIso8601String() : null}, SetOptions(merge: true));
+      } catch (_) {}
+
+      SiteFolderStreamService.instance.refreshFromCloud();
+      widget.onRefresh();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(willFinish
+                ? '✓ ${client.clientName} marked as Finished & moved to Finished Sites.'
+                : '✓ ${client.clientName} restored to Active Site Folders.'),
+            backgroundColor: willFinish ? const Color(0xFF0F766E) : const Color(0xFF4338CA),
+          ),
+        );
+      }
+    }
   }
 }

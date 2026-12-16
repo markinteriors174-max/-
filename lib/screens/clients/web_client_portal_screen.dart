@@ -4,6 +4,8 @@ import '../../models/client_model.dart';
 import '../../services/client_service.dart';
 import '../../theme/app_theme.dart';
 import 'project_hub_page.dart';
+import 'widgets/web_dynamic_showcase.dart';
+import 'widgets/web_portal_footer.dart';
 
 class WebClientPortalScreen extends StatefulWidget {
   const WebClientPortalScreen({super.key});
@@ -508,12 +510,9 @@ class _WebClientPortalScreenState extends State<WebClientPortalScreen> {
 
                 const SizedBox(height: 40),
 
-                // Footer
-                const Text(
-                  'PREMIUM CEILING MASTER | WAYANAD   •   MOB: 93 83 40 61 85\nEmail: MARKINTERIOR174@GMAIL.COM',
-                  style: TextStyle(fontSize: 11, color: Colors.grey),
-                  textAlign: TextAlign.center,
-                ),
+                const WebDynamicShowcase(),
+                const SizedBox(height: 32),
+                const WebPortalFooter(),
               ],
             ),
           ),

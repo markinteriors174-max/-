@@ -8,6 +8,7 @@ import '../../calculator/project_edit_controller.dart';
 import '../../home/gallery/gallery_site_link_service.dart';
 import 'client_site_photo_entry.dart';
 import 'client_site_photo_group_helper.dart';
+import 'site_quotation_hydrator.dart';
 
 class SiteFolderCalculatorBridge {
   static String _stripRoom(String raw) =>
@@ -49,10 +50,13 @@ class SiteFolderCalculatorBridge {
   }
 
   static Future<Quotation> buildEditableQuotation(Client client, ClientSitePhotoEntry entry) async {
-    final existing = await GallerySiteLinkService.loadClientQuotation(client);
+    final loaded = await GallerySiteLinkService.loadClientQuotation(client);
+    final existing = (loaded != null && loaded.items.isNotEmpty)
+        ? loaded
+        : await SiteQuotationHydrator.hydrateForClient(client, initialQuotation: loaded);
     final photoItem = buildItemFromPhotoEntry(entry);
     final unitNum = ClientService.normalizeUnitNumber(client.unitNumber);
-    if (existing != null) {
+    if (existing.items.isNotEmpty || existing.totalAmount > 0 || existing.id != null) {
       final targetBase = _stripRoom(photoItem.roomName);
       final items = List<QuotationItem>.from(existing.items);
       final firstIdx = items.indexWhere((it) => _stripRoom(it.roomName) == targetBase);

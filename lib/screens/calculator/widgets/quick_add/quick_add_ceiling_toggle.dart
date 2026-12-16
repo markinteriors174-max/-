@@ -5,6 +5,7 @@ import 'plain_ceiling/plain_ceiling_card.dart';
 import 'cove_ceiling/cove_ceiling_card.dart';
 import 'standard_center/standard_center_widget.dart';
 import 'custom_center/custom_center_widget.dart';
+import 'curtain_box/curtain_box_widget.dart';
 
 class QuickAddCeilingToggle extends StatefulWidget {
   final CalculatorController ctrl;
@@ -38,8 +39,8 @@ class _QuickAddCeilingToggleState extends State<QuickAddCeilingToggle> {
           StandardCenterWidget(
             ctrl: widget.ctrl,
             isActive: widget.ctrl.isCenterCeilingOn,
-            linearUnitLabel: 'Feet',
-            areaUnitLabel: 'SqFt',
+            linearUnitLabel: widget.ctrl.unit.isNotEmpty ? widget.ctrl.unit : 'Meter',
+            areaUnitLabel: widget.ctrl.isMetric ? 'm²' : 'SqFt',
             activeType: widget.ctrl.activeCenterType,
             onTypeChanged: (type) => setState(() => widget.ctrl.activeCenterType = type),
             onToggle: (val) {
@@ -59,8 +60,8 @@ class _QuickAddCeilingToggleState extends State<QuickAddCeilingToggle> {
           CustomCenterWidget(
             ctrl: widget.ctrl,
             isActive: widget.ctrl.isCenterCeilingOn,
-            linearUnitLabel: 'Feet',
-            areaUnitLabel: 'SqFt',
+            linearUnitLabel: widget.ctrl.unit.isNotEmpty ? widget.ctrl.unit : 'Meter',
+            areaUnitLabel: widget.ctrl.isMetric ? 'm²' : 'SqFt',
             activeType: widget.ctrl.activeCenterType,
             onTypeChanged: (type) => setState(() => widget.ctrl.activeCenterType = type),
             onToggle: (val) {
@@ -76,6 +77,22 @@ class _QuickAddCeilingToggleState extends State<QuickAddCeilingToggle> {
             },
             onUnitChanged: (_) {},
           ),
+        const SizedBox(height: 6),
+        CurtainBoxWidget(
+          ctrl: widget.ctrl,
+          isActive: widget.ctrl.isCurtainBoxOn,
+          onToggle: (val) {
+            setState(() {
+              widget.ctrl.isCurtainBoxOn = val;
+              if (val) {
+                widget.ctrl.isPlainCeilingOn = false;
+                QuickAddActions.toggleCeilingDesign(widget.ctrl, false);
+              }
+              QuickAddActions.toggleCurtainBox(widget.ctrl, val);
+              widget.ctrl.notifyUI();
+            });
+          },
+        ),
       ],
     );
   }

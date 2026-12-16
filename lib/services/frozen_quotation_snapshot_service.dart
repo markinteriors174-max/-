@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../models/quotation.dart';
 import 'client_service.dart';
+import 'firebase_boot_helper.dart';
 import 'offline_firestore_guard.dart';
 import 'safe_preferences.dart';
 
@@ -32,6 +33,7 @@ class FrozenQuotationSnapshotService {
     await prefs?.setString(_cacheKey(siteId), jsonEncode(updated));
     if (syncCloud && Firebase.apps.isNotEmpty && OfflineFirestoreGuard.isOnline) {
       try {
+        await FirebaseBootHelper.ensureAuthSession();
         final db = FirebaseFirestore.instance;
         await db.collection('sites').doc(siteId).set({...snap, 'updatedAtServer': FieldValue.serverTimestamp()}, SetOptions(merge: true)).timeout(const Duration(seconds: 5));
         await db.collection('sites').doc(siteId).collection('snapshots').doc(versionId).set(snap).timeout(const Duration(seconds: 5));

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pcm_wayanad/screens/calculator/calculator_controller.dart';
 import 'package:pcm_wayanad/screens/calculator/units/calculator_unit_helper.dart';
+import 'package:pcm_wayanad/utils/pcm_math_engine.dart';
 import 'standard_center_type_selector.dart';
 import 'standard_center_rows_widget.dart';
 import 'standard_center_summary_widget.dart';
@@ -59,40 +60,18 @@ class _StandardCenterWidgetState extends State<StandardCenterWidget> {
     }
 
     final unit = CalculatorUnitHelper.availableUnits.contains(ctrl.centralUnit) ? ctrl.centralUnit : 'Meter';
-    double areaFactor = 1.0;
-    switch (unit.toLowerCase()) {
-      case 'cm':
-        areaFactor = 1.0 / (30.48 * 30.48);
-        break;
-      case 'meters':
-      case 'meter':
-      case 'sqm':
-      case 'm':
-        areaFactor = 10.7639104;
-        break;
-      case 'inches':
-      case 'inch':
-      case 'in':
-        areaFactor = 1.0 / 144.0;
-        break;
-      case 'mm':
-        areaFactor = 10.7639104 / 1000000.0;
-        break;
-      case 'feet':
-      case 'sqft':
-      case 'ft':
-      default:
-        areaFactor = 1.0;
-        break;
-    }
+    final double areaFactor = PcmMathEngine.getUnitConversionFactor(unit);
 
     final primaryL = double.tryParse(ctrl.centralLengthController.text.replaceAll(',', '.')) ?? 0.0;
     final primaryW = double.tryParse(ctrl.centralWidthController.text.replaceAll(',', '.')) ?? 0.0;
     final primaryQText = ctrl.centralQuantityController.text.trim();
     final primaryQ = primaryQText.isEmpty ? 1.0 : (double.tryParse(primaryQText.replaceAll(',', '.')) ?? 1.0);
-    final primarySqFt = (primaryL * primaryW * primaryQ) * areaFactor;
+    final primaryRawArea = primaryL * primaryW * primaryQ;
+    final primarySqFt = primaryRawArea * areaFactor;
 
-    ctrl.centralAreaController.text = primarySqFt > 0 ? primarySqFt.toStringAsFixed(2) : '';
+    ctrl.centralAreaController.text = (ctrl.isMetric ? primaryRawArea : primarySqFt) > 0
+        ? (ctrl.isMetric ? primaryRawArea : primarySqFt).toStringAsFixed(2)
+        : '';
 
     double extraRowsSqFtSum = 0.0;
     for (var r in ctrl.extraCentralRows) {
@@ -100,14 +79,17 @@ class _StandardCenterWidgetState extends State<StandardCenterWidget> {
       final b = double.tryParse(r.widthController.text.replaceAll(',', '.')) ?? 0.0;
       final qText = r.quantityController.text.trim();
       final q = qText.isEmpty ? 1.0 : (double.tryParse(qText.replaceAll(',', '.')) ?? 1.0);
-      final rowSqFt = (l * b * q) * areaFactor;
-      r.areaController.text = rowSqFt > 0 ? rowSqFt.toStringAsFixed(2) : '';
+      final rawRowArea = l * b * q;
+      final rowSqFt = rawRowArea * areaFactor;
+      r.areaController.text = (ctrl.isMetric ? rawRowArea : rowSqFt) > 0
+          ? (ctrl.isMetric ? rawRowArea : rowSqFt).toStringAsFixed(2)
+          : '';
       extraRowsSqFtSum += rowSqFt;
     }
 
     final totalSqFt = primarySqFt + extraRowsSqFtSum;
     final rate = double.tryParse(ctrl.centralRateController.text.replaceAll(',', '.')) ?? 105.0;
-    final totalAmount = totalSqFt * rate;
+    final totalAmount = PcmMathEngine.calculateAmount(areaSqFt: totalSqFt, rate: rate);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),

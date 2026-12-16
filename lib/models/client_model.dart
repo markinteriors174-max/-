@@ -22,6 +22,8 @@ class Client {
   final DateTime? nextPaymentDueDate;
   final double discount;        // structural discount on final bill
   final String projectType;     // 'House' ('വീട്') | 'Commercial' | 'Renovation' | 'Villa'
+  final bool isFinished;
+  final DateTime? finishedAt;
   // ─────────────────────────────────────────────────────────────
 
   Client({
@@ -46,6 +48,8 @@ class Client {
     this.nextPaymentDueDate,
     this.discount = 0.0,
     this.projectType = 'House',
+    this.isFinished = false,
+    this.finishedAt,
   });
 
   double get balanceDue => totalContractAmount - advanceReceived - discount;
@@ -76,6 +80,9 @@ class Client {
       'projectType': projectType,
       'category': projectType,
       'siteType': projectType,
+      'isFinished': isFinished,
+      'is_finished': isFinished,
+      'finishedAt': finishedAt?.toIso8601String(),
     };
   }
 
@@ -172,6 +179,8 @@ class Client {
           : null,
       discount: (data['discount_amount'] ?? data['discount'] as num?)?.toDouble() ?? 0.0,
       projectType: (rawType != null && rawType.isNotEmpty) ? rawType : 'House',
+      isFinished: data['isFinished'] == true || data['is_finished'] == true || data['isFinished'] == 1 || data['is_finished'] == 1,
+      finishedAt: data['finishedAt'] != null ? DateTime.tryParse(data['finishedAt'].toString()) : (data['finished_at'] != null ? DateTime.tryParse(data['finished_at'].toString()) : null),
     );
   }
 
@@ -197,6 +206,8 @@ class Client {
     DateTime? nextPaymentDueDate,
     double? discount,
     String? projectType,
+    bool? isFinished,
+    DateTime? finishedAt,
   }) {
     return Client(
       id: id ?? this.id,
@@ -220,6 +231,8 @@ class Client {
       nextPaymentDueDate: nextPaymentDueDate ?? this.nextPaymentDueDate,
       discount: discount ?? this.discount,
       projectType: projectType ?? this.projectType,
+      isFinished: isFinished ?? this.isFinished,
+      finishedAt: finishedAt ?? this.finishedAt,
     );
   }
 }

@@ -21,9 +21,8 @@ class CalculatorTotalsHelper {
     double totalAreaSqFt = 0.0;
 
     for (var item in visibleItems) {
-      double factor = PcmMathEngine.getUnitConversionFactor(item.unit);
       double normalizedArea = CalculatorUtils.getNormalizedAreaSqFt(item);
-      final double itemAmt = item.amount > 0 ? item.amount : (normalizedArea * factor * item.rate);
+      final double itemAmt = item.amount > 0 ? item.amount : (normalizedArea * item.rate);
       subtotal += itemAmt;
       totalAreaSqFt += normalizedArea;
     }

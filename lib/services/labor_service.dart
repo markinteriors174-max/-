@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/labor_models.dart';
+import 'firebase_boot_helper.dart';
 
 class LaborService {
   static final LaborService instance = LaborService._init();
@@ -19,6 +20,7 @@ class LaborService {
 
   Future<void> addWorker(Worker worker) async {
     try {
+      await FirebaseBootHelper.ensureAuthSession();
       if (worker.id.isNotEmpty) {
         await _firestore.collection('workers').doc(worker.id).set(worker.toMap());
       } else {
@@ -103,6 +105,7 @@ class LaborService {
         'date': DateTime.now().toIso8601String().split('T').first,
       };
 
+      await FirebaseBootHelper.ensureAuthSession();
       await _firestore.collection('labor_logs').add(entry);
     } catch (e) {
       debugPrint('Error checking in worker: $e');
@@ -115,6 +118,7 @@ class LaborService {
   }) async {
     try {
       final checkOutTime = DateTime.now();
+      await FirebaseBootHelper.ensureAuthSession();
       await _firestore.collection('labor_logs').doc(entryId).update({
         'status': 'completed',
         'checkOutTime': checkOutTime.toIso8601String(),

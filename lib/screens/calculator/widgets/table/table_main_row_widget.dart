@@ -9,14 +9,14 @@ class TableMainRowWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isArea = item.unit == 'SqFt' || item.unit == 'SqM' || item.unit == 'Meters' || item.unit == 'Inches' || item.unit == 'mm' || item.unit == 'Feet';
+    final isArea = item.unit == 'SqFt' || item.unit == 'SqM' || item.unit == 'Meter' || item.unit == 'Meters' || item.unit == 'Inches' || item.unit == 'mm' || item.unit == 'Feet';
     double factor = 1.0;
-    if (item.unit == 'Meters' || item.unit == 'SqM') {
-      factor = 10.764;
-    } else if (item.unit == 'Inches') {
+    if (item.unit == 'Inches' || item.unit == 'in') {
       factor = 1.0 / 144.0;
     } else if (item.unit == 'mm') {
-      factor = 10.764 / 1000000.0;
+      factor = 1.0 / 1000000.0;
+    } else if (item.unit == 'cm' || item.unit == 'CM') {
+      factor = 1.0 / 10000.0;
     }
 
     double displayLength = item.length;

@@ -17,6 +17,9 @@ class RoundCenterQuotationHelper {
     double ccQ = double.tryParse(ctrl.customCenterQuantityController.text.replaceAll(',', '.')) ?? 1.0;
     if (ccQ == 0) ccQ = 1.0;
     double primaryArea = ccL * ccW * ccQ;
+    double nativeTotal = primaryArea > 0 ? primaryArea * q : 0.0;
+    double itemSqFt = nativeTotal * factor;
+    double itemAmount = (primaryArea > 0 ? primaryArea * q : 0.0) * factor * userRate;
 
     final newItem = QuotationItem(
       roomName: roomName,
@@ -26,9 +29,9 @@ class RoundCenterQuotationHelper {
       width: ccW,
       height: 0,
       quantity: q,
-      area: primaryArea > 0 ? primaryArea * q : 0.0,
+      area: itemSqFt,
       rate: userRate,
-      amount: (primaryArea > 0 ? primaryArea * q : 0.0) * factor * userRate,
+      amount: itemAmount,
       brandName: brandName,
       designName: 'Round Design',
       floor: ctrl.selectedFloor,

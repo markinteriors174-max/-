@@ -47,24 +47,10 @@ class CalculatorUnitHelper {
 
   static void convertPlainUnits(CalculatorController ctrl, String oldUnit, String newUnit) {
     if (oldUnit == newUnit) return;
-    final wasMetric = ctrl.isMetric;
-    final normalized = newUnit.toLowerCase();
-    final isMetric = normalized.contains('meter') || normalized.contains('sqm') || normalized.contains('rmt') || normalized == 'cm' || normalized == 'mm';
-    if (wasMetric != isMetric) {
-      if (isMetric) {
-        ctrl.centralUnit = 'Meter';
-        ctrl.customCenterUnit = 'Meter';
-        ctrl.coveUnit = 'Meter';
-      } else {
-        ctrl.centralUnit = 'Feet';
-        ctrl.customCenterUnit = 'Feet';
-        ctrl.coveUnit = 'Feet';
-      }
-    } else {
-      ctrl.centralUnit = newUnit;
-      ctrl.customCenterUnit = newUnit;
-      ctrl.coveUnit = newUnit;
-    }
+    ctrl.unit = newUnit;
+    ctrl.centralUnit = newUnit;
+    ctrl.customCenterUnit = newUnit;
+    ctrl.coveUnit = newUnit;
 
     double scale = convertValue(1.0, oldUnit, newUnit);
     for (var c in [
@@ -142,6 +128,9 @@ class CalculatorUnitHelper {
       if (wVal > 0) r.widthController.text = (wVal * scale).toStringAsFixed(2);
     }
     ctrl.coveUnit = newUnit;
+    ctrl.unit = newUnit;
+    ctrl.centralUnit = newUnit;
+    ctrl.customCenterUnit = newUnit;
     ctrl.updateLivePreview();
     ctrl.notifyUI();
     ctrl.triggerAutoSave();
@@ -161,6 +150,9 @@ class CalculatorUnitHelper {
       if (wVal > 0) r.widthController.text = (wVal * scale).toStringAsFixed(2);
     }
     ctrl.centralUnit = newUnit;
+    ctrl.unit = newUnit;
+    ctrl.coveUnit = newUnit;
+    ctrl.customCenterUnit = newUnit;
     ctrl.updateLivePreview();
     ctrl.notifyUI();
     ctrl.triggerAutoSave();
@@ -183,6 +175,9 @@ class CalculatorUnitHelper {
       if (wVal > 0) r.widthController.text = (wVal * scale).toStringAsFixed(2);
     }
     ctrl.customCenterUnit = newUnit;
+    ctrl.unit = newUnit;
+    ctrl.coveUnit = newUnit;
+    ctrl.centralUnit = newUnit;
     ctrl.updateLivePreview();
     ctrl.notifyUI();
     ctrl.triggerAutoSave();

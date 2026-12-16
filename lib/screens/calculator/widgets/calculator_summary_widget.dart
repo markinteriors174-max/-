@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/offline_firestore_guard.dart';
 import '../../../services/site_folder_stream_service.dart';
 import '../pdf_preview_screen.dart';
@@ -18,10 +17,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'calculator_sqft_breakdown_widget.dart';
 import 'calculator_quality_card_widget.dart';
 import 'custom_payment_stages_card.dart';
-import 'inline_signature_pad_card.dart';
 
 import '../../../models/client_model.dart';
 import '../../../services/client_service.dart';
+import '../../../services/database_service.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/navigation_provider.dart';
 
@@ -123,43 +122,6 @@ class CalculatorSummaryWidget extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text('Include Digital Signature on PDF', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-            Switch(
-              value: ctrl.includeDigitalSignature,
-              activeThumbColor: AppColors.resultGreen,
-              onChanged: (val) {
-                if (val) {
-                  _showPinVerificationDialog(context);
-                } else {
-                  ctrl.includeDigitalSignature = false;
-                  ctrl.updateProjectTotals();
-                  ctrl.triggerAutoSave();
-                  onStateChanged();
-                }
-              },
-            ),
-          ],
-        ),
-        if (ctrl.includeDigitalSignature) const InlineSignaturePadCard(),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text('Include Bank Details on PDF', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-            Switch(
-              value: ctrl.includeBankDetails,
-              activeThumbColor: AppColors.resultGreen,
-              onChanged: (val) {
-                ctrl.includeBankDetails = val;
-                ctrl.updateProjectTotals();
-                ctrl.triggerAutoSave();
-                onStateChanged();
-              },
-            ),
-          ],
-        ),
         const SizedBox(height: 10),
         Builder(
           builder: (_) {
@@ -226,89 +188,6 @@ class CalculatorSummaryWidget extends StatelessWidget {
           ),
         ]),
       ]),
-    );
-  }
-
-  void _showPinVerificationDialog(BuildContext context) {
-    final pinController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.background,
-        shape: RoundedRectangleBorder(
-          side: const BorderSide(color: AppColors.border, width: 2),
-          borderRadius: BorderRadius.circular(15),
-        ),
-        title: const Row(
-          children: [
-            Icon(Icons.security, color: AppColors.border),
-            SizedBox(width: 10),
-            Text('Security Verification', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.border)),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Please enter your secure PIN to inject the Digital Signature into this PDF quotation.',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: pinController,
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 10),
-              decoration: AppStyles.inputDecoration('ENTER 4-DIGIT PIN'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('CANCEL', style: TextStyle(color: Colors.black45, fontWeight: FontWeight.bold)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.border,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () async {
-              final prefs = await SharedPreferences.getInstance();
-              final savedPin = prefs.getString('security_pin') ?? '2025';
-              
-              if (pinController.text == savedPin) {
-                if (context.mounted) Navigator.pop(context);
-                ctrl.includeDigitalSignature = true;
-                ctrl.updateProjectTotals();
-                ctrl.triggerAutoSave();
-                onStateChanged();
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('DIGITAL SIGNATURE VERIFIED & INJECTED'),
-                      backgroundColor: AppColors.resultGreen,
-                    ),
-                  );
-                }
-              } else {
-                if (context.mounted) {
-                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('INVALID PIN! ACCESS DENIED.'),
-                      backgroundColor: AppColors.alertRed,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('VERIFY & INJECT'),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -502,6 +381,7 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
         discount: ctrl.discountPercent,
         projectStatus: ctrl.projectStatus,
         approvalSignature: ctrl.approvalSignature,
+        rateTiers: ctrl.rateTiers.map((t) => t.toMap()).toList(),
         includeWastage: ctrl.includeWastage,
         includeDigitalSignature: ctrl.includeDigitalSignature,
         includeBankDetails: ctrl.includeBankDetails,
@@ -510,6 +390,11 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
         partnerLocation: ctrl.headerLocationController.text.trim(),
       );
 
+      try {
+        await DatabaseService.instance.saveFullQuotation(currentQuota, syncCloud: false);
+      } catch (e) {
+        debugPrint('Local SQLite cache notice before cloud sync: $e');
+      }
       await CustomerSyncService.instance.saveQuotationToCloud(currentQuota);
 
       if (mounted) {
