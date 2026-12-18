@@ -104,7 +104,7 @@ void main() {
     try {
       await file.writeAsBytes(bytes);
       debugPrint('Saved PDF to: ${file.absolute.path}');
-    } on FileSystemException catch (e) {
+    } catch (e) {
       debugPrint('Skipped writing test_output.pdf (locked by preview): $e');
     }
   });

@@ -37,9 +37,10 @@ class CalculatorTotalsHelper {
     final discountAmt = (discountPercent > 0) ? (total * (discountPercent / 100.0)) : 0.0;
     final finalBaseTotal = total - discountAmt;
 
-    // Optional Handwritten Final / Adjusted Amount Override (applies only when entries exist)
-    final double manualOverride = double.tryParse(ctrl.manualAmountController.text) ?? 0.0;
-    final double effectiveTotal = manualOverride > 0 ? manualOverride : finalBaseTotal;
+    // Optional Handwritten Final / Adjusted Amount Override (applies ONLY when user explicitly typed a manual amount)
+    final double manualOverride = double.tryParse(ctrl.manualAmountController.text.trim()) ?? 0.0;
+    final bool isExplicitManual = ctrl.isAdjustedAmountManual && manualOverride > 0 && (manualOverride - finalBaseTotal).abs() > 0.01;
+    final double effectiveTotal = isExplicitManual ? manualOverride : finalBaseTotal;
 
     final double advanceAmt = ctrl.currentPayments.fold(0.0, (sum, item) => sum + item.amount);
 

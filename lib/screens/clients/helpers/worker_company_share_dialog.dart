@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../models/client_model.dart';
+import '../../../services/upi_payment_launcher.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/calculator_utils.dart';
 import 'site_internal_share_service.dart';
@@ -39,6 +40,11 @@ class WorkerCompanyShareDialog {
                         title: Text(e.workerName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                         subtitle: Text('${e.percentage.toStringAsFixed(1)}% • ₹${CalculatorUtils.formatIndianCurrency(e.amount)}${e.notes.isNotEmpty ? ' • ${e.notes}' : ''}', style: const TextStyle(fontSize: 10.5)),
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          InkWell(
+                            onTap: () => UpiPaymentLauncher.launchGPay(context: context, name: e.workerName, phone: '', amount: e.amount),
+                            child: Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), decoration: BoxDecoration(color: const Color(0xFF15803D), borderRadius: BorderRadius.circular(4)), child: const Text('GPay', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900))),
+                          ),
+                          const SizedBox(width: 4),
                           InkWell(
                             onTap: () async {
                               items = items.map((x) => x.id == e.id ? x.copyWith(isPaid: !x.isPaid) : x).toList();

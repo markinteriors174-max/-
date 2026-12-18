@@ -24,6 +24,7 @@ class Quotation {
 
   // Manual Adjustments
   final double manualAmount;
+  final bool isManualOverride;
   final double manualWeight;
   final double advancePayment;
   final String? locationFolder;
@@ -99,6 +100,7 @@ class Quotation {
     this.longitude,
     this.surcharge = 0,
     this.manualAmount = 0,
+    this.isManualOverride = false,
     this.manualWeight = 0,
     this.advancePayment = 0,
     this.locationFolder,
@@ -171,6 +173,7 @@ class Quotation {
       'longitude': longitude,
       'locationFolder': locationFolder,
       'manualAmount': manualAmount,
+      'isManualOverride': isManualOverride ? 1 : 0,
       'manualWeight': manualWeight,
       'advancePayment': advancePayment,
       'includeWastage': includeWastage ? 1 : 0,
@@ -246,6 +249,7 @@ class Quotation {
     double? longitude,
     double? surcharge,
     double? manualAmount,
+    bool? isManualOverride,
     double? manualWeight,
     double? advancePayment,
     String? locationFolder,
@@ -307,6 +311,7 @@ class Quotation {
       longitude: longitude ?? this.longitude,
       surcharge: surcharge ?? this.surcharge,
       manualAmount: manualAmount ?? this.manualAmount,
+      isManualOverride: isManualOverride ?? this.isManualOverride,
       manualWeight: manualWeight ?? this.manualWeight,
       advancePayment: advancePayment ?? this.advancePayment,
       locationFolder: locationFolder ?? this.locationFolder,
@@ -379,6 +384,7 @@ class Quotation {
       longitude: (map['longitude'] as num?)?.toDouble(),
       surcharge: (map['surcharge'] as num?)?.toDouble() ?? 0.0,
       manualAmount: (map['manualAmount'] as num?)?.toDouble() ?? 0.0,
+      isManualOverride: map['isManualOverride'] == 1 || map['isManualOverride'] == true || map['is_manual_override'] == 1 || map['is_manual_override'] == true,
       manualWeight: (map['manualWeight'] as num?)?.toDouble() ?? 0.0,
       advancePayment: (map['advancePayment'] as num?)?.toDouble() ?? 0.0,
       locationFolder: map['locationFolder'],

@@ -174,10 +174,15 @@ class ClientService {
   }
 
   Future<void> softDeleteClient(String clientId, {String? unitNumber, Client? client}) async {
+    final String effectiveUnit = unitNumber ?? (client?.unitNumber ?? clientId);
+    final String cleanUnit = normalizeUnitNumber(effectiveUnit);
+
+    // 1. INSTANT OPTIMISTIC IN-MEMORY & CACHE REMOVAL FIRST (0ms)
+    SiteFolderStreamService.instance.invalidateDeletedUnit(cleanUnit, phone: client?.phoneNumber, altId: clientId);
+    WebQuotationCacheHelper.removeByUnit(cleanUnit);
+
     try {
       await FirebaseBootHelper.ensureAuthSession();
-      final String effectiveUnit = unitNumber ?? (client?.unitNumber ?? clientId);
-      final String cleanUnit = normalizeUnitNumber(effectiveUnit);
 
       Map<String, dynamic> payload = client?.toMap() ?? {};
       payload['id'] = cleanUnit;
@@ -188,12 +193,11 @@ class ClientService {
       // Write to 'deleted_projects' collection in Firestore
       await _db.collection('deleted_projects').doc(cleanUnit).set(payload, SetOptions(merge: true));
 
-      await ClientService.instance.deleteClient(clientId, unitNumber: unitNumber);
-      await WebQuotationCacheHelper.removeByUnit(cleanUnit);
-      SiteFolderStreamService.instance.invalidateDeletedUnit(cleanUnit);
+      await deleteClient(clientId, unitNumber: unitNumber);
       debugPrint('Client $cleanUnit soft-deleted / moved to trash in Firestore.');
     } catch (e) {
       debugPrint('Error soft-deleting client: $e');
+      SiteFolderStreamService.instance.restoreDeletedUnit(cleanUnit);
       rethrow;
     }
   }
@@ -246,16 +250,22 @@ class ClientService {
   }
 
   Future<void> deleteClient(String clientId, {String? unitNumber}) async {
+    final String effectiveUnit = unitNumber ?? clientId;
+    final String cleanUnit = normalizeUnitNumber(effectiveUnit);
+
+    // 1. INSTANT OPTIMISTIC IN-MEMORY REMOVAL FIRST (0ms)
+    SiteFolderStreamService.instance.invalidateDeletedUnit(cleanUnit, altId: clientId);
+    await WebQuotationCacheHelper.removeByUnit(cleanUnit);
+
     try {
       await FirebaseBootHelper.ensureAuthSession();
       final Set<String> targetIds = {
         clientId,
         if (unitNumber != null && unitNumber.isNotEmpty) unitNumber,
-        normalizeUnitNumber(clientId),
-        if (unitNumber != null && unitNumber.isNotEmpty) normalizeUnitNumber(unitNumber),
+        cleanUnit,
         clientId.replaceAll('#', '').trim(),
         if (unitNumber != null && unitNumber.isNotEmpty) unitNumber.replaceAll('#', '').trim(),
-      };
+      }.where((s) => s.trim().isNotEmpty).toSet();
 
       const collections = [
         'clients',
@@ -267,49 +277,38 @@ class ClientService {
         'submissions'
       ];
 
+      final batch = _db.batch();
       for (final col in collections) {
         for (final targetId in targetIds) {
-          if (targetId.trim().isEmpty) continue;
-          try {
-            await _db.collection(col).doc(targetId).delete();
-            if (col == 'registrations') {
-              await _db.collection(col).doc('reg_$targetId').delete();
-            }
-          } catch (e) {
-            debugPrint('Error deleting $targetId from $col: $e');
+          batch.delete(_db.collection(col).doc(targetId));
+          if (col == 'registrations') {
+            batch.delete(_db.collection(col).doc('reg_$targetId'));
           }
         }
       }
+      await batch.commit().catchError((e) {
+        debugPrint('Batch delete notice: $e');
+      });
 
-      // Query and delete any matching documents by unitNumber, unit_number, rawProjectId, or projectId field
-      for (final col in collections) {
+      // Background secondary field cleanup run concurrently in parallel
+      final List<Future<void>> fieldQueries = [];
+      for (final col in const ['clients', 'projects', 'quotations']) {
         for (final targetId in targetIds) {
-          if (targetId.trim().isEmpty) continue;
-          try {
-            final snap1 = await _db.collection(col).where('unitNumber', isEqualTo: targetId).get();
-            for (var doc in snap1.docs) {
-              await doc.reference.delete();
-            }
-            final snap2 = await _db.collection(col).where('unit_number', isEqualTo: targetId).get();
-            for (var doc in snap2.docs) {
-              await doc.reference.delete();
-            }
-            final snap3 = await _db.collection(col).where('rawProjectId', isEqualTo: targetId).get();
-            for (var doc in snap3.docs) {
-              await doc.reference.delete();
-            }
-            final snap4 = await _db.collection(col).where('projectId', isEqualTo: targetId).get();
-            for (var doc in snap4.docs) {
-              await doc.reference.delete();
-            }
-          } catch (e) {
-            debugPrint('Error querying $col for $targetId: $e');
-          }
+          fieldQueries.add(() async {
+            try {
+              final snap = await _db.collection(col).where('unitNumber', isEqualTo: targetId).limit(5).get();
+              if (snap.docs.isNotEmpty) {
+                final b2 = _db.batch();
+                for (var doc in snap.docs) {
+                  b2.delete(doc.reference);
+                }
+                await b2.commit();
+              }
+            } catch (_) {}
+          }());
         }
       }
-
-      await WebQuotationCacheHelper.removeByUnit(unitNumber ?? clientId);
-      SiteFolderStreamService.instance.invalidateDeletedUnit(unitNumber ?? clientId);
+      await Future.wait(fieldQueries).timeout(const Duration(seconds: 4), onTimeout: () => const []);
       debugPrint('Client document $clientId / $unitNumber deleted successfully from all Firestore collections.');
     } catch (e) {
       debugPrint('Error deleting client: $e');

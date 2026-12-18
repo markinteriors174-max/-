@@ -33,6 +33,7 @@ dependencies:
   firebase_core: ^3.15.2
   firebase_auth: ^5.5.1
   flutter_tts: ^4.0.2
+  notification_listener_service: ^1.0.0
   cloud_firestore: ^5.6.12
   firebase_messaging: ^15.2.10
   provider: ^6.1.1

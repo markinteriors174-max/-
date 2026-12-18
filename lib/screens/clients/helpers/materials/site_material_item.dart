@@ -5,6 +5,7 @@ class SiteMaterialItem {
   final double deliveredQty;
   final double returnedQty;
   final String unit;
+  final double unitPrice;
   final String date;
 
   SiteMaterialItem({
@@ -14,10 +15,13 @@ class SiteMaterialItem {
     required this.deliveredQty,
     double? returnedQty,
     required this.unit,
+    this.unitPrice = 0.0,
     required this.date,
   }) : returnedQty = returnedQty ?? ((orderedQty - deliveredQty) > 0 ? (orderedQty - deliveredQty) : 0.0);
 
   double get remainingQty => (orderedQty - deliveredQty - returnedQty).clamp(0.0, double.infinity);
+  double get netUsedQty => deliveredQty > 0 ? (deliveredQty - returnedQty).clamp(0.0, double.infinity) : orderedQty;
+  double get totalCost => unitPrice > 0 ? (netUsedQty * unitPrice) : 0.0;
 
   Map<String, dynamic> toMap() => {
         'id': id,
@@ -26,6 +30,8 @@ class SiteMaterialItem {
         'deliveredQty': deliveredQty,
         'returnedQty': returnedQty,
         'unit': unit,
+        'unitPrice': unitPrice,
+        'totalCost': totalCost,
         'date': date,
       };
 
@@ -36,6 +42,7 @@ class SiteMaterialItem {
         deliveredQty: (map['deliveredQty'] ?? 0.0).toDouble(),
         returnedQty: (map['returnedQty'] ?? 0.0).toDouble(),
         unit: map['unit']?.toString() ?? 'Nos',
+        unitPrice: (map['unitPrice'] ?? map['unit_price'] ?? map['rate'] ?? 0.0).toDouble(),
         date: map['date']?.toString() ?? '',
       );
 }

@@ -169,6 +169,7 @@ class CalculatorController extends ChangeNotifier {
   bool showAdvanceStage = true;
   bool showInstallStage = true;
   bool showFinalStage = true;
+  bool isAdjustedAmountManual = false;
   String? selectedDesign;
   
   final List<String> rooms = RoomSelectorHelper.masterRoomOptions;
@@ -241,18 +242,25 @@ class CalculatorController extends ChangeNotifier {
   String? selectedTier = 'BASE';
 
   void toggleTierSelection(String tierId) {
-    if (selectedTierIds.contains(tierId)) {
-      selectedTierIds.remove(tierId);
-    } else {
-      selectedTierIds.add(tierId);
-    }
-    for (var t in rateTiers) {
-      if (t.id == tierId || t.name == tierId) {
-        t.isSelected = selectedTierIds.contains(tierId) || selectedTierIds.contains(t.name);
+    final index = rateTiers.indexWhere((t) => t.id == tierId || t.name == tierId);
+    if (index != -1) {
+      final tier = rateTiers[index];
+      final key = tier.id.isNotEmpty ? tier.id : tier.name;
+      final bool currentlySelected = selectedTierIds.contains(key) || selectedTierIds.contains(tier.name) || tier.isSelected;
+      
+      if (currentlySelected) {
+        selectedTierIds.remove(tier.id);
+        selectedTierIds.remove(tier.name);
+        tier.isSelected = false;
+      } else {
+        if (!selectedTierIds.contains(tier.id)) selectedTierIds.add(tier.id);
+        if (!selectedTierIds.contains(tier.name)) selectedTierIds.add(tier.name);
+        tier.isSelected = true;
       }
+      notifyListeners();
+      notifyUI();
+      triggerAutoSave();
     }
-    notifyListeners();
-    notifyUI();
   }
 
   void updateTierDetails(String tierId, String channelName, String boardName) {
@@ -747,8 +755,15 @@ class CalculatorController extends ChangeNotifier {
       currentItems.add(item);
     }
     
-    double fillManual = quotation.manualAmount > 0 ? quotation.manualAmount : (quotation.totalAmount > 0 ? quotation.totalAmount : 0.0);
-    manualAmountController.text = fillManual > 0 ? fillManual.toStringAsFixed(2) : '';
+    final double calcTotal = quotation.totalAmount;
+    final bool isDiff = quotation.manualAmount > 0 && (quotation.manualAmount - calcTotal).abs() > 0.01;
+    if (quotation.isManualOverride || isDiff) {
+      isAdjustedAmountManual = true;
+      manualAmountController.text = quotation.manualAmount.toStringAsFixed(2);
+    } else {
+      isAdjustedAmountManual = false;
+      manualAmountController.text = '';
+    }
     manualWeightController.text = quotation.manualWeight > 0 ? quotation.manualWeight.toString() : '';
     globalMaterialCostController.text = quotation.globalMaterialCost > 0 ? quotation.globalMaterialCost.toString() : '';
     globalMarginController.text = quotation.globalMargin > 0 ? quotation.globalMargin.toString() : '';
@@ -954,6 +969,7 @@ class CalculatorController extends ChangeNotifier {
     
     manualWeightController.clear();
     manualAmountController.clear();
+    isAdjustedAmountManual = false;
     originalAmountController.clear();
     revisionNoteController.clear();
     discountController.text = '0';

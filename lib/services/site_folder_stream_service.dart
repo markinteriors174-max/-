@@ -38,15 +38,29 @@ class SiteFolderStreamService {
   int _generation = 0;
 
   Stream<List<Client>> get stream => _controller.stream;
+  List<Client> get currentClients => List.unmodifiable(_latestClients);
 
   void _onListen() {
     if (_latestClients.isNotEmpty && !_controller.isClosed) {
-      Future.microtask(() {
-        if (!_controller.isClosed && _controller.hasListener) {
-          _controller.add(_latestClients);
-        }
-      });
+      _controller.add(_latestClients);
     }
+
+    SiteFolderMergeHelper.loadCachedClients().then((cached) {
+      if (cached.isNotEmpty && !_controller.isClosed && _latestClients.isEmpty) {
+        final Map<String, Client> seeded = {};
+        for (final c in cached) {
+          SiteFolderMergeHelper.mergeClient(seeded, c, c.id);
+        }
+        final list = seeded.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        _latestClients = list;
+        if (!_controller.isClosed && _controller.hasListener) {
+          _controller.add(list);
+        }
+      }
+    }).catchError((e) {
+      debugPrint('Local cache seed notice: $e');
+    });
+
     _attachSubscriptions();
     _loadLocalCacheThenRefresh();
   }
@@ -146,17 +160,42 @@ class SiteFolderStreamService {
     }
   }
 
-  void invalidateDeletedUnit(String unitNumber) {
-    final norm = _normKey(unitNumber);
-    if (norm.isNotEmpty) _deletedUnits.add(norm);
-    _latestClients = _latestClients.where((c) => _normKey(c.unitNumber) != norm && _normKey(c.id) != norm).toList();
+  static Set<String> _buildKeys(String raw) {
+    if (raw.trim().isEmpty) return const {};
+    final norm = raw.replaceAll('#', '').replaceAll(RegExp(r'^PCM-', caseSensitive: false), '').trim().toLowerCase();
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    return {
+      if (norm.isNotEmpty) norm,
+      if (digits.isNotEmpty) digits,
+      if (digits.isNotEmpty) 'pcm-$digits',
+      if (digits.isNotEmpty) '# pcm-$digits',
+      raw.trim().toLowerCase(),
+    };
+  }
+
+  void invalidateDeletedUnit(String unitOrId, {String? phone, String? altId}) {
+    final keys = _buildKeys(unitOrId);
+    if (phone != null && phone.trim().isNotEmpty) keys.addAll(_buildKeys(phone));
+    if (altId != null && altId.trim().isNotEmpty) keys.addAll(_buildKeys(altId));
+
+    _deletedUnits.addAll(keys);
+
+    _latestClients = _latestClients.where((c) {
+      final cKeys = _buildKeys(c.unitNumber)..addAll(_buildKeys(c.id))..addAll(_buildKeys(c.phoneNumber));
+      return !cKeys.any((k) => _deletedUnits.contains(k));
+    }).toList();
+
     if (!_controller.isClosed && _controller.hasListener) {
       _controller.add(_latestClients);
     }
     SiteFolderMergeHelper.saveCachedClients(_latestClients);
   }
 
-  static String _normKey(String raw) => raw.replaceAll('#', '').replaceAll(RegExp(r'^PCM-', caseSensitive: false), '').trim().toLowerCase();
+  void restoreDeletedUnit(String unitOrId) {
+    final keys = _buildKeys(unitOrId);
+    _deletedUnits.removeAll(keys);
+    refreshFromCloud(force: true);
+  }
 
   void _emitMerged() {
     if (_controller.isClosed) return;
@@ -168,8 +207,8 @@ class SiteFolderStreamService {
         final data = doc.data();
         if (data['isDeleted'] == true || data['is_deleted'] == true) {
           final u = (data['unitNumber'] ?? data['unit_number'] ?? doc.id).toString();
-          deleted.add(_normKey(u));
-          deleted.add(_normKey(doc.id));
+          deleted.addAll(_buildKeys(u));
+          deleted.addAll(_buildKeys(doc.id));
         }
       }
     }
@@ -183,15 +222,17 @@ class SiteFolderStreamService {
     SiteFolderMergeHelper.mergeSnapshot(merged, _snapshots['submissions']);
 
     final activeLocal = _localQuotations.where((q) {
-      final uKey = _normKey(q.unitNumber);
-      return uKey.isEmpty || !deleted.contains(uKey);
+      final qKeys = _buildKeys(q.unitNumber)..addAll(_buildKeys(q.id?.toString() ?? ''));
+      return !qKeys.any((k) => deleted.contains(k));
     }).toList();
     SiteFolderMergeHelper.mergeLocalQuotations(merged, activeLocal);
 
     final list = merged.values.where((c) {
-      return !deleted.contains(_normKey(c.unitNumber)) && !deleted.contains(_normKey(c.id));
+      final cKeys = _buildKeys(c.unitNumber)..addAll(_buildKeys(c.id))..addAll(_buildKeys(c.phoneNumber));
+      return !cKeys.any((k) => deleted.contains(k));
     }).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
     _latestClients = list;
     if (_controller.hasListener) _controller.add(list);
     if (list.isNotEmpty) SiteFolderMergeHelper.saveCachedClients(list);

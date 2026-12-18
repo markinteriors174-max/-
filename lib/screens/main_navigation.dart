@@ -21,6 +21,7 @@ import 'labor/labor_management_screen.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/notification_channel_service.dart';
+import '../services/payment_auto_matcher_service.dart';
 import '../services/site_folder_focus_helper.dart';
 import '../services/web_update_service.dart';
 import '../widgets/site_arrival_banner_listener.dart';
@@ -64,6 +65,9 @@ class _RoleNavigationShellState extends State<RoleNavigationShell> with WidgetsB
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (!kIsWeb) {
+        PaymentAutoMatcherService.instance.startListening(context);
+      }
       NotificationChannelService.instance.initChannels(
         onSiteTap: (unitNumber) {
           if (!mounted) return;

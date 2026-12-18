@@ -884,56 +884,90 @@ class QuotationBuilder {
             ),
             pw.SizedBox(height: 6),
 
-            // Payment Terms Header & Stage Rows (strictly conditional)
+            // Payment Terms Header & Stage Rows (strictly conditional cases A-E)
             if (showAdvanceStage || showInstallStage || showFinalStage) ...[
-              pw.Container(
-                padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                decoration: const pw.BoxDecoration(color: goldColor),
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              (() {
+                final bool isOnlyFinalOn = !showAdvanceStage && !showInstallStage && showFinalStage;
+
+                if (isOnlyFinalOn) {
+                  // Case A — ONLY 3. Fin is ON: Final / Finishing Statement
+                  return pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        decoration: const pw.BoxDecoration(color: goldColor),
+                        child: pw.Row(
+                          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                          children: [
+                            pw.Text('FINAL FINISHING STATEMENT & BALANCE SETTLEMENT', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                            pw.Text('UPI: asmadhu298@okaxis', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                          ],
+                        ),
+                      ),
+                      pw.SizedBox(height: 3),
+                      buildPaymentRowWithQR(
+                        title: '3. Final Finishing Statement (Contract: $currencySymbol${grandTotal.toStringAsFixed(2)} | Paid: $currencySymbol${totalPaidAmount.toStringAsFixed(2)})',
+                        percentage: adv.finalPercentLabel,
+                        amount: remainingTotal,
+                        payableAmount: remainingTotal,
+                        showQrCode: remainingTotal > 0.01,
+                        isPaid: remainingTotal <= 0.01,
+                        upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${remainingTotal.toStringAsFixed(2)}&tn=Final%20Finishing%20Payment',
+                      ),
+                    ],
+                  );
+                }
+
+                // Cases B, C, D — Any standard stage combination
+                return pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('PAYMENT TERMS & STAGED BREAKDOWN', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
-                    pw.Text('UPI: asmadhu298@okaxis', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      decoration: const pw.BoxDecoration(color: goldColor),
+                      child: pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                        children: [
+                          pw.Text('PAYMENT TERMS & STAGED BREAKDOWN', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                          pw.Text('UPI: asmadhu298@okaxis', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                        ],
+                      ),
+                    ),
+                    pw.SizedBox(height: 3),
+                    if (showAdvanceStage)
+                      buildPaymentRowWithQR(
+                        title: '1. Advance Payment (Required at start / dispatch)',
+                        percentage: adv.advancePercentLabel,
+                        amount: advanceStageAmt,
+                        payableAmount: advanceUpiAmt,
+                        showQrCode: showAdvanceQr,
+                        isPaid: isAdvancePaid,
+                        upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${advanceUpiAmt.toStringAsFixed(2)}&tn=Advance%20Payment',
+                      ),
+                    if (showInstallStage)
+                      buildPaymentRowWithQR(
+                        title: '2. Sheet Installation (When work is underway)',
+                        percentage: adv.installPercentLabel,
+                        amount: dynamicInstallAmt,
+                        payableAmount: installUpiAmt,
+                        showQrCode: showInstallQr,
+                        isPaid: isInstallationPaid,
+                        upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${installUpiAmt.toStringAsFixed(2)}&tn=Installation%20Payment',
+                      ),
+                    if (showFinalStage)
+                      buildPaymentRowWithQR(
+                        title: '3. Final ${adv.finalPercentLabel} Finishing (Upon project completion)',
+                        percentage: adv.finalPercentLabel,
+                        amount: finalStageAmt,
+                        payableAmount: finalUpiAmt,
+                        showQrCode: showFinalQr,
+                        isPaid: isFinalPaid,
+                        upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${finalUpiAmt.toStringAsFixed(2)}&tn=Final%20Finishing',
+                      ),
                   ],
-                ),
-              ),
-              pw.SizedBox(height: 3),
-
-              // 1. Advance Payment
-              if (showAdvanceStage)
-                buildPaymentRowWithQR(
-                  title: '1. Advance Payment (Required at start / dispatch)',
-                  percentage: adv.advancePercentLabel,
-                  amount: advanceStageAmt,
-                  payableAmount: advanceUpiAmt,
-                  showQrCode: showAdvanceQr,
-                  isPaid: isAdvancePaid,
-                  upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${advanceUpiAmt.toStringAsFixed(2)}&tn=Advance%20Payment',
-                ),
-
-              // 2. Sheet Installation Payment
-              if (showInstallStage)
-                buildPaymentRowWithQR(
-                  title: '2. Sheet Installation (When work is underway)',
-                  percentage: adv.installPercentLabel,
-                  amount: dynamicInstallAmt,
-                  payableAmount: installUpiAmt,
-                  showQrCode: showInstallQr,
-                  isPaid: isInstallationPaid,
-                  upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${installUpiAmt.toStringAsFixed(2)}&tn=Installation%20Payment',
-                ),
-
-              // 3. Final Finishing Stage
-              if (showFinalStage)
-                buildPaymentRowWithQR(
-                  title: '3. Final ${adv.finalPercentLabel} Finishing (Upon project completion)',
-                  percentage: adv.finalPercentLabel,
-                  amount: finalStageAmt,
-                  payableAmount: finalUpiAmt,
-                  showQrCode: showFinalQr,
-                  isPaid: isFinalPaid,
-                  upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${finalUpiAmt.toStringAsFixed(2)}&tn=Final%20Finishing',
-                ),
+                );
+              })(),
             ],
 
             // Payment History Log

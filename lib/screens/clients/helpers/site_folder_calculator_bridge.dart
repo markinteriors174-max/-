@@ -67,7 +67,7 @@ class SiteFolderCalculatorBridge {
         items.add(photoItem);
       }
       final sum = items.fold<double>(0.0, (s, it) => s + it.amount);
-      return existing.copyWith(items: items, totalAmount: sum, manualAmount: sum, balanceAmount: sum - existing.paidAmount);
+      return existing.copyWith(items: items, totalAmount: sum, manualAmount: 0.0, balanceAmount: sum - existing.paidAmount);
     }
     return Quotation(
       unitNumber: unitNum,
@@ -79,7 +79,7 @@ class SiteFolderCalculatorBridge {
       totalAmount: photoItem.amount,
       paidAmount: client.advanceReceived,
       balanceAmount: photoItem.amount - client.advanceReceived,
-      manualAmount: photoItem.amount,
+      manualAmount: 0.0,
       items: [photoItem],
       materials: const [],
       rentals: const [],

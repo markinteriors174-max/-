@@ -91,7 +91,7 @@ class SiteQuotationHydrator {
         clientLocation: client.siteLocation, locationFolder: client.siteLocation,
         date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()),
         totalAmount: client.totalContractAmount, paidAmount: client.advanceReceived,
-        balanceAmount: client.balanceDue, manualAmount: client.totalContractAmount,
+        balanceAmount: client.balanceDue, manualAmount: 0.0,
         items: const [], discount: client.discount, projectStatus: client.status,
         payments: client.advanceReceived > 0 ? [PaymentRecord(description: 'Advance Received', amount: client.advanceReceived, date: DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now()))] : const [],
       );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../models/client_model.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../../utils/calculator_utils.dart';
 import '../../helpers/materials/site_material_item.dart';
 import '../../helpers/materials/site_materials_storage_helper.dart';
 import 'site_material_form_dialog.dart';
@@ -55,6 +56,8 @@ class _SiteMaterialsDialogState extends State<SiteMaterialsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final double totalMaterialsCost = _items.fold(0.0, (s, i) => s + i.totalCost);
+
     return AlertDialog(
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -64,18 +67,37 @@ class _SiteMaterialsDialogState extends State<SiteMaterialsDialog> {
         ],
       ),
       content: SizedBox(
-        width: 450, height: 380,
-        child: _loading
-            ? const Center(child: CircularProgressIndicator(color: AppColors.border))
-            : _items.isEmpty
-                ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.inventory_2_outlined, size: 48, color: Colors.black38),
-                    const SizedBox(height: 8),
-                    const Text('No material records found.', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)),
-                    const SizedBox(height: 8),
-                    ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: AppColors.border, foregroundColor: Colors.white), onPressed: () => _addOrEdit(), icon: const Icon(Icons.add, size: 16), label: const Text('ADD MATERIAL ITEM')),
-                  ]))
-                : ListView.builder(itemCount: _items.length, itemBuilder: (ctx, idx) => SiteMaterialTile(item: _items[idx], onEdit: () => _addOrEdit(_items[idx]), onDelete: () => _delete(_items[idx]))),
+        width: 450, height: 410,
+        child: Column(
+          children: [
+            if (totalMaterialsCost > 0)
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(8)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('TOTAL MATERIALS COST (ആകെ വില):', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10.5)),
+                    Text('₹ ${CalculatorUtils.formatIndianCurrency(totalMaterialsCost)}', style: const TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.w900, fontSize: 13)),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator(color: AppColors.border))
+                  : _items.isEmpty
+                      ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.inventory_2_outlined, size: 48, color: Colors.black38),
+                          const SizedBox(height: 8),
+                          const Text('No material records found.', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)),
+                          const SizedBox(height: 8),
+                          ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: AppColors.border, foregroundColor: Colors.white), onPressed: () => _addOrEdit(), icon: const Icon(Icons.add, size: 16), label: const Text('ADD MATERIAL ITEM')),
+                        ]))
+                      : ListView.builder(itemCount: _items.length, itemBuilder: (ctx, idx) => SiteMaterialTile(item: _items[idx], onEdit: () => _addOrEdit(_items[idx]), onDelete: () => _delete(_items[idx]))),
+            ),
+          ],
+        ),
       ),
       actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('CLOSE', style: TextStyle(fontWeight: FontWeight.bold)))],
     );

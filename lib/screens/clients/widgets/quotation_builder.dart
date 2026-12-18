@@ -97,6 +97,13 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
     }
   }
 
+  double get _lastPaidAmount {
+    if (_activeQuotation != null && _activeQuotation!.payments.isNotEmpty) {
+      return _activeQuotation!.payments.last.amount;
+    }
+    return widget.client.advanceReceived;
+  }
+
   @override
   void dispose() {
     SiteMaterialsStorageHelper.revision.removeListener(_loadNewFeatureData);
@@ -763,6 +770,9 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
                     final wsPaid = SiteInternalShareService.isAllWorkersPaid(snap.data);
                     return ActionButtonsBar(
                       hasPin: widget.client.latitude != null, isPinning: _isPinning, onPinLocation: _pinLocation,
+                      lastPaidAmount: _lastPaidAmount,
+                      totalPaid: widget.client.advanceReceived,
+                      balanceDue: widget.client.balanceDue + _extraWorkTotal,
                       onOpenCalculator: _openCalculator,
                       onLiveUpdate: _handleLiveUpdate,
                       onOpenChat: () {

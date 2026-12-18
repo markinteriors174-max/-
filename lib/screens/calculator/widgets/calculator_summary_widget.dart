@@ -223,14 +223,18 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
                   icon: const Icon(Icons.clear, size: 18, color: Colors.grey),
                   onPressed: () {
                     ctrl.manualAmountController.clear();
+                    ctrl.isAdjustedAmountManual = false;
                     ctrl.updateProjectTotals();
+                    ctrl.triggerAutoSave();
                     setState(() {});
                   },
                 )
               : null,
         ),
         style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blueAccent),
-        onChanged: (_) {
+        onChanged: (val) {
+          final text = val.trim();
+          ctrl.isAdjustedAmountManual = text.isNotEmpty;
           ctrl.updateProjectTotals();
           ctrl.triggerAutoSave();
           setState(() {});
@@ -378,7 +382,8 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
         items: List.from(ctrl.currentItems),
         materials: MaterialEngine.calculateBOM(ctrl.currentItems),
         payments: List.from(ctrl.currentPayments),
-        manualAmount: double.tryParse(ctrl.manualAmountController.text) ?? 0,
+        manualAmount: ctrl.isAdjustedAmountManual ? (double.tryParse(ctrl.manualAmountController.text.trim()) ?? 0.0) : 0.0,
+        isManualOverride: ctrl.isAdjustedAmountManual,
         manualWeight: double.tryParse(ctrl.manualWeightController.text) ?? 0,
         originalAmount: double.tryParse(ctrl.originalAmountController.text),
         revisionNote: ctrl.revisionNoteController.text.trim().isNotEmpty ? ctrl.revisionNoteController.text.trim() : null,
@@ -581,7 +586,8 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
       items: List.from(ctrl.currentItems),
       materials: MaterialEngine.calculateBOM(ctrl.currentItems),
       payments: ctrl.currentPayments,
-      manualAmount: double.tryParse(ctrl.manualAmountController.text) ?? 0,
+      manualAmount: ctrl.isAdjustedAmountManual ? (double.tryParse(ctrl.manualAmountController.text.trim()) ?? 0.0) : 0.0,
+      isManualOverride: ctrl.isAdjustedAmountManual,
       manualWeight: double.tryParse(ctrl.manualWeightController.text) ?? 0,
       originalAmount: double.tryParse(ctrl.originalAmountController.text),
       revisionNote: ctrl.revisionNoteController.text.trim().isNotEmpty ? ctrl.revisionNoteController.text.trim() : null,
@@ -693,7 +699,8 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
       items: List.from(ctrl.currentItems),
       materials: MaterialEngine.calculateBOM(ctrl.currentItems),
       payments: ctrl.currentPayments,
-      manualAmount: double.tryParse(ctrl.manualAmountController.text) ?? 0,
+      manualAmount: ctrl.isAdjustedAmountManual ? (double.tryParse(ctrl.manualAmountController.text.trim()) ?? 0.0) : 0.0,
+      isManualOverride: ctrl.isAdjustedAmountManual,
       manualWeight: double.tryParse(ctrl.manualWeightController.text) ?? 0,
       originalAmount: double.tryParse(ctrl.originalAmountController.text),
       revisionNote: ctrl.revisionNoteController.text.trim().isNotEmpty ? ctrl.revisionNoteController.text.trim() : null,

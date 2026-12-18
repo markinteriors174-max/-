@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/client_model.dart';
 import '../../../services/client_service.dart';
+import '../../../services/site_folder_stream_service.dart';
 import '../../../theme/app_theme.dart';
 
 class ClientDeleteDialogHelper {
@@ -56,10 +57,22 @@ class ClientDeleteDialogHelper {
               ),
               onPressed: () async {
                 Navigator.pop(dialogContext);
-                try {
-                  final docId = client.id;
-                  final unitId = client.unitNumber;
+                final docId = client.id;
+                final unitId = client.unitNumber;
 
+                // 1. INSTANT OPTIMISTIC IN-MEMORY & STREAM REMOVAL (0ms)
+                SiteFolderStreamService.instance.invalidateDeletedUnit(unitId, phone: client.phoneNumber, altId: docId);
+                onRefresh();
+
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Site folder moved to Trash'),
+                    backgroundColor: AppColors.alertRed,
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+
+                try {
                   await ClientService.instance.softDeleteClient(
                     docId,
                     unitNumber: unitId,
@@ -70,20 +83,13 @@ class ClientDeleteDialogHelper {
                       debugPrint('softDeleteClient timed out for $docId');
                     },
                   );
-
-                  messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('Site folder moved to Trash'),
-                      backgroundColor: AppColors.alertRed,
-                    ),
-                  );
-
-                  onRefresh();
                 } catch (e) {
-                  debugPrint('Error deleting site folder: $e');
+                  debugPrint('Error soft-deleting site folder: $e');
+                  SiteFolderStreamService.instance.restoreDeletedUnit(unitId);
+                  onRefresh();
                   messenger.showSnackBar(
                     SnackBar(
-                      content: Text('Error deleting site folder: $e'),
+                      content: Text('Error moving site folder to Trash: $e'),
                       backgroundColor: Colors.red,
                     ),
                   );

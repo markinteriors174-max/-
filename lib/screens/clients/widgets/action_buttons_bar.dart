@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
-import 'action_buttons/action_buttons_primary_row.dart';
-import 'action_buttons/action_buttons_tracker_row.dart';
-import 'action_buttons/action_buttons_workspace_row.dart';
+import 'action_buttons/workspace_section_1_work.dart';
+import 'action_buttons/workspace_section_2_money.dart';
+import 'action_buttons/workspace_section_3_operations.dart';
+import 'action_buttons/workspace_section_4_closing.dart';
 
 class ActionButtonsBar extends StatelessWidget {
   final bool hasPin, isPinning, isFinished;
+  final double lastPaidAmount, totalPaid, balanceDue;
   final VoidCallback onPinLocation, onOpenCalculator, onLiveUpdate, onOpenChat, onVoipCall;
   final VoidCallback onOpenAttendance, onOpenSheetQuality, onOpenQrHistory, onOpenExpenses, onOpenRentalDays, onOpenWages, onOpenProfit;
   final VoidCallback? onOpenAgentCommission, onOpenWorkerShare, onToggleFinished, onDelete;
@@ -17,6 +19,7 @@ class ActionButtonsBar extends StatelessWidget {
   const ActionButtonsBar({
     super.key,
     required this.hasPin, required this.isPinning, required this.onPinLocation, required this.onOpenCalculator,
+    this.lastPaidAmount = 0.0, this.totalPaid = 0.0, this.balanceDue = 0.0,
     required this.onLiveUpdate, required this.onOpenChat, required this.onVoipCall, required this.onOpenAttendance,
     required this.onOpenSheetQuality, required this.onOpenQrHistory, required this.onOpenExpenses, required this.onOpenRentalDays,
     required this.onOpenWages, required this.onOpenProfit, this.onOpenAgentCommission, this.onOpenWorkerShare,
@@ -28,17 +31,55 @@ class ActionButtonsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ActionButtonsPrimaryRow(hasPin: hasPin, isPinning: isPinning, onPinLocation: onPinLocation, onOpenCalculator: onOpenCalculator, onLiveUpdate: onLiveUpdate, onOpenChat: onOpenChat, onOpenWhatsApp: onOpenWhatsApp, onVoipCall: onVoipCall),
-              const SizedBox(height: 8),
-              ActionButtonsWorkspaceRow(onOpenMaterials: onOpenMaterials, materialsCount: materialsCount, onOpenSitePhotos: onOpenSitePhotos, photosCount: photosCount, onOpenExtraWork: onOpenExtraWork, extraWorkTotal: extraWorkTotal, onOpenHandoverPdf: onOpenHandoverPdf),
-              const SizedBox(height: 8),
-              ActionButtonsTrackerRow(onOpenAttendance: onOpenAttendance, onOpenSheetQuality: onOpenSheetQuality, onOpenQrHistory: onOpenQrHistory, onOpenExpenses: onOpenExpenses, onOpenRentalDays: onOpenRentalDays, onOpenWages: onOpenWages, onOpenProfit: onOpenProfit, onOpenAgentCommission: onOpenAgentCommission, onOpenWorkerShare: onOpenWorkerShare, agentCommissionPaid: agentCommissionPaid, workerSharePaid: workerSharePaid, onToggleFinished: onToggleFinished, isFinished: isFinished),
+              WorkspaceSection1Work(
+                onOpenCalculator: onOpenCalculator,
+                onOpenExtraWork: onOpenExtraWork,
+                extraWorkTotal: extraWorkTotal,
+                onOpenSheetQuality: onOpenSheetQuality,
+                onOpenQrHistory: onOpenQrHistory,
+              ),
+              const SizedBox(height: 12),
+              WorkspaceSection2Money(
+                lastPaidAmount: lastPaidAmount,
+                totalPaid: totalPaid,
+                balanceDue: balanceDue,
+                onOpenPaymentLog: onOpenQrHistory,
+                onOpenExpenses: onOpenExpenses,
+                onOpenWages: onOpenWages,
+                onOpenRentalDays: onOpenRentalDays,
+                onOpenAgentCommission: onOpenAgentCommission,
+                onOpenWorkerShare: onOpenWorkerShare,
+                agentCommissionPaid: agentCommissionPaid,
+                workerSharePaid: workerSharePaid,
+                onOpenProfit: onOpenProfit,
+              ),
+              const SizedBox(height: 12),
+              WorkspaceSection3Operations(
+                hasPin: hasPin,
+                isPinning: isPinning,
+                onPinLocation: onPinLocation,
+                onOpenMaterials: onOpenMaterials,
+                materialsCount: materialsCount,
+                onOpenAttendance: onOpenAttendance,
+                onOpenSitePhotos: onOpenSitePhotos,
+                photosCount: photosCount,
+                onLiveUpdate: onLiveUpdate,
+              ),
+              const SizedBox(height: 12),
+              WorkspaceSection4Closing(
+                onOpenWhatsApp: onOpenWhatsApp,
+                onOpenChat: onOpenChat,
+                onVoipCall: onVoipCall,
+                onOpenHandoverPdf: onOpenHandoverPdf,
+                onToggleFinished: onToggleFinished,
+                isFinished: isFinished,
+              ),
             ],
           ),
         ),
@@ -46,7 +87,15 @@ class ActionButtonsBar extends StatelessWidget {
           const SizedBox(width: 8),
           GestureDetector(
             onTap: onDelete,
-            child: Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: AppColors.alertRed.withValues(alpha: 0.05), border: Border.all(color: AppColors.alertRed, width: 1.5), borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.delete_outline, color: AppColors.alertRed, size: 18)),
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.alertRed.withValues(alpha: 0.05),
+                border: Border.all(color: AppColors.alertRed, width: 1.5),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.delete_outline, color: AppColors.alertRed, size: 18),
+            ),
           ),
         ],
       ],

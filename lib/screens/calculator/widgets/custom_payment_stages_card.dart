@@ -117,8 +117,9 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isOn ? color : Colors.grey.shade600, fontWeight: FontWeight.w800, fontSize: 10))),
-              SizedBox(height: 20, width: 32, child: Transform.scale(scale: 0.65, child: Switch.adaptive(value: isOn, activeTrackColor: color, onChanged: onToggle))),
+              Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isOn ? color : Colors.grey.shade600, fontWeight: FontWeight.w800, fontSize: 9.5))),
+              const SizedBox(width: 2),
+              SizedBox(height: 18, width: 28, child: Transform.scale(scale: 0.55, child: Switch.adaptive(value: isOn, activeTrackColor: color, onChanged: onToggle))),
             ],
           ),
           const SizedBox(height: 2),
@@ -129,16 +130,19 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
               enabled: isOn,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: onChanged,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
               decoration: InputDecoration(
                 prefixText: '₹ ',
+                prefixStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
                 hintText: hint,
+                hintStyle: const TextStyle(fontSize: 10.5),
                 filled: true,
                 fillColor: isOn ? bgColor : Colors.grey.shade200,
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
                 disabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.grey.shade300)),
-                focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: color, width: 1.6)),
+                focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: color, width: 1.5)),
               ),
             ),
           ),
@@ -152,7 +156,7 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
     final d = PdfAdvanceStageData.compute(grandTotal: widget.payableTotal, totalPaidAmount: 0, remainingTotal: widget.payableTotal, customAdvanceAmount: widget.stage1Amount, customInstallAmount: widget.stage2Amount);
     return Container(
       margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.border.withValues(alpha: 0.25))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,16 +166,16 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Flexible(child: Text('Custom Payment Stages (₹)', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: AppColors.border))),
-              TextButton(onPressed: _reset, style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: const Text('Reset (55% / 30% / 15%)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800))),
+              TextButton(onPressed: _reset, style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: const Text('Reset (55% / 30% / 15%)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800))),
             ],
           ),
           const SizedBox(height: 6),
           Row(
             children: [
               _buildStageCol('1. Adv (${d.advancePercentLabel})', d.auto55Amt.toStringAsFixed(0), _s1Ctrl, _showAdv, Colors.amber.shade900, Colors.amber.shade50, Colors.amber.shade700, _onBox1Changed, (v) { _showAdv = v; _notify(); setState(() {}); }),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               _buildStageCol('2. Inst (${d.installPercentLabel})', d.installationStageAmt.toStringAsFixed(0), _s2Ctrl, _showInst, Colors.teal.shade800, Colors.teal.shade50, Colors.teal.shade600, _onBox2Changed, (v) { _showInst = v; _notify(); setState(() {}); }),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               _buildStageCol('3. Fin (${d.finalPercentLabel})', d.finalStageAmt.toStringAsFixed(0), _s3Ctrl, _showFin, Colors.indigo.shade800, Colors.indigo.shade50, Colors.indigo.shade600, _onBox3Changed, (v) { _showFin = v; _notify(); setState(() {}); }),
             ],
           ),

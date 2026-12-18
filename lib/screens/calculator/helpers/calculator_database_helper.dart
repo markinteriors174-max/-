@@ -80,7 +80,7 @@ class CalculatorDatabaseHelper {
               totalAmount: client.totalContractAmount,
               paidAmount: client.advanceReceived,
               balanceAmount: client.balanceDue,
-              manualAmount: client.totalContractAmount,
+              manualAmount: 0.0,
               items: savedItems,
             );
           }
@@ -115,7 +115,7 @@ class CalculatorDatabaseHelper {
             totalAmount: client.totalContractAmount,
             paidAmount: client.advanceReceived,
             balanceAmount: client.balanceDue,
-            manualAmount: client.totalContractAmount,
+            manualAmount: 0.0,
             items: const [],
           );
         }
@@ -441,7 +441,8 @@ class CalculatorDatabaseHelper {
         balanceAmount: ctrl.balanceAmount,
         items: ctrl.currentItems,
         payments: ctrl.currentPayments,
-        manualAmount: double.tryParse(ctrl.manualAmountController.text) ?? 0,
+        manualAmount: ctrl.isAdjustedAmountManual ? (double.tryParse(ctrl.manualAmountController.text.trim()) ?? 0.0) : 0.0,
+        isManualOverride: ctrl.isAdjustedAmountManual,
         manualWeight: double.tryParse(ctrl.manualWeightController.text) ?? 0,
         includeWastage: ctrl.includeWastage,
         originalAmount: double.tryParse(ctrl.originalAmountController.text),

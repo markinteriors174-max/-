@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/client_model.dart';
 import '../../services/client_service.dart';
 import '../../services/site_folder_focus_helper.dart';
+import '../../services/site_folder_merge_helper.dart';
 import '../../services/site_folder_stream_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../theme/app_theme.dart';
@@ -13,6 +14,8 @@ import '../home/gallery/gallery_image_widget.dart';
 import 'widgets/register_client_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/photo_notification_service.dart';
+import '../../widgets/pending_payment_confirmation_banner.dart';
+import '../settings/notification_access_permission_card.dart';
 import '../call_screen.dart';
 
 
@@ -188,37 +191,96 @@ class _ClientsScreenState extends State<ClientsScreen> {
           ),
         ],
       ),
-      body: StreamBuilder<List<Client>>(
-        stream: _projectsStream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator(color: AppColors.border));
-          }
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'clients_screen_add_fab',
+        backgroundColor: AppColors.border,
+        foregroundColor: Colors.white,
+        onPressed: _showAddClientDialog,
+        child: const Icon(Icons.add),
+      ),
+      body: Column(
+        children: [
+          const PendingPaymentConfirmationBanner(),
+          const NotificationAccessPermissionCard(),
+          Expanded(
+            child: StreamBuilder<List<Client>>(
+              stream: _projectsStream,
+              initialData: SiteFolderStreamService.instance.currentClients.isNotEmpty
+                  ? SiteFolderStreamService.instance.currentClients
+                  : null,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting && (!snapshot.hasData || snapshot.data!.isEmpty)) {
+                  final cachedNow = SiteFolderStreamService.instance.currentClients;
+                  if (cachedNow.isNotEmpty) {
+                    return _buildClientsContent(context, cachedNow);
+                  }
+                  return FutureBuilder<List<Client>>(
+                    future: SiteFolderMergeHelper.loadCachedClients().timeout(
+                      const Duration(seconds: 4),
+                      onTimeout: () => const [],
+                    ),
+                    builder: (ctx, cacheSnap) {
+                      if (cacheSnap.hasData && cacheSnap.data!.isNotEmpty) {
+                        return _buildClientsContent(context, cacheSnap.data!);
+                      }
+                      if (cacheSnap.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator(color: AppColors.border));
+                      }
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.folder_off_outlined, size: 48, color: Colors.grey),
+                            const SizedBox(height: 12),
+                            const Text('No site folders found or connection timeout.', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13)),
+                            const SizedBox(height: 12),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(backgroundColor: AppColors.border, foregroundColor: Colors.white),
+                              icon: const Icon(Icons.refresh, size: 18),
+                              label: const Text('RETRY & SYNC FROM CLOUD', style: TextStyle(fontWeight: FontWeight.bold)),
+                              onPressed: _forceCloudFetch,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                }
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Error loading site folders: ${snapshot.error}',
-                    style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.border),
-                    icon: const Icon(Icons.cloud_download, color: Colors.white),
-                    label: const Text('RECONNECT & FETCH FROM CLOUD', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                    onPressed: _forceCloudFetch,
-                  ),
-                ],
-              ),
-            );
-          }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Error loading site folders: ${snapshot.error}',
+                          style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 12),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.border),
+                          icon: const Icon(Icons.cloud_download, color: Colors.white),
+                          label: const Text('RECONNECT & FETCH FROM CLOUD', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          onPressed: _forceCloudFetch,
+                        ),
+                      ],
+                    ),
+                  );
+                }
 
-          final allClients = List<Client>.from(snapshot.data ?? []);
+                return _buildClientsContent(context, snapshot.data ?? []);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-          // Auto-select focused client when opened from notification banner/push
+  Widget _buildClientsContent(BuildContext context, List<Client> allClients) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Auto-select focused client when opened from notification banner/push
           final pendingUnit = SiteFolderFocusHelper.pendingUnit.value;
           if (pendingUnit != null && pendingUnit.isNotEmpty && allClients.isNotEmpty) {
             final cleanTarget = ClientService.normalizeUnitNumber(pendingUnit).toLowerCase();
@@ -498,15 +560,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
             return buildClientListPane();
           }
         },
-      ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'clients_screen_add_fab',
-        backgroundColor: AppColors.border,
-        foregroundColor: Colors.white,
-        onPressed: _showAddClientDialog,
-        child: const Icon(Icons.add),
-      ),
-    );
+      );
   }
 
   Widget _buildEmptyState() {

@@ -105,9 +105,65 @@ void main() {
     expect(restoredFromCloud.showFinalStage, isTrue);
   });
 
-  test('QuotationBuilder renders only ON payment stages or omits section if all OFF', () async {
-    // 1. All 3 ON
-    final bytesAllOn = await QuotationBuilder.generate(
+  test('QuotationBuilder renders Cases A to E correctly', () async {
+    // Case A: ONLY 3. Fin is ON -> Final Finishing Statement
+    final bytesCaseA = await QuotationBuilder.generate(
+      clientName: 'Test Client',
+      clientLocation: 'Wayanad',
+      clientPhone: '9876543210',
+      unitNumber: '20260101-0001',
+      items: sampleItems,
+      materials: const [],
+      payments: [
+        PaymentRecord(id: 1, quotationId: 1, description: 'Advance 55%', date: '10-01-2026', amount: 5500),
+      ],
+      totalAmount: 10000,
+      paidAmount: 5500,
+      balanceAmount: 4500,
+      showAdvanceStage: false,
+      showInstallStage: false,
+      showFinalStage: true,
+    );
+    expect(bytesCaseA.length, greaterThan(0));
+
+    // Case B: ONLY 1. Adv is ON -> Advance Payment stage only
+    final bytesCaseB = await QuotationBuilder.generate(
+      clientName: 'Test Client',
+      clientLocation: 'Wayanad',
+      clientPhone: '9876543210',
+      unitNumber: '20260101-0001',
+      items: sampleItems,
+      materials: const [],
+      payments: const [],
+      totalAmount: 10000,
+      paidAmount: 0,
+      balanceAmount: 10000,
+      showAdvanceStage: true,
+      showInstallStage: false,
+      showFinalStage: false,
+    );
+    expect(bytesCaseB.length, greaterThan(0));
+
+    // Case C: Any 2 stages ON
+    final bytesCaseC = await QuotationBuilder.generate(
+      clientName: 'Test Client',
+      clientLocation: 'Wayanad',
+      clientPhone: '9876543210',
+      unitNumber: '20260101-0001',
+      items: sampleItems,
+      materials: const [],
+      payments: const [],
+      totalAmount: 10000,
+      paidAmount: 0,
+      balanceAmount: 10000,
+      showAdvanceStage: true,
+      showInstallStage: true,
+      showFinalStage: false,
+    );
+    expect(bytesCaseC.length, greaterThan(0));
+
+    // Case D: All 3 stages ON
+    final bytesCaseD = await QuotationBuilder.generate(
       clientName: 'Test Client',
       clientLocation: 'Wayanad',
       clientPhone: '9876543210',
@@ -122,28 +178,10 @@ void main() {
       showInstallStage: true,
       showFinalStage: true,
     );
-    expect(bytesAllOn.length, greaterThan(0));
+    expect(bytesCaseD.length, greaterThan(0));
 
-    // 2. Only Advance ON
-    final bytesAdvOnly = await QuotationBuilder.generate(
-      clientName: 'Test Client',
-      clientLocation: 'Wayanad',
-      clientPhone: '9876543210',
-      unitNumber: '20260101-0001',
-      items: sampleItems,
-      materials: const [],
-      payments: const [],
-      totalAmount: 10000,
-      paidAmount: 0,
-      balanceAmount: 10000,
-      showAdvanceStage: true,
-      showInstallStage: false,
-      showFinalStage: false,
-    );
-    expect(bytesAdvOnly.length, greaterThan(0));
-
-    // 3. All 3 OFF -> Entire section omitted
-    final bytesAllOff = await QuotationBuilder.generate(
+    // Case E: All 3 stages OFF -> Omitted
+    final bytesCaseE = await QuotationBuilder.generate(
       clientName: 'Test Client',
       clientLocation: 'Wayanad',
       clientPhone: '9876543210',
@@ -158,6 +196,6 @@ void main() {
       showInstallStage: false,
       showFinalStage: false,
     );
-    expect(bytesAllOff.length, greaterThan(0));
+    expect(bytesCaseE.length, greaterThan(0));
   });
 }

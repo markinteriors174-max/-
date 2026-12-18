@@ -21,7 +21,7 @@ class SiteWageEntry {
   final String id;
   final String workerName;
   final int workerCount;
-  final String attendanceType; // 'Full' (1.0), 'Half' (0.5), 'Absent' (0.0)
+  final String attendanceType;
   final double daysWorked;
   final double wagePerWorker;
   final double advanceAmount;
@@ -44,15 +44,36 @@ class SiteWageEntry {
     this.note = '',
   });
 
-  double get grossWage => (workerCount * daysWorked * wagePerWorker) + overtimeExtra;
+  double get grossWage => (wagePerWorker > 0) ? (wagePerWorker * workerCount) + overtimeExtra : (workerCount * daysWorked * wagePerWorker) + overtimeExtra;
   double get totalWage => grossWage;
   double get netPayable => (grossWage - advanceAmount) > 0 ? (grossWage - advanceAmount) : 0.0;
 
-  String get attendanceDisplayLabel {
-    if (attendanceType == 'Full' || daysWorked == 1.0) return '1.0 Full Day';
-    if (attendanceType == 'Half' || daysWorked == 0.5) return '0.5 Half Day (അരപ്പണി)';
-    if (daysWorked > 0) return '${daysWorked.toStringAsFixed(1)} Days (${daysWorked.toStringAsFixed(1)} പണി)';
-    return '0.0 Leave / Absent';
+  SiteWageEntry copyWith({
+    String? id,
+    String? workerName,
+    int? workerCount,
+    String? attendanceType,
+    double? daysWorked,
+    double? wagePerWorker,
+    double? advanceAmount,
+    double? overtimeExtra,
+    String? date,
+    String? dayName,
+    String? note,
+  }) {
+    return SiteWageEntry(
+      id: id ?? this.id,
+      workerName: workerName ?? this.workerName,
+      workerCount: workerCount ?? this.workerCount,
+      attendanceType: attendanceType ?? this.attendanceType,
+      daysWorked: daysWorked ?? this.daysWorked,
+      wagePerWorker: wagePerWorker ?? this.wagePerWorker,
+      advanceAmount: advanceAmount ?? this.advanceAmount,
+      overtimeExtra: overtimeExtra ?? this.overtimeExtra,
+      date: date ?? this.date,
+      dayName: dayName ?? this.dayName,
+      note: note ?? this.note,
+    );
   }
 
   Map<String, dynamic> toMap() => {
