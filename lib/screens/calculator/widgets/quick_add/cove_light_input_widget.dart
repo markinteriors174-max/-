@@ -96,7 +96,6 @@ class _CoveLightInputWidgetState extends State<CoveLightInputWidget> {
   double get _lengthRowNative => CoveCalculationHelper.getLengthRowNative(widget.ctrl);
   double get _widthRowNative => CoveCalculationHelper.getWidthRowNative(widget.ctrl);
   double _extraRowNative(CoveLightRow row) => CoveCalculationHelper.getExtraRowNative(row, widget.ctrl);
-  double get _extraRowsTotalSqft => CoveCalculationHelper.getExtraRowsTotalSqft(widget.ctrl);
   double get _curveSqft => _curveQty * _singleCurveSqft;
   double get _customRate => CoveCalculationHelper.getCustomRate(widget.ctrl);
   double get _grandTotal => CoveCalculationHelper.getCoveAmount(widget.ctrl);

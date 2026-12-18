@@ -95,6 +95,9 @@ class PdfGenerationService {
     String? channelBrandQuality,
     String? clientPhotoSource,
     List<String> extraPhotoSources = const [],
+    bool showAdvanceStage = true,
+    bool showInstallStage = true,
+    bool showFinalStage = true,
   }) async {
     final bytes = await QuotationBuilder.generate(
       clientName: clientName,
@@ -150,6 +153,9 @@ class PdfGenerationService {
       channelBrandQuality: channelBrandQuality,
       clientPhotoSource: clientPhotoSource,
       extraPhotoSources: extraPhotoSources,
+      showAdvanceStage: showAdvanceStage,
+      showInstallStage: showInstallStage,
+      showFinalStage: showFinalStage,
     );
     if (bytes.isNotEmpty) {
       return bytes;

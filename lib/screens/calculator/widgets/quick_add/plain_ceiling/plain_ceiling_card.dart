@@ -3,6 +3,7 @@ import '../../../calculator_controller.dart';
 import '../quick_add_actions.dart';
 import '../quick_add_dimensions_row.dart';
 import '../quick_add_unit_rate_selector.dart';
+import 'plain_side_gap_widget.dart';
 import 'package:pcm_wayanad/utils/calculator_utils.dart';
 import 'package:pcm_wayanad/utils/pcm_math_engine.dart';
 
@@ -134,6 +135,11 @@ class PlainCeilingCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   QuickAddDimensionsRow(ctrl: ctrl, isCeilingDesign: ctrl.isCeilingDesign),
+                  PlainSideGapWidget(
+                    ctrl: ctrl,
+                    cardColor: cardColor,
+                    onChanged: onChanged,
+                  ),
 
                   // Extra Plain Rows
                   for (int i = 0; i < ctrl.extraPlainRows.length; i++) ...[

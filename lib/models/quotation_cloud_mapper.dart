@@ -36,6 +36,9 @@ class QuotationCloudMapper {
       'includeWastage': q.includeWastage,
       'includeDigitalSignature': q.includeDigitalSignature,
       'includeBankDetails': q.includeBankDetails,
+      'showAdvanceStage': q.showAdvanceStage,
+      'showInstallStage': q.showInstallStage,
+      'showFinalStage': q.showFinalStage,
       'discount': q.discount,
       'rateTiers': q.rateTiers,
       'partnerInfo': {
@@ -76,6 +79,9 @@ class QuotationCloudMapper {
     map['includeWastage'] = _toBool(map['includeWastage']) ? 1 : 0;
     map['includeDigitalSignature'] = _toBool(map['includeDigitalSignature']) ? 1 : 0;
     map['includeBankDetails'] = _toBool(map['includeBankDetails'], fallback: true) ? 1 : 0;
+    map['showAdvanceStage'] = _toBool(map['showAdvanceStage'] ?? map['show_advance_stage'], fallback: true) ? 1 : 0;
+    map['showInstallStage'] = _toBool(map['showInstallStage'] ?? map['show_install_stage'], fallback: true) ? 1 : 0;
+    map['showFinalStage'] = _toBool(map['showFinalStage'] ?? map['show_final_stage'], fallback: true) ? 1 : 0;
     map['isFinished'] = _toBool(map['isFinished'] ?? map['is_finished']) ? 1 : 0;
     map['finishedAt'] = map['finishedAt'] ?? map['finished_at'];
     map['isDeleted'] = _toBool(map['isDeleted'] ?? map['is_deleted']) ? 1 : 0;

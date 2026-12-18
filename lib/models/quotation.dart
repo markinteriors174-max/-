@@ -71,6 +71,11 @@ class Quotation {
   final String? channelBrandQuality;
   final bool includeQualityInPdf;
 
+  // Custom Payment Stage Toggles
+  final bool showAdvanceStage;
+  final bool showInstallStage;
+  final bool showFinalStage;
+
   // Finished & Deleted Sites Status
   final bool isFinished;
   final DateTime? finishedAt;
@@ -101,6 +106,9 @@ class Quotation {
     this.includeDigitalSignature = false,
     this.includeBankDetails = true,
     this.includeQualityInPdf = true,
+    this.showAdvanceStage = true,
+    this.showInstallStage = true,
+    this.showFinalStage = true,
     this.originalAmount,
     this.revisionNote,
     this.globalMaterialCost = 0.0,
@@ -198,6 +206,9 @@ class Quotation {
       'channelAntiRustStatus': channelAntiRustStatus,
       'channelBrandQuality': channelBrandQuality,
       'includeQualityInPdf': includeQualityInPdf ? 1 : 0,
+      'showAdvanceStage': showAdvanceStage ? 1 : 0,
+      'showInstallStage': showInstallStage ? 1 : 0,
+      'showFinalStage': showFinalStage ? 1 : 0,
       'isFinished': isFinished ? 1 : 0,
       'finishedAt': finishedAt?.toIso8601String(),
       'isDeleted': isDeleted ? 1 : 0,
@@ -271,6 +282,9 @@ class Quotation {
     String? channelAntiRustStatus,
     String? channelBrandQuality,
     bool? includeQualityInPdf,
+    bool? showAdvanceStage,
+    bool? showInstallStage,
+    bool? showFinalStage,
     bool? isFinished,
     DateTime? finishedAt,
     bool? isDeleted,
@@ -329,6 +343,9 @@ class Quotation {
       channelAntiRustStatus: channelAntiRustStatus ?? this.channelAntiRustStatus,
       channelBrandQuality: channelBrandQuality ?? this.channelBrandQuality,
       includeQualityInPdf: includeQualityInPdf ?? this.includeQualityInPdf,
+      showAdvanceStage: showAdvanceStage ?? this.showAdvanceStage,
+      showInstallStage: showInstallStage ?? this.showInstallStage,
+      showFinalStage: showFinalStage ?? this.showFinalStage,
       isFinished: isFinished ?? this.isFinished,
       finishedAt: finishedAt ?? this.finishedAt,
       isDeleted: isDeleted ?? this.isDeleted,
@@ -398,6 +415,9 @@ class Quotation {
       channelAntiRustStatus: map['channelAntiRustStatus'] ?? map['channel_anti_rust_status'] ?? 'Rust-Proof — Heavy Galvanized Zinc Coating',
       channelBrandQuality: map['channelBrandQuality'] ?? map['channel_brand_quality'] ?? 'Saint-Gobain Gyproc Ultra high-tensile galvanized steel framing, zero bending/sagging, 100% anti-rust zinc coating.',
       includeQualityInPdf: map['includeQualityInPdf'] != 0 && map['includeQualityInPdf'] != false,
+      showAdvanceStage: map['showAdvanceStage'] != 0 && map['showAdvanceStage'] != false && map['show_advance_stage'] != 0 && map['show_advance_stage'] != false,
+      showInstallStage: map['showInstallStage'] != 0 && map['showInstallStage'] != false && map['show_install_stage'] != 0 && map['show_install_stage'] != false,
+      showFinalStage: map['showFinalStage'] != 0 && map['showFinalStage'] != false && map['show_final_stage'] != 0 && map['show_final_stage'] != false,
       isFinished: map['isFinished'] == 1 || map['isFinished'] == true || map['is_finished'] == 1 || map['is_finished'] == true,
       finishedAt: map['finishedAt'] != null ? DateTime.tryParse(map['finishedAt'].toString()) : (map['finished_at'] != null ? DateTime.tryParse(map['finished_at'].toString()) : null),
       isDeleted: map['isDeleted'] == 1 || map['isDeleted'] == true || map['is_deleted'] == 1 || map['is_deleted'] == true,

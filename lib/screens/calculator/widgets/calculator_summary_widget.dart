@@ -250,9 +250,15 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
           payableTotal: ctrl.balanceAmount,
           stage1Amount: ctrl.customStage1Advance,
           stage2Amount: ctrl.customStage2Install,
-          onChanged: (s1, s2) {
+          showAdvanceStage: ctrl.showAdvanceStage,
+          showInstallStage: ctrl.showInstallStage,
+          showFinalStage: ctrl.showFinalStage,
+          onChanged: (s1, s2, showAdv, showInst, showFin) {
             ctrl.customStage1Advance = s1;
             ctrl.customStage2Install = s2;
+            ctrl.showAdvanceStage = showAdv;
+            ctrl.showInstallStage = showInst;
+            ctrl.showFinalStage = showFin;
             setState(() {});
           },
         ),
@@ -615,6 +621,11 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
         includeWastage: ctrl.includeWastage,
         includeDigitalSignature: ctrl.includeDigitalSignature,
         includeBankDetails: ctrl.includeBankDetails,
+        customAdvanceAmount: ctrl.customStage1Advance,
+        customInstallAmount: ctrl.customStage2Install,
+        showAdvanceStage: ctrl.showAdvanceStage,
+        showInstallStage: ctrl.showInstallStage,
+        showFinalStage: ctrl.showFinalStage,
         originalAmount: currentQuota.originalAmount,
         revisionNote: currentQuota.revisionNote,
         approvalSignature: currentQuota.approvalSignature,
@@ -787,6 +798,11 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
         includeWastage: ctrl.includeWastage,
         includeDigitalSignature: ctrl.includeDigitalSignature,
         includeBankDetails: ctrl.includeBankDetails,
+        customAdvanceAmount: ctrl.customStage1Advance,
+        customInstallAmount: ctrl.customStage2Install,
+        showAdvanceStage: ctrl.showAdvanceStage,
+        showInstallStage: ctrl.showInstallStage,
+        showFinalStage: ctrl.showFinalStage,
         originalAmount: currentQuota.originalAmount,
         revisionNote: currentQuota.revisionNote,
         approvalSignature: currentQuota.approvalSignature,
@@ -882,6 +898,9 @@ class _CalculatorStickyActionsWidgetState extends State<CalculatorStickyActionsW
             includeBankDetails: ctrl.includeBankDetails,
             customAdvanceAmount: ctrl.customStage1Advance,
             customInstallAmount: ctrl.customStage2Install,
+            showAdvanceStage: ctrl.showAdvanceStage,
+            showInstallStage: ctrl.showInstallStage,
+            showFinalStage: ctrl.showFinalStage,
             originalAmount: currentQuota.originalAmount,
             revisionNote: currentQuota.revisionNote,
             approvalSignature: currentQuota.approvalSignature,

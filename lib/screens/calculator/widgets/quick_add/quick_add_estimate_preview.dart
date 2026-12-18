@@ -10,7 +10,6 @@ class QuickAddEstimatePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String areaUnitLabel = (ctrl.unit.toLowerCase().contains('meter') || ctrl.unit.toLowerCase() == 'm' || ctrl.unit.toLowerCase() == 'sqm') ? 'm²' : 'SQFT';
 
     return Column(
       children: [

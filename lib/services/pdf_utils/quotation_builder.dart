@@ -73,6 +73,9 @@ class QuotationBuilder {
     String? channelBrandQuality,
     String? clientPhotoSource,
     List<String> extraPhotoSources = const [],
+    bool showAdvanceStage = true,
+    bool showInstallStage = true,
+    bool showFinalStage = true,
   }) async {
     // Load bundled fonts (including Malayalam support) and apply global fallback theme
     final fonts = await PdfImageHelper.loadFonts();
@@ -160,6 +163,9 @@ class QuotationBuilder {
       remainingTotal: remainingTotal,
       customAdvanceAmount: customAdvanceAmount,
       customInstallAmount: customInstallAmount,
+      showAdvanceStage: showAdvanceStage,
+      showInstallStage: showInstallStage,
+      showFinalStage: showFinalStage,
     );
     final double advanceStageAmt = adv.effectiveAdvanceAmt;
     final double dynamicInstallAmt = adv.installationStageAmt;
@@ -188,33 +194,33 @@ class QuotationBuilder {
     // Format current date
     final dateStr = '${DateTime.now().day.toString().padLeft(2, '0')}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().year}';
 
-    // Unified Header builder for both pages
+    // Unified Header builder for all pages
     pw.Widget buildHeader() {
       return pw.Container(
-        padding: const pw.EdgeInsets.all(12),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        margin: const pw.EdgeInsets.only(bottom: 4),
         decoration: pw.BoxDecoration(
           color: primaryBlack,
-          border: pw.Border.all(color: goldColor, width: 1.8),
-          borderRadius: pw.BorderRadius.circular(8),
+          border: pw.Border.all(color: goldColor, width: 1.5),
+          borderRadius: pw.BorderRadius.circular(6),
         ),
         child: pw.Column(
           children: [
-            // പിഡിഎഫ് ഹെഡറിന്റെ ഏറ്റവും മുകളിൽ വരുന്ന ഉദ്യം രജിസ്ട്രേഷൻ നമ്പർ
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 2.5),
-              margin: const pw.EdgeInsets.only(bottom: 6),
+              padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
+              margin: const pw.EdgeInsets.only(bottom: 3),
               decoration: pw.BoxDecoration(
                 color: const PdfColor.fromInt(0xFF333333),
                 borderRadius: pw.BorderRadius.circular(3),
-                border: pw.Border.all(color: const PdfColor.fromInt(0xFFD4AF37), width: 0.6),
+                border: pw.Border.all(color: const PdfColor.fromInt(0xFFD4AF37), width: 0.5),
               ),
               child: pw.Text(
                 'UDYAM REGISTRATION: UDYAM-KL-14-0031878',
                 style: pw.TextStyle(
-                  fontSize: 7.5,
+                  fontSize: 6.5,
                   fontWeight: pw.FontWeight.bold,
                   color: PdfColors.white,
-                  letterSpacing: 1.0,
+                  letterSpacing: 0.8,
                   font: fonts.bold,
                 ),
               ),
@@ -223,17 +229,16 @@ class QuotationBuilder {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
-                // Left Logo
                 pw.Container(
-                  width: 70,
-                  height: 55,
+                  width: 55,
+                  height: 40,
                   child: logoImage != null
                       ? pw.Image(logoImage, fit: pw.BoxFit.contain)
                       : pw.Center(
                           child: pw.Text(
                             'PCM',
                             style: pw.TextStyle(
-                              fontSize: 14,
+                              fontSize: 12,
                               fontWeight: pw.FontWeight.bold,
                               color: goldColor,
                               font: fonts.bold,
@@ -241,62 +246,53 @@ class QuotationBuilder {
                           ),
                         ),
                 ),
-                // Center Hierarchy
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.center,
                   children: [
-                    // 1. പ്രീമിയം സീലിംഗ് മാസ്റ്റർ
                     pw.Text(
                       'PREMIUM CEILING MASTER',
                       style: pw.TextStyle(
-                        fontSize: 15,
+                        fontSize: 13,
                         fontWeight: pw.FontWeight.bold,
                         color: const PdfColor.fromInt(0xFFFFD700),
-                        letterSpacing: 1.5,
+                        letterSpacing: 1.2,
                         font: fonts.bold,
                       ),
                     ),
-                    pw.SizedBox(height: 3),
-
-                    // 2. പിസിഎം വയനാട്
+                    pw.SizedBox(height: 1),
                     pw.Text(
                       'PCM WAYANAD',
                       style: pw.TextStyle(
-                        fontSize: 11,
+                        fontSize: 9.5,
                         fontWeight: pw.FontWeight.bold,
                         color: PdfColors.white,
-                        letterSpacing: 1.0,
+                        letterSpacing: 0.8,
                         font: fonts.bold,
                       ),
                     ),
-                    pw.SizedBox(height: 3),
-
-                    // 3. ടാഗ്ലൈൻ
+                    pw.SizedBox(height: 1),
                     pw.Text(
                       'The Magic of Interiors',
                       style: pw.TextStyle(
-                        fontSize: 8,
+                        fontSize: 7,
                         fontStyle: pw.FontStyle.italic,
                         color: const PdfColor.fromInt(0xFFF3E5AB),
-                        letterSpacing: 0.5,
                         font: fonts.regular,
                       ),
                     ),
-                    pw.SizedBox(height: 5),
-
-                    // 4. അഡ്രസ്സും ഫോൺ നമ്പറും (ഹൈലൈറ്റ് ചെയ്ത ബോക്സ്)
+                    pw.SizedBox(height: 3),
                     pw.Container(
-                      padding: const pw.EdgeInsets.all(8),
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: pw.BoxDecoration(
                         color: PdfColors.black,
-                        borderRadius: pw.BorderRadius.circular(6),
-                        border: pw.Border.all(color: goldColor, width: 1),
+                        borderRadius: pw.BorderRadius.circular(4),
+                        border: pw.Border.all(color: goldColor, width: 0.8),
                       ),
                       child: pw.Center(
                         child: pw.Text(
                           '$safeAuthorizedLocation | Name: $safeAuthorizedName | Ph: $safeAuthorizedPhone',
                           style: pw.TextStyle(
-                            fontSize: 9,
+                            fontSize: 7.5,
                             color: PdfColors.white,
                             fontWeight: pw.FontWeight.bold,
                             font: fonts.bold,
@@ -306,17 +302,16 @@ class QuotationBuilder {
                     ),
                   ],
                 ),
-                // Right Logo
                 pw.Container(
-                  width: 70,
-                  height: 55,
+                  width: 55,
+                  height: 40,
                   child: logoImage != null
                       ? pw.Image(logoImage, fit: pw.BoxFit.contain)
                       : pw.Center(
                           child: pw.Text(
                             'PCM',
                             style: pw.TextStyle(
-                              fontSize: 14,
+                              fontSize: 12,
                               fontWeight: pw.FontWeight.bold,
                               color: goldColor,
                               font: fonts.bold,
@@ -326,14 +321,11 @@ class QuotationBuilder {
                 ),
               ],
             ),
-            pw.SizedBox(height: 8),
-            pw.Divider(color: goldColor, thickness: 1.2),
           ],
         ),
       );
     }
 
-    // ഓരോ പെയ്മെന്റ് റോയുടെയും ഉള്ളിൽ കൃത്യമായി ക്യുആർ കോഡ് കാണിക്കുന്ന ഫംഗ്ഷൻ
     pw.Widget buildPaymentRowWithQR({
       required String title,
       required String percentage,
@@ -344,25 +336,24 @@ class QuotationBuilder {
       double? payableAmount,
     }) {
       return pw.Container(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        margin: const pw.EdgeInsets.symmetric(vertical: 2.5),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 3.5),
+        margin: const pw.EdgeInsets.symmetric(vertical: 1.5),
         decoration: pw.BoxDecoration(
           color: showQrCode
               ? const PdfColor.fromInt(0xFFFFF9E6)
               : (isPaid ? const PdfColor.fromInt(0xFFE8F5E9) : greyBackground),
-          borderRadius: pw.BorderRadius.circular(6),
+          borderRadius: pw.BorderRadius.circular(5),
           border: pw.Border.all(
             color: showQrCode
                 ? goldColor
                 : (isPaid ? PdfColors.green700 : PdfColors.grey300),
-            width: showQrCode ? 1.0 : 0.8,
+            width: showQrCode ? 1.0 : 0.6,
           ),
         ),
         child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           crossAxisAlignment: pw.CrossAxisAlignment.center,
           children: [
-            // ഇടത് വശത്ത് ടൈറ്റിലും ശതമാനവും
             pw.Expanded(
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -372,7 +363,7 @@ class QuotationBuilder {
                       pw.Text(
                         title,
                         style: pw.TextStyle(
-                          fontSize: 9,
+                          fontSize: 8.5,
                           fontWeight: pw.FontWeight.bold,
                           color: showQrCode ? primaryBlack : (isPaid ? PdfColors.green900 : PdfColors.grey800),
                           font: fonts.bold,
@@ -380,17 +371,15 @@ class QuotationBuilder {
                       ),
                       if (isPaid) ...[
                         pw.SizedBox(width: 4),
-                        pw.Text('(Paid)', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.green800, font: fonts.bold)),
+                        pw.Text('(Paid)', style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold, color: PdfColors.green800, font: fonts.bold)),
                       ],
                     ],
                   ),
                   pw.SizedBox(height: 1),
-                  pw.Text('Percentage: $percentage', style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700, font: fonts.regular)),
+                  pw.Text('Percentage: $percentage', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey700, font: fonts.regular)),
                 ],
               ),
             ),
-
-            // വലതുവശത്ത് തുകയും, ആ സ്റ്റേജിലുള്ള ക്യുആർ കോഡും
             pw.Row(
               crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
@@ -400,18 +389,18 @@ class QuotationBuilder {
                     pw.Text(
                       '$currencySymbol${amount.toStringAsFixed(2)}',
                       style: pw.TextStyle(
-                        fontSize: 10,
+                        fontSize: 9.5,
                         fontWeight: pw.FontWeight.bold,
                         color: showQrCode ? const PdfColor.fromInt(0xFFB8860B) : (isPaid ? PdfColors.green900 : primaryBlack),
                         font: fonts.bold,
                       ),
                     ),
                     if (showQrCode && payableAmount != null && (payableAmount - amount).abs() > 0.01) ...[
-                      pw.SizedBox(height: 2),
+                      pw.SizedBox(height: 1),
                       pw.Text(
                         'Due: $currencySymbol${payableAmount.toStringAsFixed(2)}',
                         style: pw.TextStyle(
-                          fontSize: 7.5,
+                          fontSize: 7,
                           fontWeight: pw.FontWeight.bold,
                           color: PdfColors.red800,
                           font: fonts.bold,
@@ -420,13 +409,11 @@ class QuotationBuilder {
                     ],
                   ],
                 ),
-
-                // ഈ സ്റ്റേജ് ആണെങ്കിൽ മാത്രം ഇവിടെ ക്യുആർ കോഡ് കാണിക്കും
                 if (showQrCode) ...[
-                  pw.SizedBox(width: 10),
+                  pw.SizedBox(width: 8),
                   pw.Container(
-                    width: 42,
-                    height: 42,
+                    width: 36,
+                    height: 36,
                     child: pw.BarcodeWidget(
                       barcode: pw.Barcode.qrCode(),
                       data: upiData,
@@ -442,660 +429,622 @@ class QuotationBuilder {
       );
     }
 
-    // ================= PAGE 1: QUOTATION & MEASUREMENTS =================
+    final pageTheme = pw.PageTheme(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(24),
+      buildBackground: (pw.Context context) {
+        if (logoImage == null) return pw.SizedBox();
+        return pw.FullPage(
+          ignoreMargins: true,
+          child: pw.Center(
+            child: pw.Opacity(
+              opacity: 0.08,
+              child: pw.Image(
+                logoImage,
+                width: 200,
+                height: 200,
+                fit: pw.BoxFit.contain,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
     pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(24),
+      pw.MultiPage(
+        pageTheme: pageTheme,
+        header: (pw.Context context) => buildHeader(),
         build: (pw.Context context) {
-          return pw.Stack(
-            children: [
-              // 1. Background Watermark Logo (10% Opacity)
-              if (logoImage != null)
-                pw.Positioned(
-                  top: 250, // മുകളിൽ നിന്നുള്ള അകലം
-                  left: 100, // ഇടത്തു നിന്നുള്ള അകലം
-                  right: 100,
-                  child: pw.Opacity(
-                    opacity: 0.1, // നല്ല മങ്ങിയ നിറം ലഭിക്കാൻ
-                    child: pw.Image(
-                      logoImage,
-                      width: 200,
-                      height: 200,
-                      fit: pw.BoxFit.contain,
-                    ),
-                  ),
-                ),
+          return [
+            pw.SizedBox(height: 6),
 
-              // 2. Foreground Main Content
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  buildHeader(),
-                  pw.SizedBox(height: 12),
-
-              // Quotation Title Bar
-              pw.Container(
-                alignment: pw.Alignment.center,
-                padding: const pw.EdgeInsets.symmetric(vertical: 6),
-                decoration: pw.BoxDecoration(
-                  color: goldColor,
-                  borderRadius: pw.BorderRadius.circular(15),
-                ),
-                child: pw.Text(
-                  'QUOTATION',
-                  style: pw.TextStyle(
-                    fontSize: 14,
-                    fontWeight: pw.FontWeight.bold,
-                    color: primaryBlack,
-                    font: fonts.bold,
-                  ),
+            // Quotation Title Bar
+            pw.Container(
+              alignment: pw.Alignment.center,
+              padding: const pw.EdgeInsets.symmetric(vertical: 5),
+              decoration: pw.BoxDecoration(
+                color: goldColor,
+                borderRadius: pw.BorderRadius.circular(15),
+              ),
+              child: pw.Text(
+                'QUOTATION',
+                style: pw.TextStyle(
+                  fontSize: 13,
+                  fontWeight: pw.FontWeight.bold,
+                  color: primaryBlack,
+                  font: fonts.bold,
                 ),
               ),
-              pw.SizedBox(height: 10),
+            ),
+            pw.SizedBox(height: 8),
 
-              // Client Details & Info
-              pw.Container(
-                padding: const pw.EdgeInsets.all(10),
+            // Client Details & Info
+            pw.Container(
+              padding: const pw.EdgeInsets.all(8),
+              decoration: pw.BoxDecoration(
+                color: greyBackground,
+                borderRadius: pw.BorderRadius.circular(6),
+                border: pw.Border.all(color: PdfColors.grey300),
+              ),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text('QUOTATION ISSUED TO:', style: pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700, fontWeight: pw.FontWeight.bold, font: fonts.bold, fontFallback: fonts.boldFallback)),
+                        pw.Text(safeClientName.isNotEmpty ? safeClientName : 'Customer', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, font: fonts.bold, fontFallback: fonts.boldFallback)),
+                        pw.Text('Phone: $safeClientPhone', style: pw.TextStyle(fontSize: 9.5, font: fonts.regular, fontFallback: fonts.regularFallback)),
+                        pw.Text('Location: $safeClientLocation', style: pw.TextStyle(fontSize: 9.5, font: fonts.regular, fontFallback: fonts.regularFallback)),
+                      ],
+                    ),
+                  ),
+                  pw.SizedBox(width: 8),
+                  if (clientPhotoBundle.profilePhoto != null) ...[
+                    PdfClientPhotoWidgets.buildProfileThumbnail(clientPhotoBundle.profilePhoto)!,
+                    pw.SizedBox(width: 8),
+                  ],
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      pw.Text('Quote ID: $safeUnitNumber', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, font: fonts.bold, fontFallback: fonts.boldFallback)),
+                      pw.Text('Date: $dateStr', style: pw.TextStyle(fontSize: 9.5, font: fonts.regular, fontFallback: fonts.regularFallback)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 6),
+
+            // Dedicated Sheet & Channel Quality Specification Block
+            if (includeQualityInPdf == true) ...[
+              (() {
+                final firstItem = items.isNotEmpty ? items.first : null;
+
+                final String safeSheetName = PdfTextHelper.cleanEnglishSpec(
+                  (sheetName != null && sheetName.isNotEmpty)
+                      ? sheetName
+                      : (firstItem?.sheetName ?? firstItem?.ceilingType),
+                  fallback: 'Gypsum Board',
+                  fonts: fonts,
+                );
+                final String safeCompanyBrand = PdfTextHelper.cleanEnglishSpec(
+                  (companyBrand != null && companyBrand.isNotEmpty)
+                      ? companyBrand
+                      : (firstItem?.companyBrand ?? firstItem?.brandName),
+                  fallback: 'PCM WAYANAD',
+                  fonts: fonts,
+                );
+                final String safeSheetWidth = PdfTextHelper.cleanEnglishSpec(
+                  (sheetWidth != null && sheetWidth.isNotEmpty) ? sheetWidth : firstItem?.sheetWidth,
+                  fallback: '4 Ft',
+                  fonts: fonts,
+                );
+                final String safeSheetLength = PdfTextHelper.cleanEnglishSpec(
+                  (sheetLength != null && sheetLength.isNotEmpty) ? sheetLength : firstItem?.sheetLength,
+                  fallback: '6 Ft',
+                  fonts: fonts,
+                );
+                final String safeSheetThickness = PdfTextHelper.cleanEnglishSpec(
+                  (sheetThickness != null && sheetThickness.isNotEmpty) ? sheetThickness : firstItem?.sheetThickness,
+                  fallback: '12.5 mm',
+                  fonts: fonts,
+                );
+
+                final String safeChannelBrand = PdfTextHelper.cleanEnglishSpec(
+                  (channelBrand != null && channelBrand.isNotEmpty) ? channelBrand : firstItem?.channelBrand,
+                  fallback: 'Gyproc Ultra',
+                  fonts: fonts,
+                );
+                final String safeChannelWidth = PdfTextHelper.cleanEnglishSpec(channelWidth, fallback: '80 mm', fonts: fonts);
+                final String safeChannelLength = PdfTextHelper.cleanEnglishSpec(channelLength, fallback: '12 Ft (3600 mm)', fonts: fonts);
+                final String safeChannelThickness = PdfTextHelper.cleanEnglishSpec(
+                  (channelThickness != null && channelThickness.isNotEmpty) ? channelThickness : firstItem?.channelThickness,
+                  fallback: '0.50 mm (26 Gauge)',
+                  fonts: fonts,
+                );
+
+                final bool safeIsWaterproof = isWaterproof ?? false;
+                final bool safeIsFireResistant = isFireResistant ?? true;
+                final bool safeIsChannelRustProof = isChannelRustProof ?? true;
+
+                final String safeWaterproofText = PdfTextHelper.cleanEnglishSpec(
+                  safeIsWaterproof ? moistureResistance : 'No Waterproof (Dry Interior Use Only)',
+                  fallback: safeIsWaterproof ? '100% Waterproof & Termite-proof' : 'No Waterproof (Dry Interior Use Only)',
+                  fonts: fonts,
+                );
+                final String safeFireText = PdfTextHelper.cleanEnglishSpec(
+                  safeIsFireResistant ? fireResistance : 'Non-fire rated standard core',
+                  fallback: safeIsFireResistant ? 'Class A / Non-combustible core (30-60 min fire rating)' : 'Non-fire rated standard core',
+                  fonts: fonts,
+                );
+                final String safeAntiRustText = PdfTextHelper.cleanEnglishSpec(
+                  safeIsChannelRustProof ? channelAntiRustStatus : 'Standard Anti-Rust Coating',
+                  fallback: safeIsChannelRustProof ? 'Rust-Proof — Heavy Galvanized Zinc Coating' : 'Standard Anti-Rust Coating',
+                  fonts: fonts,
+                );
+
+                final String safeWarranty = PdfTextHelper.cleanEnglishSpec(
+                  (companyWarranty != null && companyWarranty.isNotEmpty) ? companyWarranty : firstItem?.companyWarranty,
+                  fallback: '10 Years Manufacturer Warranty (Indoor Conditions)',
+                  fonts: fonts,
+                );
+                final String safeQualitySummary = PdfTextHelper.cleanEnglishSpec(
+                  (qualitySummary != null && qualitySummary.isNotEmpty) ? qualitySummary : channelBrandQuality,
+                  fallback: 'High-tensile galvanized steel, zero bending/sagging, anti-rust zinc coating & 10-Year Guarantee by PCM WAYANAD',
+                  fonts: fonts,
+                );
+
+                return pw.Container(
+                  width: double.infinity,
+                  padding: const pw.EdgeInsets.all(6),
+                  decoration: pw.BoxDecoration(
+                    color: const PdfColor.fromInt(0xFFFAF5FF),
+                    borderRadius: pw.BorderRadius.circular(6),
+                    border: pw.Border.all(color: const PdfColor.fromInt(0xFFC084FC), width: 1.0),
+                  ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text('SHEET & CHANNEL BRAND QUALITY SPECIFICATION', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
+                      pw.SizedBox(height: 2),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Board / Sheet: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.black, font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text('$safeSheetName ($safeCompanyBrand) -- Size: $safeSheetWidth x $safeSheetLength | Thickness: $safeSheetThickness', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.black, font: fonts.bold)),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Channel Brand: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text('$safeChannelBrand -- Size: $safeChannelWidth x $safeChannelLength | Thickness: $safeChannelThickness', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Anti-Rust Protection: ', style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900, font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text(safeAntiRustText, style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900, font: fonts.bold)),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Fire & Moisture Protection: ', style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900, font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text('$safeFireText | $safeWaterproofText', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Company Warranty: ', style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text(safeWarranty, style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('• Quality Summary: ', style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900, font: fonts.bold)),
+                          pw.Expanded(
+                            child: pw.Text(safeQualitySummary, style: pw.TextStyle(fontSize: 7, color: PdfColors.grey900, font: fonts.regular)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              })(),
+              pw.SizedBox(height: 6),
+            ],
+
+            // Rate Tiers & Upfront Summary
+            if (activeTiersList.isNotEmpty) ...[
+              pw.Text(
+                'SELECTED RATE TIERS & ESTIMATE COMPARISON',
+                style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFFB45309), font: fonts.bold),
+              ),
+              pw.SizedBox(height: 3),
+              pw.Row(
+                children: activeTiersList.map((tier) {
+                  double tierPrice = (tier['rate'] as num?)?.toDouble() ??
+                      (tier['price'] as num?)?.toDouble() ?? 0.0;
+                  if (tierPrice <= 0) {
+                    final n = (tier['name'] as String? ?? '').toLowerCase();
+                    if (n.contains('base')) {
+                      tierPrice = 70.0;
+                    } else if (n.contains('premium')) {
+                      tierPrice = 110.0;
+                    } else if (n.contains('luxury')) {
+                      tierPrice = 180.0;
+                    } else {
+                      tierPrice = 95.0;
+                    }
+                  }
+                  double tierTotal = totalArea * tierPrice;
+                  if (tierTotal < grandTotal) {
+                    tierTotal = grandTotal * (tierPrice / 95.0);
+                    if (tierTotal < grandTotal) tierTotal = grandTotal;
+                  }
+                  final rawName = tier['name'] as String? ?? '';
+                  final displayName = isHelvetica ? rawName.replaceAll('₹', 'Rs.') : rawName;
+                  final channelName = tier['channelName'] as String? ?? tier['channel'] as String? ?? '';
+                  final boardName = tier['boardName'] as String? ?? tier['board'] as String? ?? '';
+
+                  return pw.Expanded(
+                    child: pw.Container(
+                      margin: const pw.EdgeInsets.symmetric(horizontal: 2),
+                      padding: const pw.EdgeInsets.all(4),
+                      decoration: pw.BoxDecoration(
+                        border: pw.Border.all(color: goldColor, width: 1),
+                        borderRadius: pw.BorderRadius.circular(4),
+                        color: PdfColors.grey100,
+                      ),
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text(displayName, style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
+                          pw.Text('Rate: $currencySymbol$tierPrice / m²', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey800, font: fonts.regular)),
+                          pw.Text('Total: $currencySymbol${tierTotal.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFFB45309), font: fonts.bold)),
+                          pw.Text('Ch: $channelName', style: pw.TextStyle(fontSize: 6.5, font: fonts.regular)),
+                          pw.Text('Bd: $boardName', style: pw.TextStyle(fontSize: 6.5, font: fonts.regular)),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              pw.SizedBox(height: 5),
+            ],
+
+            // Room Specifications Table Header
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: const pw.BoxDecoration(color: goldColor),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text('ROOM / SPECIFICATION & MEASUREMENTS', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                  pw.Text('LINE TOTAL', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                ],
+              ),
+            ),
+
+            // Room Items List
+            ...items.asMap().entries.map((entry) {
+              final index = entry.key;
+              final item = entry.value;
+              final itemArea = CalculatorUtils.getNormalizedAreaSqFt(item);
+              final unitLabel = item.unit.isNotEmpty ? item.unit : 'm';
+              
+              final roomNumStr = item.roomNumber.isNotEmpty ? item.roomNumber : '${index + 1}';
+              final displayRoomTitle = PdfTextHelper.sanitizePdfText('Room $roomNumStr - ${item.roomName}', fonts: fonts);
+
+              String channelBrand = 'Gyproc';
+              String boardBrand = 'Gyproc';
+              if (item.brandName != null && item.brandName!.isNotEmpty) {
+                final parts = item.brandName!.split('•');
+                if (parts.length > 1) {
+                  boardBrand = parts[0].trim();
+                  channelBrand = parts[1].trim();
+                } else {
+                  boardBrand = item.brandName!.trim();
+                }
+              }
+              if (item.ceilingType.isNotEmpty && boardBrand == 'Gyproc') {
+                boardBrand = item.ceilingType;
+              }
+
+              final designTypeLabel = item.designName.isNotEmpty ? item.designName : 'Plain Ceiling';
+              final specText = PdfTextHelper.sanitizePdfText('Ch: $channelBrand | Bd: $boardBrand | Type: $designTypeLabel', fonts: fonts);
+
+              final List<String> addons = [];
+              if (item.hasCove) addons.add('Cove Light (${itemArea.toStringAsFixed(2)} m²)');
+              if (item.hasCentralDesign) addons.add('Central Design');
+
+              return pw.Container(
+                margin: const pw.EdgeInsets.symmetric(vertical: 2.5),
+                padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 8),
                 decoration: pw.BoxDecoration(
                   color: greyBackground,
                   borderRadius: pw.BorderRadius.circular(6),
-                  border: pw.Border.all(color: PdfColors.grey300),
+                  border: pw.Border.all(color: PdfColors.grey300, width: 0.6),
                 ),
                 child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
+                    pw.Container(
+                      width: 3.5,
+                      height: 28,
+                      margin: const pw.EdgeInsets.only(right: 8),
+                      decoration: pw.BoxDecoration(
+                        color: goldColor,
+                        borderRadius: pw.BorderRadius.circular(2),
+                      ),
+                    ),
+
                     pw.Expanded(
                       child: pw.Column(
                         crossAxisAlignment: pw.CrossAxisAlignment.start,
                         children: [
-                          pw.Text('QUOTATION ISSUED TO:', style: pw.TextStyle(fontSize: 9, color: PdfColors.grey700, fontWeight: pw.FontWeight.bold, font: fonts.bold, fontFallback: fonts.boldFallback)),
-                          pw.Text(safeClientName.isNotEmpty ? safeClientName : 'Customer', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, font: fonts.bold, fontFallback: fonts.boldFallback)),
-                          pw.Text('Phone: $safeClientPhone', style: pw.TextStyle(fontSize: 10, font: fonts.regular, fontFallback: fonts.regularFallback)),
-                          pw.Text('Location: $safeClientLocation', style: pw.TextStyle(fontSize: 10, font: fonts.regular, fontFallback: fonts.regularFallback)),
+                          pw.Text(displayRoomTitle, style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                          pw.SizedBox(height: 1),
+                          pw.Text('${item.length.toStringAsFixed(2)} x ${item.width.toStringAsFixed(2)} $unitLabel | ${itemArea.toStringAsFixed(2)} m² | Rate: $currencySymbol${item.rate.toStringAsFixed(2)} / m²', style: pw.TextStyle(fontSize: 8.5, color: primaryBlack, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
+                          pw.SizedBox(height: 1),
+                          pw.Text(specText, style: pw.TextStyle(fontSize: 8, color: PdfColors.grey900, font: fonts.regular)),
+                          if (addons.isNotEmpty)
+                            pw.Text('Add-ons: ${addons.join(", ")}', style: pw.TextStyle(fontSize: 7.5, color: const PdfColor.fromInt(0xFFB45309), font: fonts.bold)),
                         ],
                       ),
                     ),
-                    pw.SizedBox(width: 8),
-                    if (clientPhotoBundle.profilePhoto != null) ...[
-                      PdfClientPhotoWidgets.buildProfileThumbnail(clientPhotoBundle.profilePhoto)!,
-                      pw.SizedBox(width: 8),
-                    ],
-                    pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.end,
-                      children: [
-                        pw.Text('Quote ID: $safeUnitNumber', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, font: fonts.bold, fontFallback: fonts.boldFallback)),
-                        pw.Text('Date: $dateStr', style: pw.TextStyle(fontSize: 10, font: fonts.regular, fontFallback: fonts.regularFallback)),
-                      ],
-                    ),
+                    pw.Text('$currencySymbol${item.amount.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
                   ],
                 ),
-              ),
-              pw.SizedBox(height: 6),
+              );
+            }),
 
-              // Dedicated Sheet & Channel Quality Specification Block
-              if (includeQualityInPdf == true) ...[
-                (() {
-                  final firstItem = items.isNotEmpty ? items.first : null;
+            PdfRoomsSummaryHelper.buildBottomRoomsSummary(
+              items: items,
+              fonts: fonts,
+              currencySymbol: currencySymbol,
+              pricing: pricing,
+            ),
 
-                  final String safeSheetName = PdfTextHelper.cleanEnglishSpec(
-                    (sheetName != null && sheetName.isNotEmpty)
-                        ? sheetName
-                        : (firstItem?.sheetName ?? firstItem?.ceilingType),
-                    fallback: 'Gypsum Board',
-                    fonts: fonts,
-                  );
-                  final String safeCompanyBrand = PdfTextHelper.cleanEnglishSpec(
-                    (companyBrand != null && companyBrand.isNotEmpty)
-                        ? companyBrand
-                        : (firstItem?.companyBrand ?? firstItem?.brandName),
-                    fallback: 'PCM WAYANAD',
-                    fonts: fonts,
-                  );
-                  final String safeSheetWidth = PdfTextHelper.cleanEnglishSpec(
-                    (sheetWidth != null && sheetWidth.isNotEmpty) ? sheetWidth : firstItem?.sheetWidth,
-                    fallback: '4 Ft',
-                    fonts: fonts,
-                  );
-                  final String safeSheetLength = PdfTextHelper.cleanEnglishSpec(
-                    (sheetLength != null && sheetLength.isNotEmpty) ? sheetLength : firstItem?.sheetLength,
-                    fallback: '6 Ft',
-                    fonts: fonts,
-                  );
-                  final String safeSheetThickness = PdfTextHelper.cleanEnglishSpec(
-                    (sheetThickness != null && sheetThickness.isNotEmpty) ? sheetThickness : firstItem?.sheetThickness,
-                    fallback: '12.5 mm',
-                    fonts: fonts,
-                  );
+            // Financial Banner
+            PdfFinancialSummaryHelper.buildFinancialBanner(
+              pricing: pricing,
+              fonts: fonts,
+              currencySymbol: currencySymbol,
+              totalPaidAmount: totalPaidAmount,
+              remainingTotal: remainingTotal,
+            ),
 
-                  final String safeChannelBrand = PdfTextHelper.cleanEnglishSpec(
-                    (channelBrand != null && channelBrand.isNotEmpty) ? channelBrand : firstItem?.channelBrand,
-                    fallback: 'Gyproc Ultra',
-                    fonts: fonts,
-                  );
-                  final String safeChannelWidth = PdfTextHelper.cleanEnglishSpec(channelWidth, fallback: '80 mm', fonts: fonts);
-                  final String safeChannelLength = PdfTextHelper.cleanEnglishSpec(channelLength, fallback: '12 Ft (3600 mm)', fonts: fonts);
-                  final String safeChannelThickness = PdfTextHelper.cleanEnglishSpec(
-                    (channelThickness != null && channelThickness.isNotEmpty) ? channelThickness : firstItem?.channelThickness,
-                    fallback: '0.50 mm (26 Gauge)',
-                    fonts: fonts,
-                  );
+            // Prominent Bordered Totals Summary Box IMMEDIATELY AFTER Room List!
+            PdfFinancialSummaryHelper.buildBottomTotalsCard(
+              items: items,
+              pricing: pricing,
+              fonts: fonts,
+              currencySymbol: currencySymbol,
+              totalPaidAmount: totalPaidAmount,
+              remainingTotal: remainingTotal,
+            ),
 
-                  final bool safeIsWaterproof = isWaterproof ?? false;
-                  final bool safeIsFireResistant = isFireResistant ?? true;
-                  final bool safeIsChannelRustProof = isChannelRustProof ?? true;
+            pw.SizedBox(height: 6),
 
-                  final String safeWaterproofText = PdfTextHelper.cleanEnglishSpec(
-                    safeIsWaterproof ? moistureResistance : 'No Waterproof (Dry Interior Use Only)',
-                    fallback: safeIsWaterproof ? '100% Waterproof & Termite-proof' : 'No Waterproof (Dry Interior Use Only)',
-                    fonts: fonts,
-                  );
-                  final String safeFireText = PdfTextHelper.cleanEnglishSpec(
-                    safeIsFireResistant ? fireResistance : 'Non-fire rated standard core',
-                    fallback: safeIsFireResistant ? 'Class A / Non-combustible core (30-60 min fire rating)' : 'Non-fire rated standard core',
-                    fonts: fonts,
-                  );
-                  final String safeAntiRustText = PdfTextHelper.cleanEnglishSpec(
-                    safeIsChannelRustProof ? channelAntiRustStatus : 'Standard Anti-Rust Coating',
-                    fallback: safeIsChannelRustProof ? 'Rust-Proof — Heavy Galvanized Zinc Coating' : 'Standard Anti-Rust Coating',
-                    fonts: fonts,
-                  );
-
-                  final String safeWarranty = PdfTextHelper.cleanEnglishSpec(
-                    (companyWarranty != null && companyWarranty.isNotEmpty) ? companyWarranty : firstItem?.companyWarranty,
-                    fallback: '10 Years Manufacturer Warranty (Indoor Conditions)',
-                    fonts: fonts,
-                  );
-                  final String safeQualitySummary = PdfTextHelper.cleanEnglishSpec(
-                    (qualitySummary != null && qualitySummary.isNotEmpty) ? qualitySummary : channelBrandQuality,
-                    fallback: 'High-tensile galvanized steel, zero bending/sagging, anti-rust zinc coating & 10-Year Guarantee by PCM WAYANAD',
-                    fonts: fonts,
-                  );
-
-                  return pw.Container(
-                    width: double.infinity,
-                    padding: const pw.EdgeInsets.all(7),
-                    decoration: pw.BoxDecoration(
-                      color: const PdfColor.fromInt(0xFFFAF5FF), // Soft Violet/Purple Tint
-                      borderRadius: pw.BorderRadius.circular(6),
-                      border: pw.Border.all(color: const PdfColor.fromInt(0xFFC084FC), width: 1.0),
-                    ),
+            // Vision & Disclaimer
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Expanded(
+                  child: pw.Container(
+                    padding: const pw.EdgeInsets.all(5),
+                    decoration: pw.BoxDecoration(color: greyBackground, borderRadius: pw.BorderRadius.circular(4)),
                     child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
-                        pw.Text('SHEET & CHANNEL BRAND QUALITY SPECIFICATION', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
-                        pw.SizedBox(height: 3),
-                        pw.Row(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text('• Board / Sheet: ', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.black, font: fonts.bold)),
-                            pw.Expanded(
-                              child: pw.Text('$safeSheetName ($safeCompanyBrand) -- Size: $safeSheetWidth x $safeSheetLength | Thickness: $safeSheetThickness', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.black, font: fonts.bold)),
-                            ),
-                          ],
-                        ),
-                        pw.SizedBox(height: 2),
-                        pw.Row(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text('• Channel Brand: ', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
-                            pw.Expanded(
-                              child: pw.Text('$safeChannelBrand -- Size: $safeChannelWidth x $safeChannelLength | Thickness: $safeChannelThickness', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900, font: fonts.bold)),
-                            ),
-                          ],
-                        ),
-                        pw.SizedBox(height: 2),
-                        pw.Row(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text('• Anti-Rust Protection: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900, font: fonts.bold)),
-                            pw.Expanded(
-                              child: pw.Text(safeAntiRustText, style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900, font: fonts.bold)),
-                            ),
-                          ],
-                        ),
-                        pw.SizedBox(height: 2),
-                        pw.Row(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text('• Fire & Moisture Protection: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900, font: fonts.bold)),
-                            pw.Expanded(
-                              child: pw.Text('$safeFireText | $safeWaterproofText', style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey900, font: fonts.regular)),
-                            ),
-                          ],
-                        ),
-                        pw.SizedBox(height: 2),
-                        pw.Row(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text('• Company Warranty: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
-                            pw.Expanded(
-                              child: pw.Text(safeWarranty, style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF6B21A8), font: fonts.bold)),
-                            ),
-                          ],
-                        ),
-                        pw.SizedBox(height: 2),
-                        pw.Row(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text('• Quality Summary: ', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900, font: fonts.bold)),
-                            pw.Expanded(
-                              child: pw.Text(safeQualitySummary, style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey900, font: fonts.regular)),
-                            ),
-                          ],
-                        ),
+                        pw.Text('VISION', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: goldColor, font: fonts.bold)),
+                        pw.Text('PCM Wayanad: Elevating interior elegance with premium materials and precision.', style: pw.TextStyle(fontSize: 7.5, font: fonts.regular)),
                       ],
                     ),
-                  );
-                })(),
-                pw.SizedBox(height: 8),
-              ],
-
-              // Rate Tiers & Upfront Summary Right Below Client Details
-              if (activeTiersList.isNotEmpty) ...[
-                pw.Text(
-                  'SELECTED RATE TIERS & ESTIMATE COMPARISON',
-                  style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFFB45309), font: fonts.bold),
+                  ),
                 ),
-                pw.SizedBox(height: 4),
-                pw.Row(
-                  children: activeTiersList.map((tier) {
-                    double tierPrice = (tier['rate'] as num?)?.toDouble() ??
-                        (tier['price'] as num?)?.toDouble() ?? 0.0;
-                    if (tierPrice <= 0) {
-                      final n = (tier['name'] as String? ?? '').toLowerCase();
-                      if (n.contains('base')) {
-                        tierPrice = 70.0;
-                      } else if (n.contains('premium')) {
-                        tierPrice = 110.0;
-                      } else if (n.contains('luxury')) {
-                        tierPrice = 180.0;
-                      } else {
-                        tierPrice = 95.0;
-                      }
-                    }
-                    double tierTotal = totalArea * tierPrice;
-                    if (tierTotal < grandTotal) {
-                      tierTotal = grandTotal * (tierPrice / 95.0);
-                      if (tierTotal < grandTotal) tierTotal = grandTotal;
-                    }
-                    final rawName = tier['name'] as String? ?? '';
-                    final displayName = isHelvetica ? rawName.replaceAll('₹', 'Rs.') : rawName;
-                    final channelName = tier['channelName'] as String? ?? tier['channel'] as String? ?? '';
-                    final boardName = tier['boardName'] as String? ?? tier['board'] as String? ?? '';
-
-                    return pw.Expanded(
-                      child: pw.Container(
-                        margin: const pw.EdgeInsets.symmetric(horizontal: 2),
-                        padding: const pw.EdgeInsets.all(5),
-                        decoration: pw.BoxDecoration(
-                          border: pw.Border.all(color: goldColor, width: 1),
-                          borderRadius: pw.BorderRadius.circular(4),
-                          color: PdfColors.grey100,
-                        ),
-                        child: pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text(displayName, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                            pw.Text('Rate: $currencySymbol$tierPrice / m²', style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey800, font: fonts.regular)),
-                            pw.Text('Total: $currencySymbol${tierTotal.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFFB45309), font: fonts.bold)),
-                            pw.Text('Ch: $channelName', style: pw.TextStyle(fontSize: 7, font: fonts.regular)),
-                            pw.Text('Bd: $boardName', style: pw.TextStyle(fontSize: 7, font: fonts.regular)),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                pw.SizedBox(width: 8),
+                pw.Expanded(
+                  child: pw.Container(
+                    padding: const pw.EdgeInsets.all(5),
+                    decoration: pw.BoxDecoration(color: greyBackground, borderRadius: pw.BorderRadius.circular(4)),
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text('DISCLAIMER', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.red800, font: fonts.bold)),
+                        pw.Text('Measurements are provisional. Final measurements after work completion.', style: pw.TextStyle(fontSize: 7.5, font: fonts.regular)),
+                      ],
+                    ),
+                  ),
                 ),
-                pw.SizedBox(height: 6),
               ],
+            ),
+            pw.SizedBox(height: 6),
 
-              // Room Specifications Table Header (totals appear strictly below room breakdown rows)
+            // Payment Terms Header & Stage Rows (strictly conditional)
+            if (showAdvanceStage || showInstallStage || showFinalStage) ...[
               pw.Container(
-                padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 decoration: const pw.BoxDecoration(color: goldColor),
                 child: pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text('ROOM / SPECIFICATION & MEASUREMENTS', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
-                    pw.Text('LINE TOTAL', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                    pw.Text('PAYMENT TERMS & STAGED BREAKDOWN', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
+                    pw.Text('UPI: asmadhu298@okaxis', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
                   ],
                 ),
               ),
+              pw.SizedBox(height: 3),
 
-              // Room Items List with LED-Strip Accent & Room Number
-              ...items.asMap().entries.map((entry) {
-                final index = entry.key;
-                final item = entry.value;
-                final itemArea = CalculatorUtils.getNormalizedAreaSqFt(item);
-                final unitLabel = item.unit.isNotEmpty ? item.unit : 'm';
-                
-                final roomNumStr = item.roomNumber.isNotEmpty ? item.roomNumber : '${index + 1}';
-                final displayRoomTitle = PdfTextHelper.sanitizePdfText('Room $roomNumStr - ${item.roomName}', fonts: fonts);
+              // 1. Advance Payment
+              if (showAdvanceStage)
+                buildPaymentRowWithQR(
+                  title: '1. Advance Payment (Required at start / dispatch)',
+                  percentage: adv.advancePercentLabel,
+                  amount: advanceStageAmt,
+                  payableAmount: advanceUpiAmt,
+                  showQrCode: showAdvanceQr,
+                  isPaid: isAdvancePaid,
+                  upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${advanceUpiAmt.toStringAsFixed(2)}&tn=Advance%20Payment',
+                ),
 
-                String channelBrand = 'Gyproc';
-                String boardBrand = 'Gyproc';
-                if (item.brandName != null && item.brandName!.isNotEmpty) {
-                  final parts = item.brandName!.split('•');
-                  if (parts.length > 1) {
-                    boardBrand = parts[0].trim();
-                    channelBrand = parts[1].trim();
-                  } else {
-                    boardBrand = item.brandName!.trim();
-                  }
-                }
-                if (item.ceilingType.isNotEmpty && boardBrand == 'Gyproc') {
-                  boardBrand = item.ceilingType;
-                }
+              // 2. Sheet Installation Payment
+              if (showInstallStage)
+                buildPaymentRowWithQR(
+                  title: '2. Sheet Installation (When work is underway)',
+                  percentage: adv.installPercentLabel,
+                  amount: dynamicInstallAmt,
+                  payableAmount: installUpiAmt,
+                  showQrCode: showInstallQr,
+                  isPaid: isInstallationPaid,
+                  upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${installUpiAmt.toStringAsFixed(2)}&tn=Installation%20Payment',
+                ),
 
-                final designTypeLabel = item.designName.isNotEmpty ? item.designName : 'Plain Ceiling';
-                final specText = PdfTextHelper.sanitizePdfText('Ch: $channelBrand | Bd: $boardBrand | Type: $designTypeLabel', fonts: fonts);
+              // 3. Final Finishing Stage
+              if (showFinalStage)
+                buildPaymentRowWithQR(
+                  title: '3. Final ${adv.finalPercentLabel} Finishing (Upon project completion)',
+                  percentage: adv.finalPercentLabel,
+                  amount: finalStageAmt,
+                  payableAmount: finalUpiAmt,
+                  showQrCode: showFinalQr,
+                  isPaid: isFinalPaid,
+                  upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${finalUpiAmt.toStringAsFixed(2)}&tn=Final%20Finishing',
+                ),
+            ],
 
-                final List<String> addons = [];
-                if (item.hasCove) addons.add('Cove Light (${itemArea.toStringAsFixed(2)} m²)');
-                if (item.hasCentralDesign) addons.add('Central Design');
-
+            // Payment History Log
+            if (payments.isNotEmpty) ...[
+              pw.SizedBox(height: 4),
+              pw.Text(
+                'PAYMENT HISTORY LOG',
+                style: pw.TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: pw.FontWeight.bold,
+                  color: goldColor,
+                  font: fonts.bold,
+                ),
+              ),
+              pw.SizedBox(height: 2),
+              ...payments.map((payment) {
+                final String title = PdfTextHelper.sanitizePdfText(
+                  payment.description.isNotEmpty ? payment.description : 'PAYMENT RECEIVED',
+                  fonts: fonts,
+                );
+                final String dateStr = payment.date;
+                final double amt = payment.amount;
                 return pw.Container(
-                  margin: const pw.EdgeInsets.symmetric(vertical: 3),
-                  padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                  margin: const pw.EdgeInsets.symmetric(vertical: 2),
+                  padding: const pw.EdgeInsets.all(5),
                   decoration: pw.BoxDecoration(
-                    color: greyBackground,
-                    borderRadius: pw.BorderRadius.circular(6),
-                    border: pw.Border.all(color: PdfColors.grey300, width: 0.6),
+                    color: PdfColors.grey200,
+                    borderRadius: pw.BorderRadius.circular(4),
                   ),
                   child: pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                     children: [
-                      // Warm LED Cove Light strip accent along side edge
-                      pw.Container(
-                        width: 3.5,
-                        height: 32,
-                        margin: const pw.EdgeInsets.only(right: 8),
-                        decoration: pw.BoxDecoration(
-                          color: goldColor,
-                          borderRadius: pw.BorderRadius.circular(2),
+                      pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text(
+                            title,
+                            style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, font: fonts.bold),
+                          ),
+                          if (dateStr.isNotEmpty)
+                            pw.Text(
+                              dateStr,
+                              style: pw.TextStyle(fontSize: 6.5, color: PdfColors.grey700, font: fonts.regular),
+                            ),
+                        ],
+                      ),
+                      pw.Text(
+                        '$currencySymbol${amt.toStringAsFixed(2)}',
+                        style: pw.TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.green800,
+                          font: fonts.bold,
                         ),
                       ),
-
-                      pw.Expanded(
-                        child: pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text(displayRoomTitle, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
-                            pw.SizedBox(height: 2),
-                            pw.Text('${item.length.toStringAsFixed(2)} x ${item.width.toStringAsFixed(2)} $unitLabel | ${itemArea.toStringAsFixed(2)} m² | Rate: $currencySymbol${item.rate.toStringAsFixed(2)} / m²', style: pw.TextStyle(fontSize: 9, color: primaryBlack, fontWeight: pw.FontWeight.bold, font: fonts.bold)),
-                            pw.SizedBox(height: 1),
-                            pw.Text(specText, style: pw.TextStyle(fontSize: 8.5, color: PdfColors.grey900, font: fonts.regular)),
-                            if (addons.isNotEmpty)
-                              pw.Text('Add-ons: ${addons.join(", ")}', style: pw.TextStyle(fontSize: 8, color: const PdfColor.fromInt(0xFFB45309), font: fonts.bold)),
-                          ],
-                        ),
-                      ),
-                      pw.Text('$currencySymbol${item.amount.toStringAsFixed(2)}', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
                     ],
                   ),
                 );
               }),
-
-              PdfRoomsSummaryHelper.buildBottomRoomsSummary(
-                items: items,
-                fonts: fonts,
-                currencySymbol: currencySymbol,
-                pricing: pricing,
-              ),
-
-              // Moved TOTAL AMOUNT / PAID / BALANCE DUE block below the room rows
-              PdfFinancialSummaryHelper.buildFinancialBanner(
-                pricing: pricing,
-                fonts: fonts,
-                currencySymbol: currencySymbol,
-                totalPaidAmount: totalPaidAmount,
-                remainingTotal: remainingTotal,
-              ),
-
-              pw.Spacer(),
-
-              // Summary Box at Bottom of Page 1
-              PdfFinancialSummaryHelper.buildBottomTotalsCard(
-                items: items,
-                pricing: pricing,
-                fonts: fonts,
-                currencySymbol: currencySymbol,
-                totalPaidAmount: totalPaidAmount,
-                remainingTotal: remainingTotal,
-              ),
             ],
-          ),
-        ],
-      );
-    },
-  ),
-);
+            pw.SizedBox(height: 6),
 
-    // ================= PAGE 2: TERMS, WORKFLOW & SIGNATURES =================
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(24),
-        build: (pw.Context context) {
-          return pw.Stack(
-            children: [
-              // 1. Background Watermark Logo (10% Opacity)
-              if (logoImage != null)
-                pw.Positioned(
-                  top: 250, // മുകളിൽ നിന്നുള്ള അകലം
-                  left: 100, // ഇടത്തു നിന്നുള്ള അകലം
-                  right: 100,
-                  child: pw.Opacity(
-                    opacity: 0.1, // നല്ല മങ്ങിയ നിറം ലഭിക്കാൻ
-                    child: pw.Image(
-                      logoImage,
-                      width: 200,
-                      height: 200,
-                      fit: pw.BoxFit.contain,
-                    ),
-                  ),
-                ),
+            // 12 Terms & Conditions Grid
+            _buildTermsSection(fonts),
+            pw.SizedBox(height: 6),
 
-              // 2. Foreground Main Content
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
+            // Workflow steps
+            pw.Container(
+              padding: const pw.EdgeInsets.all(5),
+              decoration: pw.BoxDecoration(border: pw.Border.all(color: goldColor), borderRadius: pw.BorderRadius.circular(4)),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
                 children: [
-                  buildHeader(), // Same unified header on Page 2
-                  pw.SizedBox(height: 10),
-
-              pw.Row(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Expanded(
-                    child: pw.Container(
-                      padding: const pw.EdgeInsets.all(6),
-                      decoration: pw.BoxDecoration(color: greyBackground, borderRadius: pw.BorderRadius.circular(4)),
-                      child: pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text('VISION', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: goldColor, font: fonts.bold)),
-                          pw.Text('PCM Wayanad: Elevating interior elegance with premium materials and precision.', style: pw.TextStyle(fontSize: 8, font: fonts.regular)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  pw.SizedBox(width: 8),
-                  pw.Expanded(
-                    child: pw.Container(
-                      padding: const pw.EdgeInsets.all(6),
-                      decoration: pw.BoxDecoration(color: greyBackground, borderRadius: pw.BorderRadius.circular(4)),
-                      child: pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text('DISCLAIMER', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.red800, font: fonts.bold)),
-                          pw.Text('Measurements are provisional. Final measurements after work completion.', style: pw.TextStyle(fontSize: 8, font: fonts.regular)),
-                        ],
-                      ),
-                    ),
-                  ),
+                  _buildWorkflowStep('01', 'Measurement', fonts),
+                  _buildWorkflowStep('02', '3D Design', fonts),
+                  _buildWorkflowStep('03', 'Installation', fonts),
+                  _buildWorkflowStep('04', 'Completion', fonts),
                 ],
               ),
-              pw.SizedBox(height: 8),
-
-
-
-              // Payment Terms Header
-              pw.Container(
-                padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                decoration: const pw.BoxDecoration(color: goldColor),
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Text('PAYMENT TERMS & STAGED BREAKDOWN', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
-                    pw.Text('UPI: asmadhu298@okaxis', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: primaryBlack, font: fonts.bold)),
-                  ],
-                ),
-              ),
-              pw.SizedBox(height: 4),
-
-              // 1. Advance Payment (Auto 55% or Custom Higher)
-              buildPaymentRowWithQR(
-                title: '1. Advance Payment (Required at start / dispatch)',
-                percentage: adv.advancePercentLabel,
-                amount: advanceStageAmt,
-                payableAmount: advanceUpiAmt,
-                showQrCode: showAdvanceQr,
-                isPaid: isAdvancePaid,
-                upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${advanceUpiAmt.toStringAsFixed(2)}&tn=Advance%20Payment',
-              ),
-
-              // 2. Sheet Installation Payment
-              buildPaymentRowWithQR(
-                title: '2. Sheet Installation (When work is underway)',
-                percentage: adv.installPercentLabel,
-                amount: dynamicInstallAmt,
-                payableAmount: installUpiAmt,
-                showQrCode: showInstallQr,
-                isPaid: isInstallationPaid,
-                upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${installUpiAmt.toStringAsFixed(2)}&tn=Installation%20Payment',
-              ),
-
-              // 3. Final Finishing Stage
-              buildPaymentRowWithQR(
-                title: '3. Final ${adv.finalPercentLabel} Finishing (Upon project completion)',
-                percentage: adv.finalPercentLabel,
-                amount: finalStageAmt,
-                payableAmount: finalUpiAmt,
-                showQrCode: showFinalQr,
-                isPaid: isFinalPaid,
-                upiData: 'upi://pay?pa=asmadhu298@okaxis&pn=PCM%20Wayanad&cu=INR&am=${finalUpiAmt.toStringAsFixed(2)}&tn=Final%20Finishing',
-              ),
-
-              // പിഡിഎഫിൽ പെയ്മെന്റ് ഹിസ്റ്ററി സെക്ഷൻ (PAYMENT HISTORY LOG)
-              if (payments.isNotEmpty) ...[
-                pw.SizedBox(height: 6),
-                pw.Text(
-                  'PAYMENT HISTORY LOG',
-                  style: pw.TextStyle(
-                    fontSize: 9,
-                    fontWeight: pw.FontWeight.bold,
-                    color: goldColor,
-                    font: fonts.bold,
-                  ),
-                ),
-                pw.SizedBox(height: 3),
-                ...payments.map((payment) {
-                  final String title = PdfTextHelper.sanitizePdfText(
-                    payment.description.isNotEmpty ? payment.description : 'PAYMENT RECEIVED',
-                    fonts: fonts,
-                  );
-                  final String dateStr = payment.date;
-                  final double amt = payment.amount;
-                  return pw.Container(
-                    margin: const pw.EdgeInsets.symmetric(vertical: 2),
-                    padding: const pw.EdgeInsets.all(6),
-                    decoration: pw.BoxDecoration(
-                      color: PdfColors.grey200,
-                      borderRadius: pw.BorderRadius.circular(4),
-                    ),
-                    child: pw.Row(
-                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                      children: [
-                        pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text(
-                              title,
-                              style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, font: fonts.bold),
-                            ),
-                            if (dateStr.isNotEmpty)
-                              pw.Text(
-                                dateStr,
-                                style: pw.TextStyle(fontSize: 7, color: PdfColors.grey700, font: fonts.regular),
-                              ),
-                          ],
-                        ),
-                        pw.Text(
-                          '$currencySymbol${amt.toStringAsFixed(2)}',
-                          style: pw.TextStyle(
-                            fontSize: 9,
-                            fontWeight: pw.FontWeight.bold,
-                            color: PdfColors.green800,
-                            font: fonts.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
+            ),
+            if (clientPhotoBundle.sitePhotos.isNotEmpty) ...[
               pw.SizedBox(height: 6),
-
-              // 12 Terms & Conditions in English 2-Column Grid
-              _buildTermsSection(fonts),
-              pw.SizedBox(height: 8),
-
-              pw.Container(
-                padding: const pw.EdgeInsets.all(6),
-                decoration: pw.BoxDecoration(border: pw.Border.all(color: goldColor), borderRadius: pw.BorderRadius.circular(4)),
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildWorkflowStep('01', 'Measurement', fonts),
-                    _buildWorkflowStep('02', '3D Design', fonts),
-                    _buildWorkflowStep('03', 'Installation', fonts),
-                    _buildWorkflowStep('04', 'Completion', fonts),
-                  ],
-                ),
-              ),
-              if (clientPhotoBundle.sitePhotos.isNotEmpty)
-                PdfClientPhotoWidgets.buildSitePhotosSection(clientPhotoBundle.sitePhotos, fonts)!,
-
-              pw.Spacer(),
-
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: pw.CrossAxisAlignment.end,
-                children: [
-                  // ഇടത് വശത്ത് ക്യുആർ കോഡ് (ഐഡി ലിങ്ക് ചെയ്തത്)
-                  pw.Container(
-                    width: 60,
-                    height: 60,
-                    child: pw.BarcodeWidget(
-                      barcode: pw.Barcode.qrCode(),
-                      data: 'https://pcm-wayanad-portal.vercel.app/quote?id=${Uri.encodeComponent(unitNumber.replaceAll('#', '').trim())}',
-                      color: PdfColors.black,
-                    ),
-                  ),
-
-                  pw.Expanded(
-                    child: PdfSignatureAndBankHelper.buildBankDetailsBox(bankDetails, fonts.regular, fonts.bold, goldColor, primaryBlack),
-                  ),
-                ],
-              ),
+              PdfClientPhotoWidgets.buildSitePhotosSection(clientPhotoBundle.sitePhotos, fonts)!,
             ],
-          ),
-        ],
-      );
-    },
-  ),
-);
+
+            pw.SizedBox(height: 8),
+
+            // QR code, Bank Details & Signature Footer
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.end,
+              children: [
+                pw.Container(
+                  width: 55,
+                  height: 55,
+                  child: pw.BarcodeWidget(
+                    barcode: pw.Barcode.qrCode(),
+                    data: 'https://pcm-wayanad-portal.vercel.app/quote?id=${Uri.encodeComponent(unitNumber.replaceAll('#', '').trim())}',
+                    color: PdfColors.black,
+                  ),
+                ),
+
+                pw.Expanded(
+                  child: PdfSignatureAndBankHelper.buildBankDetailsBox(bankDetails, fonts.regular, fonts.bold, goldColor, primaryBlack),
+                ),
+              ],
+            ),
+          ];
+        },
+      ),
+    );
 
     return pdf.save();
   }
@@ -1132,6 +1081,9 @@ class QuotationBuilder {
     List<Map<String, dynamic>>? rateTiers,
     List<String>? selectedTierIds,
     double? totalSqFt,
+    bool showAdvanceStage = true,
+    bool showInstallStage = true,
+    bool showFinalStage = true,
   }) => generate(
     clientName: clientName,
     clientLocation: clientLocation,
@@ -1162,6 +1114,9 @@ class QuotationBuilder {
     rateTiers: rateTiers,
     selectedTierIds: selectedTierIds,
     totalSqFt: totalSqFt,
+    showAdvanceStage: showAdvanceStage,
+    showInstallStage: showInstallStage,
+    showFinalStage: showFinalStage,
   );
 
 

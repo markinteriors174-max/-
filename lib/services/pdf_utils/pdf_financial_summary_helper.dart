@@ -8,7 +8,7 @@ import 'pdf_pricing_helper.dart';
 class PdfFinancialSummaryHelper {
   static const _black = PdfColor.fromInt(0xFF111111);
   static const _gold = PdfColor.fromInt(0xFFD4AF37);
-  static const _greyBg = PdfColor.fromInt(0xFFF5F5F5);
+  static const _greyBg = PdfColor.fromInt(0xFFF9F9F9);
 
   static pw.Widget buildFinancialBanner({
     required PdfPricingBreakdown pricing,
@@ -18,18 +18,16 @@ class PdfFinancialSummaryHelper {
     required double remainingTotal,
   }) {
     return pw.Container(
-      margin: const pw.EdgeInsets.only(top: 4),
+      margin: const pw.EdgeInsets.only(top: 4, bottom: 4),
       padding: const pw.EdgeInsets.all(6),
-      decoration: pw.BoxDecoration(color: _greyBg, border: pw.Border.all(color: _gold), borderRadius: pw.BorderRadius.circular(6)),
+      decoration: pw.BoxDecoration(color: _greyBg, border: pw.Border.all(color: _gold, width: 1.2), borderRadius: pw.BorderRadius.circular(6)),
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
         children: [
           pw.Expanded(
             child: pw.Column(children: [
-              pw.Text(pricing.hasAdjustedAmount ? 'FINAL ADJUSTED TOTAL' : 'TOTAL AMOUNT', style: pw.TextStyle(fontSize: 8, color: PdfColors.grey700, font: fonts.bold, fontFallback: fonts.boldFallback)),
+              pw.Text(pricing.hasAdjustedAmount ? 'FINAL ADJUSTED TOTAL' : 'GRAND TOTAL (NO GST)', style: pw.TextStyle(fontSize: 8, color: PdfColors.grey800, font: fonts.bold, fontFallback: fonts.boldFallback)),
               PdfPricingHelper.buildAdjustedTotalLine(pricing: pricing, fonts: fonts, currencySymbol: currencySymbol, fontSize: 11, finalColor: _black),
-              if (pricing.hasDiscount)
-                pw.Text('Discount: ${PdfPricingHelper.formatAmount(pricing.discountAmount, currencySymbol)}', style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold, color: PdfColors.green800, font: fonts.bold, fontFallback: fonts.boldFallback)),
             ]),
           ),
           _metricCol('TOTAL PAID', PdfPricingHelper.formatAmount(totalPaidAmount, currencySymbol), PdfColors.green800, fonts),
@@ -54,37 +52,58 @@ class PdfFinancialSummaryHelper {
     required double totalPaidAmount,
     required double remainingTotal,
   }) {
-    final visibleArea = items.where((it) => !it.isHidden).fold(0.0, (s, i) => s + CalculatorUtils.getNormalizedAreaSqFt(i));
+    final visibleItems = items.where((it) => !it.isHidden);
+    final visibleArea = visibleItems.fold(0.0, (s, i) => s + CalculatorUtils.getNormalizedAreaSqFt(i));
+    final rawItemsSum = visibleItems.fold(0.0, (s, i) => s + (i.amount.isFinite ? i.amount : 0.0));
+    final subtotal = pricing.hasAdjustedAmount ? pricing.originalTotal : (rawItemsSum > 0 ? rawItemsSum : pricing.finalTotal);
+    final grandTotal = pricing.finalTotal > 0 ? pricing.finalTotal : subtotal;
+
     return pw.Container(
+      margin: const pw.EdgeInsets.symmetric(vertical: 4),
       padding: const pw.EdgeInsets.all(8),
-      decoration: pw.BoxDecoration(color: _greyBg, border: pw.Border.all(color: _gold), borderRadius: pw.BorderRadius.circular(6)),
-      child: pw.Column(children: [
-        _row('TOTAL ITEMS:', '${items.length}', fonts: fonts),
-        _row('TOTAL ROOMS:', '${items.length}', fonts: fonts),
-        _row('TOTAL AREA:', '${visibleArea.toStringAsFixed(2)} m²', fonts: fonts),
-        pw.Divider(color: _gold),
-        if (pricing.hasAdjustedAmount) ...[
-          pw.Padding(
-            padding: const pw.EdgeInsets.symmetric(vertical: 2),
-            child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-              pw.Text('FINAL ADJUSTED TOTAL:', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: _black, font: fonts.bold, fontFallback: fonts.boldFallback)),
-              PdfPricingHelper.buildAdjustedTotalLine(pricing: pricing, fonts: fonts, currencySymbol: currencySymbol, fontSize: 10.5, finalColor: const PdfColor.fromInt(0xFF1E3A8A)),
-            ]),
+      decoration: pw.BoxDecoration(
+        color: _greyBg,
+        border: pw.Border.all(color: _gold, width: 1.5),
+        borderRadius: pw.BorderRadius.circular(6),
+      ),
+      child: pw.Column(
+        children: [
+          _row('TOTAL AREA:', '${visibleArea.toStringAsFixed(2)} m²', fonts: fonts),
+          _row('Room / Work Subtotal:', PdfPricingHelper.formatAmount(subtotal, currencySymbol), fonts: fonts),
+          if (pricing.hasDiscount)
+            _row('Extra Work / Discount:', '-${PdfPricingHelper.formatAmount(pricing.discountAmount, currencySymbol)}', color: PdfColors.green800, isBold: true, fonts: fonts),
+          if (totalPaidAmount > 0)
+            _row('Total Paid:', PdfPricingHelper.formatAmount(totalPaidAmount, currencySymbol), color: PdfColors.green800, isBold: true, fonts: fonts),
+          if (remainingTotal > 0 || totalPaidAmount > 0)
+            _row('Balance Due:', PdfPricingHelper.formatAmount(remainingTotal, currencySymbol), color: PdfColors.red800, isBold: true, fonts: fonts),
+          pw.SizedBox(height: 4),
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: pw.BoxDecoration(
+              color: _gold,
+              borderRadius: pw.BorderRadius.circular(4),
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text('GRAND TOTAL (NO GST):', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: _black, font: fonts.bold, fontFallback: fonts.boldFallback)),
+                pw.Text(PdfPricingHelper.formatAmount(grandTotal, currencySymbol), style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: _black, font: fonts.bold, fontFallback: fonts.boldFallback)),
+              ],
+            ),
           ),
-          if (pricing.hasDiscount) _row('DISCOUNT:', '-${PdfPricingHelper.formatAmount(pricing.discountAmount, currencySymbol)}', color: PdfColors.green800, isBold: true, fonts: fonts),
-        ] else
-          _row('TOTAL AMOUNT:', PdfPricingHelper.formatAmount(pricing.finalTotal, currencySymbol), isBold: true, fonts: fonts),
-        _row('TOTAL PAID AMOUNT:', PdfPricingHelper.formatAmount(totalPaidAmount, currencySymbol), color: PdfColors.green800, fonts: fonts),
-        _row('BALANCE DUE:', PdfPricingHelper.formatAmount(remainingTotal, currencySymbol), color: PdfColors.red800, isBold: true, fonts: fonts),
-      ]),
+        ],
+      ),
     );
   }
 
   static pw.Widget _row(String label, String value, {PdfColor? color, bool isBold = false, required LoadedFonts fonts}) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 2),
-        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-          pw.Text(label, style: pw.TextStyle(fontSize: 9, fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal, font: isBold ? fonts.bold : fonts.regular, fontFallback: isBold ? fonts.boldFallback : fonts.regularFallback)),
-          pw.Text(value, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: color ?? PdfColors.black, font: fonts.bold, fontFallback: fonts.boldFallback)),
-        ]),
+        padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
+        child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(label, style: pw.TextStyle(fontSize: 9, fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal, font: isBold ? fonts.bold : fonts.regular, fontFallback: isBold ? fonts.boldFallback : fonts.regularFallback)),
+            pw.Text(value, style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: color ?? _black, font: fonts.bold, fontFallback: fonts.boldFallback)),
+          ],
+        ),
       );
 }

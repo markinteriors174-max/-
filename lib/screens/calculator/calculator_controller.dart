@@ -142,6 +142,9 @@ class CalculatorController extends ChangeNotifier {
   bool isCurtainBoxOn = false;
   bool curtainBoxHasCoveLip = false;
   int curtainBoxSideEndsCount = 2; // 2 (Both), 1 (1 Side), 0 (None)
+  bool hasSideGap = false;
+  int sideGapSides = 4; // 4 (4 Sides / All around) or 2 (2 Sides)
+  final sideGapController = TextEditingController();
   final curtainBoxRateController = TextEditingController(text: '105.0');
   final curtainBoxLengthController = TextEditingController();
   final curtainBoxTopController = TextEditingController();
@@ -163,6 +166,9 @@ class CalculatorController extends ChangeNotifier {
   String? selectedChannel = 'Gyproc';
   double? customStage1Advance;
   double? customStage2Install;
+  bool showAdvanceStage = true;
+  bool showInstallStage = true;
+  bool showFinalStage = true;
   String? selectedDesign;
   
   final List<String> rooms = RoomSelectorHelper.masterRoomOptions;
@@ -540,6 +546,7 @@ class CalculatorController extends ChangeNotifier {
     curtainBoxQuantityController.dispose();
     curtainBoxAreaController.dispose();
     curtainBoxLipWidthController.dispose();
+    sideGapController.dispose();
     for (var r in extraCentralRows) {
       r.lengthController.dispose();
       r.widthController.dispose();

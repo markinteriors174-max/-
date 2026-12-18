@@ -72,6 +72,9 @@ class PdfService {
     String? channelBrandQuality,
     double? customAdvanceAmount,
     double? customInstallAmount,
+    bool showAdvanceStage = true,
+    bool showInstallStage = true,
+    bool showFinalStage = true,
   }) {
     return PdfGenerationService.generateQuotation(
       clientName: clientName,
@@ -125,6 +128,9 @@ class PdfService {
       selectedTierIds: selectedTierIds,
       totalSqFt: totalSqFt,
       manualAmount: manualAmount,
+      showAdvanceStage: showAdvanceStage,
+      showInstallStage: showInstallStage,
+      showFinalStage: showFinalStage,
     );
   }
 

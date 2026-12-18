@@ -183,9 +183,24 @@ class CalculatorPreviewHelper {
       ctrl.curtainBoxAreaController.clear();
     }
 
+    double effectiveL = l;
+    double effectiveW = w;
+    if (ctrl.hasSideGap) {
+      double gap = double.tryParse(ctrl.sideGapController.text.replaceAll(',', '.')) ?? 0.0;
+      if (gap > 0) {
+        if (ctrl.sideGapSides == 4) {
+          effectiveL = (l - (2 * gap)) > 0 ? (l - (2 * gap)) : 0.0;
+          effectiveW = (w - (2 * gap)) > 0 ? (w - (2 * gap)) : 0.0;
+        } else {
+          effectiveL = l;
+          effectiveW = (w - (2 * gap)) > 0 ? (w - (2 * gap)) : 0.0;
+        }
+      }
+    }
+
     double ceilingAreaSqFt = PcmMathEngine.calculateAreaSqFt(
-      length: l,
-      width: w,
+      length: effectiveL,
+      width: effectiveW,
       quantity: q,
       unit: ctrl.unit,
       isAreaUnit: ctrl.isAreaUnit,

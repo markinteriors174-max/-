@@ -42,17 +42,32 @@ class CalculatorEditQuotationHelper {
             ? 'Plain Ceiling' 
             : ctrl.selectedDesign!);
 
-    double ceilingArea = ctrl.isPlainEnabled ? (ctrl.isAreaUnit ? (l * w) : l) : 0.0;
+    double effL = l;
+    double effW = w;
+    if (ctrl.hasSideGap) {
+      double gap = double.tryParse(ctrl.sideGapController.text.replaceAll(',', '.')) ?? 0.0;
+      if (gap > 0) {
+        if (ctrl.sideGapSides == 4) {
+          effL = (l - (2 * gap)) > 0 ? (l - (2 * gap)) : 0.0;
+          effW = (w - (2 * gap)) > 0 ? (w - (2 * gap)) : 0.0;
+        } else {
+          effL = l;
+          effW = (w - (2 * gap)) > 0 ? (w - (2 * gap)) : 0.0;
+        }
+      }
+    }
+
+    double ceilingArea = ctrl.isPlainEnabled ? (ctrl.isAreaUnit ? (effL * effW) : effL) : 0.0;
 
     List<QuotationItem> newItems = [];
     
     // 1. Main Area Item
-    if (ctrl.isPlainEnabled && (ceilingArea > 0 || (l > 0 && w > 0))) {
+    if (ctrl.isPlainEnabled && (ceilingArea > 0 || (effL > 0 && effW > 0))) {
       double nativeArea = ceilingArea * q;
       double itemSqFt = nativeArea * factor;
       double itemAmount = PcmMathEngine.calculateAmount(areaSqFt: itemSqFt, rate: userRate);
       newItems.add(QuotationItem(
-        roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, length: l, width: w, height: h, quantity: q, area: itemSqFt,
+        roomName: roomName, ceilingType: ceilingType, unit: ctrl.unit, length: effL, width: effW, height: h, quantity: q, area: itemSqFt,
         rate: userRate, amount: itemAmount, thickness: t, brandName: brandName, designName: baseDesignName, isCeilingDesign: ctrl.isCeilingDesign,
         floor: ctrl.selectedFloor,
         roomNumber: ctrl.roomNumberController.text.trim(),

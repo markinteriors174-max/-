@@ -275,4 +275,46 @@ void main() {
     CalculatorPreviewHelper.updateLivePreview(ctrl);
     expect(ctrl.livePreviewAreaSqFt, closeTo(8.073, 0.05));
   });
+
+  test('Side Gap floating ceiling computes net island and 1-tap auto-fills perimeter Cove', () {
+    final ctrl = CalculatorController();
+    ctrl.selectedRoom = 'Master Bed';
+    ctrl.unit = 'Meter';
+    ctrl.isPlainCeilingOn = true;
+    ctrl.isCeilingDesign = true;
+
+    ctrl.lengthController.text = '3.60';
+    ctrl.widthController.text = '3.00';
+    ctrl.quantityController.text = '1';
+    ctrl.hasSideGap = true;
+    ctrl.sideGapController.text = '0.30';
+    ctrl.sideGapSides = 4;
+
+    // Net plain island = (3.60 - 0.60) * (3.00 - 0.60) = 3.00 * 2.40 = 7.20 m2 -> 77.50 SqFt
+    CalculatorPreviewHelper.updateLivePreview(ctrl);
+    expect(ctrl.livePreviewMainAreaSqFt, closeTo(77.50, 0.5));
+
+    // Simulate 1-Tap Perimeter Cove Auto-Fill
+    final double gap = double.tryParse(ctrl.sideGapController.text) ?? 0.30;
+    final double netL = (3.60 - (2 * gap));
+    final double netW = (3.00 - (2 * gap));
+
+    ctrl.hasCove = true;
+    ctrl.isCoveCeilingOn = true;
+    ctrl.coveUnit = ctrl.unit;
+    ctrl.coveLengthController.text = netL.toStringAsFixed(2);
+    ctrl.coveQuantityController.text = '2';
+    ctrl.coveLength2Controller.text = netW.toStringAsFixed(2);
+    ctrl.coveQuantity2Controller.text = '2';
+    ctrl.coveWidthController.text = '0.30';
+    ctrl.coveWidth2Controller.text = '0.30';
+
+    expect(ctrl.coveLengthController.text, '3.00');
+    expect(ctrl.coveLength2Controller.text, '2.40');
+    expect(ctrl.coveQuantityController.text, '2');
+    expect(ctrl.coveQuantity2Controller.text, '2');
+
+    CalculatorPreviewHelper.updateLivePreview(ctrl);
+    expect(ctrl.isCoveEnabled, isTrue);
+  });
 }

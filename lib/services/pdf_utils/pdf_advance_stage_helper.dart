@@ -16,6 +16,11 @@ class PdfAdvanceStageData {
   final bool showAdvanceQr;
   final bool showInstallQr;
   final bool showFinalQr;
+  final bool showAdvanceStage;
+  final bool showInstallStage;
+  final bool showFinalStage;
+
+  bool get showAnyStage => showAdvanceStage || showInstallStage || showFinalStage;
 
   const PdfAdvanceStageData({
     required this.auto55Amt,
@@ -35,6 +40,9 @@ class PdfAdvanceStageData {
     required this.showAdvanceQr,
     required this.showInstallQr,
     required this.showFinalQr,
+    this.showAdvanceStage = true,
+    this.showInstallStage = true,
+    this.showFinalStage = true,
   });
 
   factory PdfAdvanceStageData.compute({
@@ -43,6 +51,9 @@ class PdfAdvanceStageData {
     required double remainingTotal,
     double? customAdvanceAmount,
     double? customInstallAmount,
+    bool showAdvanceStage = true,
+    bool showInstallStage = true,
+    bool showFinalStage = true,
   }) {
     final safeGrand = (grandTotal.isFinite && grandTotal > 0) ? grandTotal : 0.0;
     final auto55 = double.parse((safeGrand * 0.55).toStringAsFixed(2));
@@ -92,6 +103,9 @@ class PdfAdvanceStageData {
       showAdvanceQr: !advPaid && remainingTotal > 0.01,
       showInstallQr: advPaid && !instPaid && remainingTotal > 0.01,
       showFinalQr: advPaid && instPaid && !finPaid && remainingTotal > 0.01,
+      showAdvanceStage: showAdvanceStage,
+      showInstallStage: showInstallStage,
+      showFinalStage: showFinalStage,
     );
   }
 }

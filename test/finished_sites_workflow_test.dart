@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pcm_wayanad/models/quotation.dart';
+import 'package:pcm_wayanad/models/client_model.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,5 +56,26 @@ void main() {
     final updatedAll = [activeSite, restoredSite];
     final updatedActiveFolders = updatedAll.where((q) => !q.isFinished && !q.isDeleted).toList();
     expect(updatedActiveFolders.length, 2);
+  });
+
+  test('Client model parses correctly and provides clean summary fields for CompactClientCardWidget', () {
+    final client = Client(
+      id: 'client_101',
+      clientName: 'Salim Santhosh',
+      phoneNumber: '9847123456',
+      siteLocation: 'Bathery',
+      unitNumber: '# PCM-7',
+      clientSelfie: '',
+      totalContractAmount: 45000,
+      advanceReceived: 15000,
+      totalLaborCost: 8000,
+      createdAt: DateTime.now(),
+      status: 'Boarding',
+    );
+
+    expect(client.balanceDue, 30000);
+    expect(client.clientName, 'Salim Santhosh');
+    expect(client.unitNumber, '# PCM-7');
+    expect(client.isFinished, isFalse);
   });
 }

@@ -7,6 +7,8 @@ import '../../widgets/custom_app_bar.dart';
 import '../../theme/app_theme.dart';
 import 'widgets/profile_avatar_preview_dialog.dart';
 import 'widgets/quotation_builder.dart';
+import 'widgets/compact_client_card_widget.dart';
+import 'client_workspace_screen.dart';
 import '../home/gallery/gallery_image_widget.dart';
 import 'widgets/register_client_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -440,21 +442,30 @@ class _ClientsScreenState extends State<ClientsScreen> {
                           onRefresh: _forceCloudFetch,
                           child: ListView.builder(
                             controller: _scrollController,
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             itemCount: filteredClients.length,
                             itemBuilder: (context, index) {
                               final client = filteredClients[index];
-                              final isSelected = _selectedClient != null &&
-                                  (_selectedClient!.id == client.id || _selectedClient!.unitNumber == client.unitNumber);
-                              return ClientCardWidget(
+                              return CompactClientCardWidget(
                                 client: client,
-                                isSelected: isSelected,
-                                onSelectClient: (c) {
-                                  setState(() {
-                                    _selectedClient = c;
-                                  });
-                                },
                                 onRefresh: () => setState(() {}),
+                                onTap: () {
+                                  if (isWideScreen) {
+                                    setState(() {
+                                      _selectedClient = client;
+                                    });
+                                  } else {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => ClientWorkspaceScreen(
+                                          client: client,
+                                          onRefresh: () => setState(() {}),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
                               );
                             },
                           ),

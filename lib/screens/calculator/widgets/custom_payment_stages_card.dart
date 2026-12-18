@@ -6,9 +6,21 @@ class CustomPaymentStagesCard extends StatefulWidget {
   final double payableTotal;
   final double? stage1Amount;
   final double? stage2Amount;
-  final void Function(double? stage1, double? stage2) onChanged;
+  final bool showAdvanceStage;
+  final bool showInstallStage;
+  final bool showFinalStage;
+  final void Function(double? stage1, double? stage2, bool showAdv, bool showInst, bool showFinal) onChanged;
 
-  const CustomPaymentStagesCard({super.key, required this.payableTotal, this.stage1Amount, this.stage2Amount, required this.onChanged});
+  const CustomPaymentStagesCard({
+    super.key,
+    required this.payableTotal,
+    this.stage1Amount,
+    this.stage2Amount,
+    this.showAdvanceStage = true,
+    this.showInstallStage = true,
+    this.showFinalStage = true,
+    required this.onChanged,
+  });
 
   @override
   State<CustomPaymentStagesCard> createState() => _CustomPaymentStagesCardState();
@@ -18,10 +30,16 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
   final _s1Ctrl = TextEditingController();
   final _s2Ctrl = TextEditingController();
   final _s3Ctrl = TextEditingController();
+  late bool _showAdv;
+  late bool _showInst;
+  late bool _showFin;
 
   @override
   void initState() {
     super.initState();
+    _showAdv = widget.showAdvanceStage;
+    _showInst = widget.showInstallStage;
+    _showFin = widget.showFinalStage;
     _syncControllers(widget.stage1Amount, widget.stage2Amount);
   }
 
@@ -40,6 +58,12 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
     if (s1 != null || s2 != null) _s3Ctrl.text = d.finalStageAmt.toStringAsFixed(0);
   }
 
+  void _notify() {
+    final a1 = double.tryParse(_s1Ctrl.text.trim());
+    final a2 = double.tryParse(_s2Ctrl.text.trim());
+    widget.onChanged(a1, a2, _showAdv, _showInst, _showFin);
+  }
+
   void _onBox1Changed(String v) {
     final t = widget.payableTotal > 0 ? widget.payableTotal : 0.0;
     final a1 = (double.tryParse(v.trim()) ?? 0.0).clamp(0.0, t);
@@ -48,7 +72,7 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
     final a3 = (rem - a2).clamp(0.0, rem);
     _s2Ctrl.text = a2.toStringAsFixed(0);
     _s3Ctrl.text = a3.toStringAsFixed(0);
-    widget.onChanged(v.trim().isEmpty ? null : a1, v.trim().isEmpty ? null : a2);
+    _notify();
     setState(() {});
   }
 
@@ -59,7 +83,7 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
     final a2 = (double.tryParse(v.trim()) ?? 0.0).clamp(0.0, rem);
     final a3 = (rem - a2).clamp(0.0, rem);
     _s3Ctrl.text = a3.toStringAsFixed(0);
-    widget.onChanged(a1, v.trim().isEmpty ? null : a2);
+    _notify();
     setState(() {});
   }
 
@@ -70,7 +94,7 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
     final a3 = (double.tryParse(v.trim()) ?? 0.0).clamp(0.0, rem);
     final a2 = (rem - a3).clamp(0.0, rem);
     _s2Ctrl.text = a2.toStringAsFixed(0);
-    widget.onChanged(a1, a2);
+    _notify();
     setState(() {});
   }
 
@@ -78,8 +102,49 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
     _s1Ctrl.clear();
     _s2Ctrl.clear();
     _s3Ctrl.clear();
-    widget.onChanged(null, null);
+    _showAdv = true;
+    _showInst = true;
+    _showFin = true;
+    widget.onChanged(null, null, true, true, true);
     setState(() {});
+  }
+
+  Widget _buildStageCol(String label, String hint, TextEditingController ctrl, bool isOn, Color color, Color bgColor, Color borderCol, ValueChanged<String> onChanged, ValueChanged<bool> onToggle) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isOn ? color : Colors.grey.shade600, fontWeight: FontWeight.w800, fontSize: 10))),
+              SizedBox(height: 20, width: 32, child: Transform.scale(scale: 0.65, child: Switch.adaptive(value: isOn, activeTrackColor: color, onChanged: onToggle))),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Opacity(
+            opacity: isOn ? 1.0 : 0.4,
+            child: TextField(
+              controller: ctrl,
+              enabled: isOn,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: onChanged,
+              decoration: InputDecoration(
+                prefixText: '₹ ',
+                hintText: hint,
+                filled: true,
+                fillColor: isOn ? bgColor : Colors.grey.shade200,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
+                disabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.grey.shade300)),
+                focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: color, width: 1.6)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -89,20 +154,29 @@ class _CustomPaymentStagesCardState extends State<CustomPaymentStagesCard> {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.border.withValues(alpha: 0.25))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Flexible(child: Text('Custom Payment Stages (₹)', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: AppColors.border))),
-          TextButton(onPressed: _reset, style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: const Text('Reset (55% / 30% / 15%)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800))),
-        ]),
-        const SizedBox(height: 6),
-        Row(children: [
-          Expanded(child: TextField(controller: _s1Ctrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: _onBox1Changed, decoration: InputDecoration(labelText: '1. Advance (${d.advancePercentLabel})', labelStyle: TextStyle(color: Colors.amber.shade900, fontWeight: FontWeight.w800, fontSize: 11), hintText: d.auto55Amt.toStringAsFixed(0), prefixText: '₹ ', filled: true, fillColor: Colors.amber.shade50, isDense: true, enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.amber.shade700)), focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.amber.shade900, width: 1.6))))),
-          const SizedBox(width: 6),
-          Expanded(child: TextField(controller: _s2Ctrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: _onBox2Changed, decoration: InputDecoration(labelText: '2. Install (${d.installPercentLabel})', labelStyle: TextStyle(color: Colors.teal.shade800, fontWeight: FontWeight.w800, fontSize: 11), hintText: d.installationStageAmt.toStringAsFixed(0), prefixText: '₹ ', filled: true, fillColor: Colors.teal.shade50, isDense: true, enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.teal.shade600)), focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.teal.shade800, width: 1.6))))),
-          const SizedBox(width: 6),
-          Expanded(child: TextField(controller: _s3Ctrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: _onBox3Changed, decoration: InputDecoration(labelText: '3. Final (${d.finalPercentLabel})', labelStyle: TextStyle(color: Colors.indigo.shade800, fontWeight: FontWeight.w800, fontSize: 11), hintText: d.finalStageAmt.toStringAsFixed(0), prefixText: '₹ ', filled: true, fillColor: Colors.indigo.shade50, isDense: true, enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.indigo.shade600)), focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.indigo.shade800, width: 1.6))))),
-        ]),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Flexible(child: Text('Custom Payment Stages (₹)', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: AppColors.border))),
+              TextButton(onPressed: _reset, style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: const Text('Reset (55% / 30% / 15%)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800))),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _buildStageCol('1. Adv (${d.advancePercentLabel})', d.auto55Amt.toStringAsFixed(0), _s1Ctrl, _showAdv, Colors.amber.shade900, Colors.amber.shade50, Colors.amber.shade700, _onBox1Changed, (v) { _showAdv = v; _notify(); setState(() {}); }),
+              const SizedBox(width: 6),
+              _buildStageCol('2. Inst (${d.installPercentLabel})', d.installationStageAmt.toStringAsFixed(0), _s2Ctrl, _showInst, Colors.teal.shade800, Colors.teal.shade50, Colors.teal.shade600, _onBox2Changed, (v) { _showInst = v; _notify(); setState(() {}); }),
+              const SizedBox(width: 6),
+              _buildStageCol('3. Fin (${d.finalPercentLabel})', d.finalStageAmt.toStringAsFixed(0), _s3Ctrl, _showFin, Colors.indigo.shade800, Colors.indigo.shade50, Colors.indigo.shade600, _onBox3Changed, (v) { _showFin = v; _notify(); setState(() {}); }),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

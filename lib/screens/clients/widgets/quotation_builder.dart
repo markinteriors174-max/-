@@ -28,6 +28,14 @@ import '../../../models/quotation.dart';
 import '../../../services/customer_sync_service.dart';
 import '../../../services/photo_notification_service.dart';
 import '../project_hub_page.dart';
+import '../helpers/materials/site_materials_storage_helper.dart';
+import '../helpers/site_photos/categorized_photos_storage_helper.dart';
+import '../helpers/extra_work/extra_work_storage_helper.dart';
+import 'materials/site_materials_dialog.dart';
+import 'site_photos/categorized_photos_gallery_dialog.dart';
+import 'extra_work/extra_work_dialog.dart';
+import 'whatsapp/whatsapp_share_dialog.dart';
+import '../helpers/handover_pdf_dialog_helper.dart';
 import '../../call_screen.dart';
 import '../../../widgets/site_rose_summary_box.dart';
 import 'site_folder_items_section.dart';
@@ -56,6 +64,10 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
   List<String> _selectedWorkers = [];
   Quotation? _activeQuotation;
 
+  int _materialsCount = 0;
+  int _photosCount = 0;
+  double _extraWorkTotal = 0.0;
+
   @override
   void initState() {
     super.initState();
@@ -64,10 +76,32 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
     _locationController = TextEditingController(text: widget.client.siteLocation);
     _status = widget.client.status;
     _selectedWorkers = widget.client.assignedWorkers.split(',').map((w) => w.trim()).where((w) => w.isNotEmpty).toList();
+
+    SiteMaterialsStorageHelper.revision.addListener(_loadNewFeatureData);
+    CategorizedPhotosStorageHelper.revision.addListener(_loadNewFeatureData);
+    ExtraWorkStorageHelper.revision.addListener(_loadNewFeatureData);
+    _loadNewFeatureData();
+  }
+
+  Future<void> _loadNewFeatureData() async {
+    final mList = await SiteMaterialsStorageHelper.loadMaterials(widget.client.unitNumber);
+    final pList = await CategorizedPhotosStorageHelper.loadPhotos(widget.client.unitNumber);
+    final eList = await ExtraWorkStorageHelper.loadExtraWork(widget.client.unitNumber);
+    final eTot = ExtraWorkStorageHelper.computeApprovedTotal(eList);
+    if (mounted) {
+      setState(() {
+        _materialsCount = mList.length;
+        _photosCount = pList.length;
+        _extraWorkTotal = eTot;
+      });
+    }
   }
 
   @override
   void dispose() {
+    SiteMaterialsStorageHelper.revision.removeListener(_loadNewFeatureData);
+    CategorizedPhotosStorageHelper.revision.removeListener(_loadNewFeatureData);
+    ExtraWorkStorageHelper.revision.removeListener(_loadNewFeatureData);
     _nameController.dispose(); _phoneController.dispose(); _locationController.dispose();
     super.dispose();
   }
@@ -217,86 +251,7 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
     );
   }
 
-  void _deleteProfile() {
-    final messenger = ScaffoldMessenger.of(context);
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.background,
-        shape: RoundedRectangleBorder(
-          side: const BorderSide(color: AppColors.border, width: 2),
-          borderRadius: BorderRadius.circular(15),
-        ),
-        title: const Row(
-          children: [
-            Icon(Icons.delete_outline, color: Colors.red, size: 26),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Delete Site Folder?',
-                style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.border, fontSize: 16),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'Are you sure you want to delete site folder ${widget.client.unitNumber} (${widget.client.clientName})? This action will permanently remove the document from Firestore.',
-          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black87, fontSize: 13),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('CANCEL', style: TextStyle(color: Colors.black45, fontWeight: FontWeight.bold)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.alertRed,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () async {
-              // Dismiss confirmation dialog immediately so UI stays responsive
-              Navigator.pop(dialogContext);
 
-              try {
-                final docId = widget.client.id;
-                final unitId = widget.client.unitNumber;
-
-                await ClientService.instance.softDeleteClient(
-                  docId,
-                  unitNumber: unitId,
-                  client: widget.client,
-                ).timeout(
-                  const Duration(seconds: 8),
-                  onTimeout: () {
-                    debugPrint('softDeleteClient timed out for $docId');
-                  },
-                );
-
-                messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Site folder moved to Trash'),
-                    backgroundColor: AppColors.alertRed,
-                  ),
-                );
-
-                widget.onRefresh();
-              } catch (e) {
-                debugPrint('Error deleting site folder: $e');
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text('Error deleting site folder: $e'),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-              }
-            },
-            child: const Text('DELETE', style: TextStyle(fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-    );
-  }
 
   void _startCall(bool isVideo) {
     Navigator.push(
@@ -793,7 +748,7 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
               const SizedBox(height: 10),
               const Divider(height: 1, thickness: 1, color: Colors.black12),
               const SizedBox(height: 10),
-              FinancialSummaryCard(totalContract: widget.client.totalContractAmount, advanceReceived: widget.client.advanceReceived, totalLaborCost: widget.client.totalLaborCost, balanceDue: widget.client.balanceDue),
+              FinancialSummaryCard(totalContract: widget.client.totalContractAmount + _extraWorkTotal, advanceReceived: widget.client.advanceReceived, totalLaborCost: widget.client.totalLaborCost, balanceDue: widget.client.balanceDue + _extraWorkTotal),
               const SizedBox(height: 10),
               SiteRoseSummaryBox(client: widget.client, onUpdated: widget.onRefresh),
               const SizedBox(height: 10),
@@ -830,7 +785,14 @@ class _ClientCardWidgetState extends State<ClientCardWidget> {
                       onOpenWorkerShare: () async { await WorkerCompanyShareDialog.show(context, widget.client); if (mounted) setState(() {}); },
                       isFinished: widget.client.isFinished,
                       onToggleFinished: () => _toggleSiteFinished(widget.client),
-                      onDelete: _deleteProfile,
+                      onOpenMaterials: () => SiteMaterialsDialog.show(context, client: widget.client),
+                      materialsCount: _materialsCount,
+                      onOpenSitePhotos: () => CategorizedPhotosGalleryDialog.show(context, client: widget.client),
+                      photosCount: _photosCount,
+                      onOpenExtraWork: () => ExtraWorkDialog.show(context, client: widget.client, onRefreshClient: () { _loadNewFeatureData(); widget.onRefresh(); }),
+                      extraWorkTotal: _extraWorkTotal,
+                      onOpenWhatsApp: () => WhatsappShareDialog.show(context, client: widget.client, extraWorkTotal: _extraWorkTotal),
+                      onOpenHandoverPdf: () => HandoverPdfDialogHelper.showHandoverPdfDialog(context, client: widget.client, extraWorkTotal: _extraWorkTotal),
                     );
                   },
                 ),
